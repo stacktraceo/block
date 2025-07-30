@@ -1,0 +1,156 @@
+package ru.vtb.rtls.ppsa.block.service.api.service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.retry.annotation.Backoff;
+import org.springframework.retry.annotation.Retryable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import ru.vtb.ppsa.block.api.rest.model.AccountRef;
+import ru.vtb.ppsa.block.api.rest.model.BlockRefResp;
+import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestReqData;
+import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestReqDataAllOfProductInstanceBlock;
+import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestResp;
+import ru.vtb.ppsa.block.api.rest.model.ProductInstanceAccount;
+import ru.vtb.ppsa.block.base.BlockingStatus;
+import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
+import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
+import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.records.RegistersRecord;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E902;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E903;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
+import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.ASAF;
+import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.PPSA;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class CreateProductDbService {
+  private static final String DB_FULL_CODE = "DB_FULL";
+  private static final String DB_CLIENT_CODE = "DB_CLIENT";
+  private static final String METHOD_NAME = "[createDb]";
+  private static final List<String> VALID_BLOCK_TYPES = List.of(DB_FULL_CODE, DB_CLIENT_CODE);
+  private final JooqProductInstanceBlockRepository productInstanceBlockRepository;
+  private final JooqRegistersRepository registersRepository;
+  private final TimeService timeService;
+
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Retryable(include = PessimisticLockingFailureException.class, maxAttempts = 5, backoff = @Backoff(delay = 1000))
+  public BlockingResultsDto<CreateDbArrestResp> createDb(CreateDbArrestReqData requestDto, ProductInstanceEntity productInstance) {
+    CreateDbArrestReqDataAllOfProductInstanceBlock productInstanceBlockRequestDto = requestDto.getProductInstanceBlock();
+    String blockType = requestDto.getProductInstanceBlock().getType();
+
+    //2 Проверка корректного типа блокировки
+    if (!VALID_BLOCK_TYPES.contains(productInstanceBlockRequestDto.getType())) {
+      throw new BusinessServiceException(E902);
+    }
+
+    UUID productInstanceId = UUID.fromString(requestDto.getId());
+
+    //3 Проверка отсутствия существующей блокировки
+    checkForExistingBlock(productInstanceId, blockType);
+
+    //4 Проверка отсутствия повторного запроса на создание блокировки
+    if (productInstanceBlockRepository.existsByBlockGuid(UUID.fromString(productInstanceBlockRequestDto.getId()))) {
+      throw new BusinessServiceException(E903);
+    }
+
+    //5 Ищем блокировку другого типа (ищем и закрываем DB_CLIENT если пришла DB_FULL. И наоборот)
+    String blockTypeToClose = getBlockTypeToClose(blockType);
+
+    List<ProductInstanceBlocksEntity> existingDbClientBlocksList =
+        productInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus(productInstanceId,
+            blockTypeToClose, BlockingStatus.ACTIVATED.getName());
+
+    //5.1 Закрываем блокировку если нашли
+    //TODO добавить счетчик
+    if (!existingDbClientBlocksList.isEmpty()) {
+      for (ProductInstanceBlocksEntity productInstanceBlock : existingDbClientBlocksList) {
+        Instant now = timeService.getCurrentInstant();
+        log.debug("Метод {} - закрытие блокировки в product_instance_blocks с id = {}, типом = {}, новым end_date = {}",
+            METHOD_NAME, productInstanceBlock.getId(), blockTypeToClose, now);
+        productInstanceBlockRepository.updateById(productInstanceBlock.getId(), "Closed", now);
+      }
+    }
+
+    //5.2 Создаём новую блокировку
+    log.debug("Метод {} - создание блокировки в product_instance_blocks с для productInstanceId = {} с типом = {} ",
+        METHOD_NAME, productInstanceId, blockType);
+    ProductInstanceBlocksEntity createdInstanceBlock = productInstanceBlockRepository.save(getProductInstanceBlock(requestDto,
+        productInstance, blockType));
+
+    //TODO 6 Поиск основного регистра
+    RegistersRecord register = registersRepository.findByIdProductInstanceId(productInstanceId);
+    //TODO 7 Работа со счетчиком блокировок
+
+    OffsetDateTime executeDate = timeService.toOffsetDateTime(createdInstanceBlock.getStartDate());
+    return new BlockingResultsDto<>(productInstance, createResponse(productInstanceId, register.getId(),
+        createdInstanceBlock.getBlockGuid(), register.getAccGlobalId(), executeDate));
+  }
+
+  private void checkForExistingBlock(UUID productInstanceId, String blockType) {
+    boolean isExistingBlockFound = productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(
+        productInstanceId, blockType, BlockingStatus.ACTIVATED.getName());
+    if (isExistingBlockFound) {
+      throw new BusinessServiceException(E917);
+    }
+  }
+
+  private String getBlockTypeToClose(String newBlockType) {
+    return DB_FULL_CODE.equals(newBlockType) ? DB_CLIENT_CODE : DB_FULL_CODE;
+  }
+
+  private ProductInstanceBlocksEntity getProductInstanceBlock(CreateDbArrestReqData requestDto,
+                                                              ProductInstanceEntity productInstanceId,
+                                                                String blockType) {
+    CreateDbArrestReqDataAllOfProductInstanceBlock productInstanceBlock = requestDto.getProductInstanceBlock();
+    UUID blockGuid = UUID.fromString(productInstanceBlock.getId());
+    return new ProductInstanceBlocksEntity()
+        .setProductInstanceId(productInstanceId.getId())
+        .setBlockGuid(blockGuid)
+        .setBlockType(blockType)
+        .setStatus(BlockingStatus.ACTIVATED.getName())
+        .setStartDate(timeService.getCurrentInstant())
+        .setSystem(productInstanceBlock.getSystem())
+        .setFirstBlock(timeService.getCurrentInstant())
+        .setDictCurrencyValue("RUB"); //TODO не понятно какой справочник валют
+  }
+
+  private CreateDbArrestResp createResponse(UUID productInstanceId,
+                                            UUID registerId,
+                                            UUID blockGuidId,
+                                            UUID registerAccGlobalId,
+                                            OffsetDateTime executeDate) {
+    AccountRef account = new AccountRef(registerAccGlobalId.toString(), PPSA);
+
+    ProductInstanceAccount productInstanceAccount = new ProductInstanceAccount();
+    productInstanceAccount.setId(registerId != null ? registerId.toString() : null);
+    productInstanceAccount.setSystem(PPSA);
+    productInstanceAccount.setAccount(account);
+
+    BlockRefResp blockRef = new BlockRefResp();
+    blockRef.setId(blockGuidId != null ? blockGuidId.toString() : null);
+    blockRef.setSystem(ASAF);
+
+    return new CreateDbArrestResp(
+        productInstanceId.toString(),
+        PPSA,
+        executeDate,
+        blockRef,
+        productInstanceAccount
+    );
+  }
+}

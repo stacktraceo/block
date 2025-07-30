@@ -1,0 +1,60 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>ru.vtb.rtls.ppsa</groupId>
+        <artifactId>ppsa-common-parent</artifactId>
+        <version>2.0.24</version>
+    </parent>
+
+    <artifactId>ppsa-block-parent</artifactId>
+    <version>2.0.0</version>
+    <packaging>pom</packaging>
+    <name>ppsa-block</name>
+    <description>PPSA Blocking Service</description>
+
+    <modules>
+        <module>ppsa-block-service-api</module>
+        <module>ppsa-block-service-api-specs</module>
+    </modules>
+
+    <properties>
+        <ppsa-logic-model.version>2.0.11</ppsa-logic-model.version>
+        <ppsa-db-dictionary-model-starter.version>3.0.26</ppsa-db-dictionary-model-starter.version>
+        <ppsa-common.version>3.0.35</ppsa-common.version>
+        <audit-lib-starter.version>3.0.7</audit-lib-starter.version>
+        <ppsa-db-master-model-starter.version>3.0.30</ppsa-db-master-model-starter.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>ru.vtb.rtls.ppsa</groupId>
+                <artifactId>ppsa-logic-model</artifactId>
+                <version>${ppsa-logic-model.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ru.vtb.rtls.ppsa</groupId>
+                <artifactId>ppsa-common</artifactId>
+                <version>${ppsa-common.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ru.vtb.rtls.ppsa</groupId>
+                <artifactId>ppsa-db-master-model-starter</artifactId>
+                <version>${ppsa-db-master-model-starter.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ru.vtb.rtls.ppsa</groupId>
+                <artifactId>ppsa-db-dictionary-model-starter</artifactId>
+                <version>${ppsa-db-dictionary-model-starter.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ru.vtb.rtls.common</groupId>
+                <artifactId>audit-lib-starter</artifactId>
+                <version>${audit-lib-starter.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

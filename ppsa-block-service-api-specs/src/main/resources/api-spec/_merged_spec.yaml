@@ -1,0 +1,17 @@
+---
+servers:
+- url: "http://localhost:8080"
+openapi: "3.0.1"
+paths:
+  /v1/blocking/change:
+    $ref: "./template-api-block.yaml#/paths/~1v1~1blocking~1change"
+  /v1/blocking/cancel:
+    $ref: "./template-api-block.yaml#/paths/~1v1~1blocking~1cancel"
+  /v1/blocking/createArrest:
+    $ref: "./template-api-block.yaml#/paths/~1v1~1blocking~1createArrest"
+  /v1/blocking/createTechArrest:
+    $ref: "./template-api-block.yaml#/paths/~1v1~1blocking~1createTechArrest"
+info:
+  title: "merged spec"
+  description: "merged spec"
+  version: "1.0.0"

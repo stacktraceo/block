@@ -1,0 +1,30 @@
+package ru.vtb.rtls.ppsa.block.service.api.repository.jooq;
+
+import org.jooq.DSLContext;
+import org.jooq.TableField;
+import org.springframework.beans.factory.annotation.Qualifier;
+import ru.vtb.rtls.ppsa.dbmodel.config.JooqMasterProperties;
+import org.springframework.stereotype.Repository;
+import ru.vtb.rtls.ppsa.api.generator.repository.AbstractBaseRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.ProductInstanceRepository;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.records.ProductInstanceRecord;
+
+import java.util.UUID;
+
+import static ru.vtb.rtls.ppsa.generated.jooq.Tables.PRODUCT_INSTANCE;
+
+@Repository
+public class JooqProductInstanceRepository
+    extends AbstractBaseRepository<ProductInstanceEntity, UUID, ProductInstanceRecord>
+    implements ProductInstanceRepository {
+
+  public JooqProductInstanceRepository(JooqMasterProperties prop, @Qualifier("mdmJooqContext") DSLContext dsl) {
+    super(prop.getBatchSize(), ProductInstanceEntity.class, PRODUCT_INSTANCE, dsl, ProductInstanceEntity::getId);
+  }
+
+  @Override
+  protected TableField<ProductInstanceRecord, UUID> getIdField() {
+    return PRODUCT_INSTANCE.ID;
+  }
+}

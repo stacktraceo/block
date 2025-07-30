@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<configuration>
+    <conversionRule conversionWord="esIndexLevelSuffix" converterClass="ru.vtb.logging.logback.plugin.EventLevelClassicConverter" />
+    <conversionRule conversionWord="clr" converterClass="org.springframework.boot.logging.logback.ColorConverter" />
+    <conversionRule conversionWord="wex" converterClass="org.springframework.boot.logging.logback.WhitespaceThrowableProxyConverter" />
+    <conversionRule conversionWord="wEx" converterClass="org.springframework.boot.logging.logback.ExtendedWhitespaceThrowableProxyConverter" />
+
+    <property name="CONSOLE_LOG_PATTERN" value="${CONSOLE_LOG_PATTERN:-%clr(%d{${LOG_DATEFORMAT_PATTERN:-yyyy-MM-dd HH:mm:ss.SSS}}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}}"/>
+    <property name="CONSOLE_LOG_CHARSET" value="${CONSOLE_LOG_CHARSET:-${file.encoding:-UTF-8}}"/>
+
+    <!-- забираем данные приложения из контекста спринга в переменные -->
+    <springProperty scope="context" name="appName" source="spring.application.name"/>
+    <springProperty scope="context" name="risCode" source="spring.application.risCode"/>
+    <springProperty scope="context" name="projectCode" source="spring.application.projectCode"/>
+
+    <appender name="TCP" class="net.logstash.logback.appender.LogstashTcpSocketAppender">
+        <destination>${LOGGING_HOST:-127.0.0.1}:${LOGGING_PORT:-5170}</destination>
+        <includeCallerData>true</includeCallerData>
+        <reconnectionDelay>5000</reconnectionDelay>
+        <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <pattern>
+                    <omitEmptyFields>true</omitEmptyFields>
+                    <!--
+                      использование полей callerClass, callerLine и callerMethod может негативно влиять на производительность
+                      поле encProvider может быть при необходимости добавлено в pattern
+                    -->
+                    <pattern>
+                        {
+                        "appType": "JAVA",
+                        "risCode": "${risCode}",
+                        "projectCode": "${projectCode}",
+                        "appName": "${appName}",
+                        "threadName": "%thread",
+                        "loggerName": "%logger",
+                        "text": "%message",
+                        "callerClass": "%class",
+                        "callerMethod": "%method",
+                        "callerLine": "#asLong{%line}",
+                        "level": "%level",
+                        "extEventId": "%X{extEventId}",
+                        "agrType": "%X{agrType:-TRACING}",
+                        "traceId": "%X{traceId}",
+                        "spanId": "%X{spanId}",
+                        "parentSpanId": "%X{parentSpanId}",
+                        "userId": "%X{userId}",
+                        "logicTime": "%X{logicTime}",
+                        "esIndexLevelSuffix": "%esIndexLevelSuffix",
+                        "podName": "${POD_NAME}",
+                        "tec": {
+                            "podIp": "${INSTANCE_IP}"
+                            }
+                        }
+                    </pattern>
+                </pattern>
+                <uuid>
+                    <fieldName>eventId</fieldName>
+                </uuid>
+                <timestamp>
+                    <pattern>yyyy-MM-dd'T'HH:mm:ss.SSS'Z'</pattern>
+                    <fieldName>localTime</fieldName>
+                    <timeZone>UTC</timeZone>
+                </timestamp>
+                <logLevelValue>
+                    <fieldName>levelInt</fieldName>
+                </logLevelValue>
+                <arguments>
+                    <includeNonStructuredArguments>false</includeNonStructuredArguments>
+                </arguments>
+                <stackTrace>
+                    <fieldName>stack</fieldName>
+                </stackTrace>
+                <mdc>
+                    <fieldName>mdc</fieldName>
+                    <excludeMdcKeyName>extEventId</excludeMdcKeyName>
+                    <excludeMdcKeyName>agrType</excludeMdcKeyName>
+                    <excludeMdcKeyName>traceId</excludeMdcKeyName>
+                    <excludeMdcKeyName>spanId</excludeMdcKeyName>
+                    <excludeMdcKeyName>parentSpanId</excludeMdcKeyName>
+                    <excludeMdcKeyName>sampled</excludeMdcKeyName>
+                    <excludeMdcKeyName>userId</excludeMdcKeyName>
+                    <excludeMdcKeyName>logicTime</excludeMdcKeyName>
+                </mdc>
+            </providers>
+        </encoder>
+    </appender>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+            <charset>${CONSOLE_LOG_CHARSET}</charset>
+        </encoder>
+    </appender>
+
+    <appender name="ASYNC_TCP" class="ch.qos.logback.classic.AsyncAppender">
+        <neverBlock>true</neverBlock>
+        <appender-ref ref="TCP" />
+    </appender>
+
+    <logger name="${LOGGING_ROOT_PACKAGE:-ru.vtb.rtls}" level="${LOGGING_LEVEL:-INFO}" additivity="true">
+        <appender-ref ref="ASYNC_TCP"/>
+    </logger>
+
+    <root level="INFO" >
+        <appender-ref ref="CONSOLE" />
+    </root>
+</configuration>

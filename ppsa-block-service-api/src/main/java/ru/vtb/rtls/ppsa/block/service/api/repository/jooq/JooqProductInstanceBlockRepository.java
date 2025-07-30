@@ -1,0 +1,81 @@
+package ru.vtb.rtls.ppsa.block.service.api.repository.jooq;
+
+import org.jooq.DSLContext;
+import org.jooq.TableField;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Repository;
+import ru.vtb.rtls.ppsa.api.generator.repository.AbstractBaseRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.ProductInstanceBlockRepository;
+import ru.vtb.rtls.ppsa.dbmodel.config.JooqMasterProperties;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.records.ProductInstanceBlocksRecord;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import static ru.vtb.rtls.ppsa.generated.jooq.Tables.PRODUCT_INSTANCE_BLOCKS;
+
+@Repository
+public class JooqProductInstanceBlockRepository
+    extends AbstractBaseRepository<ProductInstanceBlocksEntity, UUID, ProductInstanceBlocksRecord>
+    implements ProductInstanceBlockRepository {
+
+  public JooqProductInstanceBlockRepository(JooqMasterProperties prop, @Qualifier("mdmJooqContext") DSLContext dsl) {
+    super(prop.getBatchSize(), ProductInstanceBlocksEntity.class, PRODUCT_INSTANCE_BLOCKS, dsl, ProductInstanceBlocksEntity::getId);
+  }
+
+  @Override
+  protected TableField<ProductInstanceBlocksRecord, UUID> getIdField() {
+    return PRODUCT_INSTANCE_BLOCKS.ID;
+  }
+
+  public boolean existsByBlockGuid(UUID blockGuid) {
+    if (blockGuid == null) {
+      return false;
+    } else {
+      return dsl.fetchExists(PRODUCT_INSTANCE_BLOCKS, PRODUCT_INSTANCE_BLOCKS.BLOCK_GUID.eq(blockGuid));
+    }
+  }
+
+  public List<ProductInstanceBlocksEntity> findAllByProductInstanceIdAndBlockTypeAndStatus(
+      UUID productInstanceId,
+      String blockTypeCode,
+      String statusCode
+  ) {
+    return dsl.selectFrom(PRODUCT_INSTANCE_BLOCKS)
+        .where(PRODUCT_INSTANCE_BLOCKS.PRODUCT_INSTANCE_ID.eq(productInstanceId))
+        .and(PRODUCT_INSTANCE_BLOCKS.BLOCK_TYPE.eq(blockTypeCode))
+        .and(PRODUCT_INSTANCE_BLOCKS.STATUS.eq(statusCode))
+        .fetchInto(ProductInstanceBlocksEntity.class);
+  }
+
+  public void updateById(UUID instanceBlockId, String newStatus, Instant endDate) {
+    dsl.update(PRODUCT_INSTANCE_BLOCKS)
+        .set(PRODUCT_INSTANCE_BLOCKS.STATUS, newStatus)
+        .set(PRODUCT_INSTANCE_BLOCKS.END_DATE, endDate)
+        .where(PRODUCT_INSTANCE_BLOCKS.ID.eq(instanceBlockId))
+        .execute();
+  }
+
+  public boolean existsByProductInstanceIdAndBlockTypeAndStatus(UUID productInstanceId,
+                                                                String blockType,
+                                                                String status) {
+    return dsl.fetchExists(
+        PRODUCT_INSTANCE_BLOCKS,
+        PRODUCT_INSTANCE_BLOCKS.PRODUCT_INSTANCE_ID.eq(productInstanceId)
+            .and(PRODUCT_INSTANCE_BLOCKS.BLOCK_TYPE.eq(blockType))
+            .and(PRODUCT_INSTANCE_BLOCKS.STATUS.eq(status))
+    );
+  }
+
+  public List<ProductInstanceBlocksEntity> findByBlockGuid(String blockGuid) {
+    if (blockGuid == null) {
+      return List.of();
+    } else {
+      return dsl.selectFrom(PRODUCT_INSTANCE_BLOCKS)
+              .where(PRODUCT_INSTANCE_BLOCKS.BLOCK_GUID.eq(UUID.fromString(blockGuid)))
+              .fetchInto(ProductInstanceBlocksEntity.class);
+    }
+  }
+}
