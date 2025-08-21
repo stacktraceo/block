@@ -5,10 +5,6 @@ server:
     context-path: ${APP_CONTEXT_PATH:/v${spring.application.version}}
 
 spring:
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
-      - org.springframework.boot.autoconfigure.jooq.JooqAutoConfiguration
   application:
     name: ppsa-block
     risCode: ${APP_RIS_CODE:2194}
@@ -16,7 +12,6 @@ spring:
     version: 1
     timezone: ${APP_TIMEZONE:Europe/Moscow}
   datasource:
-    master:
       driver-class-name: org.postgresql.Driver
       username: ${DB_USERNAME:ppsa_worker}
       password: ${DB_PASSWORD}
@@ -26,31 +21,19 @@ spring:
         maximum-pool-size: ${HIKARI_MAX_POOL_SIZE:10}
         minimum-idle: ${HIKARI_MIN_IDLE:5}
         initialization-fail-timeout: ${HIKARI_INIT_FAIL_TIMEOUT:10000}
-    dictionary:
-      driver-class-name: org.postgresql.Driver
-      username: ${DB_USERNAME:ppsa_worker}
-      password: ${DB_PASSWORD}
-      url: ${DB_URL}
-      hikari:
-        schema: ${DB_DICT_SCHEMA:ppsa_dictionary}
-        maximum-pool-size: ${HIKARI_MAX_POOL_SIZE:10}
-        minimum-idle: ${HIKARI_MIN_IDLE:5}
-        initialization-fail-timeout: ${HIKARI_INIT_FAIL_TIMEOUT:10000}
-
-audit:
-  enabled: false
-  local-mode: false
-
-ms:
-  properties:
-    info-system-code: ${spring.application.projectCode}
-    info-system-id: ${spring.application.risCode}
-
 app:
   ppsa:
     dictionary:
       enabled: true
     master:
+      enabled: true
+  observability:
+    metrics:
+      enabled: true
+      controller:
+        enabled: true
+        sla: ${CONTROLLER_SLA:3000}
+    logging:
       enabled: true
 
 management:
@@ -64,9 +47,8 @@ management:
         enabled: true
       show-details: always
   metrics:
-    distribution:
-      percentiles-histogram:
-        "[http.server.requests]": true
+    enable:
+      http.client.requests: true
   prometheus:
     metrics:
       export:
@@ -75,4 +57,242 @@ management:
 logging:
   level:
     root: ${LOGGING_LEVEL_ROOT:INFO}
-    ru.vtb.rtls.ppsa.block.service.api: ${LOGGING_LEVEL:INFO}
+    ru.vtb.rtls.ppsa: ${LOGGING_LEVEL:INFO}
+
+dkkfm:
+  enabled: ${DKKFM_ENABLED:false}
+  request-topic: ${DKKFM_KAFKA_REQUEST_TOPIC:from-1689-createBlockRequest-to-2194}
+  response-topic: from-2194-createBlockResponse-to-1689
+  response-acknowledgment-topic: ${DKKFM_KAFKA_RESPONSE_ACK_TOPIC:from-1689-createBlockResponse-to-2194}
+  kafka:
+    bootstrap-servers: ${KAFKA_1689_BOOTSTRAP_SERVER}
+    listener:
+      ack-mode: RECORD
+    security:
+      protocol: SSL
+    ssl:
+      trust-store-location: file:${TRUSTSTORE_PATH}
+      trust-store-password: ${TRUSTSTORE_PASSWORD}
+      trust-store-type: ${TRUSTSTORE_TYPE:PKCS12}
+      key-store-location: file:${KEYSTORE_PATH}
+      key-store-password: ${KEYSTORE_PASSWORD}
+      key-store-type: ${KEYSTORE_TYPE:PKCS12}
+    consumer:
+      group-id: ppsa-agreements-dkkfm-consumer
+
+audit:
+  enabled: ${AUDIT_ENABLED:false}
+  kafka:
+    bootstrap-servers: ${KAFKA_1389_BOOTSTRAP_SERVER}
+    producer:
+      client-id: ${AUDIT_KAFKA_PRODUCER_CLIENT_ID:audit-kafka-producer}
+    topic: audit
+    security:
+      protocol: SSL
+    ssl:
+      enabled: ${AUDIT_KAFKA_SSL_ENABLED:true}
+      trust-store-location: file:${TRUSTSTORE_PATH}
+      trust-store-password: ${TRUSTSTORE_PASSWORD}
+      trust-store-type: PKCS12
+      key-store-location: file:${KEYSTORE_PATH}
+      key-store-password: ${KEYSTORE_PASSWORD}
+      key-store-type: PKCS12
+  # нужно только для @AuditProcess, @Audit получает эти параметры из токена
+  default-resolver:
+    sub: automatic_process_sub
+    channel: automatic_process_channel
+
+# необходимо указать код системы (не подсистемы!), значения по-умолчанию нет
+# необходимо указать id системы, значения по-умолчанию нет
+ms:
+  properties:
+    info-system-code: ${spring.application.projectCode}
+    info-system-id: ${spring.application.risCode}
+
+# выключить, если не используется проверка подписи токена
+omni-jwt-common:
+  token-validate:
+    enable: false
+
+audit-events:
+  auditEventCodeMetadataInfoList:
+    - event-code: "PPSA_BLOCK_START"
+      event-type: "Запуск сервиса ppsa-block"
+      business-operation: "Запуск сервиса"
+      audit-event-start:
+        title: "Запуск сервиса"
+        messageTemplate: "Начало операции"
+      audit-event-success:
+        title: "Запуск сервиса"
+        messageTemplate: |
+          Успех. Запуск:${additionalParams.execStart}. Окончание:${additionalParams.execEnd}.
+      audit-event-failure:
+        title: "Запуск сервиса"
+        messageTemplate: |
+          Ошибка:${error.message}. Запуск:${additionalParams.execStart}. Окончание:${additionalParams.execEnd}.
+
+    - event-code: "PPSA_BLOCK_STOP"
+      event-type: "Остановка сервиса ppsa-block"
+      business-operation: "Остановка сервиса"
+      audit-event-start:
+        title: "Остановка сервиса"
+        messageTemplate: "Начало операции"
+      audit-event-success:
+        title: "Остановка сервиса"
+        messageTemplate: |
+          Успех. Запуск:${additionalParams.execStart}. Окончание:${additionalParams.execEnd}.
+      audit-event-failure:
+        title: "Остановка сервиса"
+        messageTemplate: |
+          Ошибка:${error.message}. Запуск:${additionalParams.execStart}. Окончание:${additionalParams.execEnd}.
+
+    - event-code: "PPSA_BLOCK_CREATE_ARREST"
+      event-type: "Установка ареста"
+      business-operation: "Установка ареста"
+      audit-event-start:
+        title: "Установка ареста"
+        messageTemplate: "Начало операции"
+      audit-event-success:
+        title: "Установка ареста"
+        messageTemplate: |
+          Успех. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+      audit-event-failure:
+        title: "Установка ареста"
+        messageTemplate: |
+          Ошибка:${error.message}. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+
+    - event-code: "PPSA_BLOCK_CREATE_TECHARREST"
+      event-type: "Установка техареста"
+      business-operation: "Установка техареста"
+      audit-event-start:
+        title: "Установка техареста"
+        messageTemplate: "Начало операции"
+      audit-event-success:
+        title: "Установка техареста"
+        messageTemplate: |
+          Успех. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+      audit-event-failure:
+        title: "Установка тех ареста"
+        messageTemplate: |
+          Ошибка:${error.message}. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+
+    - event-code: "PPSA_BLOCK_CREATE_SUSPENSION"
+      event-type: "Установка приостановления"
+      business-operation: "Установка приостановления"
+      audit-event-start:
+        title: "Установка приостановления"
+        messageTemplate: "Начало операции"
+      audit-event-success:
+        title: "Установка приостановления"
+        messageTemplate: |
+          Успех. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+      audit-event-failure:
+        title: "Установка приостановления"
+        messageTemplate: |
+          Ошибка:${error.message}. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+
+    - event-code: "PPSA_BLOCK_CREATE_COURT"
+      event-type: "Уст.Арест суд"
+      business-operation: "Уст.Арест суд"
+      audit-event-start:
+        title: "Уст.Арест суд"
+        messageTemplate: "Начало операции"
+      audit-event-success:
+        title: "Уст.Арест суд"
+        messageTemplate: |
+          Успех. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+      audit-event-failure:
+        title: "Уст.Арест суд"
+        messageTemplate: |
+          Ошибка:${error.message}. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+
+    - event-code: "PPSA_BLOCK_CREATE_BANKRUPT"
+      event-type: "Установка блокировки по банкротству"
+      business-operation: "Установка блокировки по банкротству"
+      audit-event-start:
+        title: "Установка блокировки по банкротству"
+        messageTemplate: "Начало операции"
+      audit-event-success:
+        title: "Установка блокировки по банкротству"
+        messageTemplate: |
+          Успех. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+      audit-event-failure:
+        title: "Установка блокировки по банкротству"
+        messageTemplate: |
+          Ошибка:${error.message}. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+
+    - event-code: "PPSA_BLOCK_CHANGE"
+      event-type: "Коррект.Ареста"
+      business-operation: "Коррект.Ареста"
+      audit-event-start:
+        title: "Коррект.Ареста"
+        messageTemplate: "Начало операции"
+      audit-event-success:
+        title: "Коррект.Ареста"
+        messageTemplate: |
+          Успех. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+      audit-event-failure:
+        title: "Коррект.Ареста"
+        messageTemplate: |
+          Ошибка:${error.message}. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+
+    - event-code: "PPSA_BLOCK_CANCEL"
+      event-type: "Отмена блокировки"
+      business-operation: "Отмена блокировки"
+      audit-event-start:
+        title: "Отмена блокировки"
+        messageTemplate: "Начало операции"
+      audit-event-success:
+        title: "Отмена блокировки"
+        messageTemplate: |
+          Успех. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+      audit-event-failure:
+        title: "Отмена блокировки"
+        messageTemplate: |
+          Ошибка:${error.message}. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+
+    - event-code: "PPSA_BLOCK_CREATE_DB"
+      event-type: "Установка блокировки ДБ"
+      business-operation: "Установка блокировки ДБ"
+      audit-event-start:
+        title: "Установка блокировки ДБ"
+        messageTemplate: "Начало операции"
+      audit-event-success:
+        title: "Установка блокировки ДБ"
+        messageTemplate: |
+          Успех. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+      audit-event-failure:
+        title: "Установка блокировки ДБ"
+        messageTemplate: |
+          Ошибка:${error.message}. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+
+    - event-code: "PPSA_BLOCK_DKKFM_REQUEST"
+      event-type: "Запрос изменения блокировки ДККФМ"
+      business-operation: "Запрос изменения блокировки ДККФМ"
+      audit-event-start:
+        title: "Запрос изменения блокировки ДККФМ"
+        messageTemplate: "Начало операции"
+      audit-event-success:
+        title: "Запрос изменения блокировки ДККФМ"
+        messageTemplate: |
+          Успех. <#if additionalParams.kafkaKey??>kafkaKey: ${additionalParams.kafkaKey}.</#if> St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+      audit-event-failure:
+        title: "Запрос изменения блокировки ДККФМ"
+        messageTemplate: |
+          Ошибка:${error.message}. <#if additionalParams.kafkaKey??>kafkaKey: ${additionalParams.kafkaKey}.</#if> St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+
+    - event-code: "PPSA_BLOCK_DKKFM_RESP_ACK"
+      event-type: "Подтверждение получения ответа ДККФМ"
+      business-operation: "Подтверждение получения ответа ДККФМ"
+      audit-event-start:
+        title: "Подтверждение получения ответа ДККФМ"
+        messageTemplate: "Начало операции"
+      audit-event-success:
+        title: "Подтверждение получения ответа ДККФМ"
+        messageTemplate: |
+          Успех. <#if additionalParams.kafkaKey??>kafkaKey: ${additionalParams.kafkaKey}.</#if> St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+      audit-event-failure:
+        title: "Подтверждение получения ответа ДККФМ"
+        messageTemplate: |
+          Ошибка:${error.message}. <#if additionalParams.kafkaKey??>kafkaKey: ${additionalParams.kafkaKey}.</#if> St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
+

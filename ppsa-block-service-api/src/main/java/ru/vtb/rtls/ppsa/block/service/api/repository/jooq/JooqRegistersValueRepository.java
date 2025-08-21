@@ -1,0 +1,54 @@
+package ru.vtb.rtls.ppsa.block.service.api.repository.jooq;
+
+import org.jooq.DSLContext;
+import org.jooq.TableField;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Repository;
+import ru.vtb.rtls.ppsa.api.generator.repository.AbstractBaseRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.RegistersValueRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjection;
+import ru.vtb.rtls.ppsa.dbmodel.config.JooqMasterProperties;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegisterValuesEntity;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.records.RegisterValuesRecord;
+
+import java.util.UUID;
+
+import static ru.vtb.rtls.ppsa.generated.jooq.Tables.REGISTER_VALUES;
+
+@Repository
+public class JooqRegistersValueRepository
+    extends AbstractBaseRepository<RegisterValuesEntity, UUID, RegisterValuesRecord>
+    implements RegistersValueRepository {
+
+  public JooqRegistersValueRepository(JooqMasterProperties prop, @Qualifier("dslContext") DSLContext dsl) {
+    super(prop.getBatchSize(), RegisterValuesEntity.class, REGISTER_VALUES, dsl, RegisterValuesEntity::getId);
+  }
+
+  @Override
+  protected TableField<RegisterValuesRecord, UUID> getIdField() {
+    return REGISTER_VALUES.ID;
+  }
+
+  private static final String READ_LATEST_MAIN_REG_BALANCE_SQL = """
+              SELECT DISTINCT ON (prb.type)
+                prb.id,
+                prb.product_instance_id as productId,
+                prb.value
+              FROM register_values prb
+              WHERE prb.product_instance_id = ?
+                AND prb.type = ?
+                AND EXISTS (
+                  SELECT 1
+                  FROM registers ppir
+                  WHERE ppir.id = prb.register_id
+                    AND ppir.product_instance_id = ?
+                    AND ppir.main_register_id IS NULL
+                )
+              ORDER BY prb.type, prb.calculation_time DESC
+          """;
+
+  public BalanceProjection findLatestMainRegisterBalanceByType(UUID prodInstId, String balanceType) {
+    return (dsl.fetchSingle(READ_LATEST_MAIN_REG_BALANCE_SQL,
+        prodInstId, balanceType, prodInstId)).into(BalanceProjection.class);
+  }
+}

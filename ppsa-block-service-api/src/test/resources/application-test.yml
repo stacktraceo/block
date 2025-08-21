@@ -1,0 +1,41 @@
+app:
+  ppsa:
+    master:
+      enabled: false
+    kafka:
+      pi-activation-topic: ppsa-instance
+
+spring:
+  liquibase:
+    schemas:
+      master:
+        change-log: classpath:/db.changelog/db.changelog-init-jooq.yml
+        default-schema: ppsa_master
+    enabled: false
+  application:
+    timezone: Europe/Moscow
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      schema: ppsa_master
+  kafka:
+    consumer:
+      auto-offset-reset: earliest
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        retries: 6
+        retry.backoff.ms: 10000
+        max.block.ms: 30000
+    bootstrap-servers: ${spring.embedded.kafka.brokers}
+
+logging:
+  level:
+    ru.vtb.rtls.ppsa.ppsainstance: debug
+    org.apache.kafka.clients.producer: debug
+    org.apache.kafka.clients.NetworkClient: trace
+    org.springframework.kafka.core.KafkaTemplate: debug
+
+audit:
+  enabled: false

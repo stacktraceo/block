@@ -22,14 +22,14 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlo
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
-import ru.vtb.rtls.ppsa.generated.jooq.tables.records.RegistersRecord;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E902;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E901;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E903;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.ASAF;
@@ -55,7 +55,7 @@ public class CreateProductDbService {
 
     //2 Проверка корректного типа блокировки
     if (!VALID_BLOCK_TYPES.contains(productInstanceBlockRequestDto.getType())) {
-      throw new BusinessServiceException(E902);
+      throw new BusinessServiceException(E901);
     }
 
     UUID productInstanceId = UUID.fromString(requestDto.getId());
@@ -93,7 +93,7 @@ public class CreateProductDbService {
         productInstance, blockType));
 
     //TODO 6 Поиск основного регистра
-    RegistersRecord register = registersRepository.findByIdProductInstanceId(productInstanceId);
+    RegistersEntity register = registersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(productInstanceId);
     //TODO 7 Работа со счетчиком блокировок
 
     OffsetDateTime executeDate = timeService.toOffsetDateTime(createdInstanceBlock.getStartDate());

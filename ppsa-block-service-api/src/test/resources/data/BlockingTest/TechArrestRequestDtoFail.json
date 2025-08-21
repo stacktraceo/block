@@ -1,0 +1,25 @@
+{
+  "data": {
+    "id": "18316645-8913-43bc-b930-fad22480dde4",
+    "system": "startEndOfDay",
+    "productOwner": {
+      "id" : "18316645-8913-43bc-b930-fad22480dde4",
+      "system" : "syst"
+    },
+    "productInstanceBlock": {
+      "id": "18316645-8913-43bc-b930-fad22480dde4",
+      "system": "syst",
+      "type": "TECHARREST_DEP_FNS_2",
+      "amount": {
+        "value":2.00,
+        "currency":"USD"
+      },
+      "cnt":3.999,
+      "k1":0.33,
+      "k2":1.00,
+      "k3":1.00,
+      "lwf":true,
+      "ignor229FZ": false
+    }
+  }
+}

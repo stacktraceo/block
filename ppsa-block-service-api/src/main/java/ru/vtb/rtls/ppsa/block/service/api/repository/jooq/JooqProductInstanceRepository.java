@@ -19,7 +19,7 @@ public class JooqProductInstanceRepository
     extends AbstractBaseRepository<ProductInstanceEntity, UUID, ProductInstanceRecord>
     implements ProductInstanceRepository {
 
-  public JooqProductInstanceRepository(JooqMasterProperties prop, @Qualifier("mdmJooqContext") DSLContext dsl) {
+  public JooqProductInstanceRepository(JooqMasterProperties prop, @Qualifier("dslContext") DSLContext dsl) {
     super(prop.getBatchSize(), ProductInstanceEntity.class, PRODUCT_INSTANCE, dsl, ProductInstanceEntity::getId);
   }
 

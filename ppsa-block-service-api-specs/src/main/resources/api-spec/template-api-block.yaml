@@ -59,59 +59,17 @@ paths:
                 $ref: '#/components/schemas/ErrorResp'
       parameters:
         - in: header
-          name: x-message-id
-          schema:
-            type: string
-          required: true
-          description: Идентификатор для идемпотентности
-        - in: header
           name: x-call-id
           schema:
             type: string
           required: true
           description: Уникальный ID сообщения
         - in: header
-          name: x-b3-traceid
-          schema:
-            type: string
-          required: false
-          description: Уникальный ID для передачи traceid СС трассировки
-        - in: header
-          name: x-initiator-service
-          schema:
-            type: string
-          required: true
-          description: Идентификационный код системы, мнемокод
-        - in: header
-          name: x-initiator-host
-          schema:
-            type: string
-          required: true
-          description: Хост вызывающей системы
-        - in: header
           name: x-mdm-id
           schema:
             type: string
           required: true
           description: Идентификатор клиента
-        - in: header
-          name: x-local-user
-          schema:
-            type: string
-          required: false
-          description: Идентификатор клиента в произвольной системе
-        - in: header
-          name: x-local-system
-          schema:
-            type: string
-          required: false
-          description: Система Банка с указанием кода системы
-        - in: header
-          name: x-user-session-id
-          schema:
-            type: string
-          required: false
-          description: Идентификатор клиентской сессии (клиентского запроса) (при наличии)
   /blocking/cancel:
     post:
       tags:
@@ -157,11 +115,61 @@ paths:
                 $ref: '#/components/schemas/ErrorResp'
       parameters:
         - in: header
-          name: x-message-id
+          name: x-call-id
           schema:
             type: string
           required: true
-          description: Идентификатор для идемпотентности
+          description: Уникальный ID сообщения
+        - in: header
+          name: x-mdm-id
+          schema:
+            type: string
+          required: true
+          description: Идентификатор клиента
+  /blocking/suspension:
+    post:
+      tags:
+        - Blocking
+      summary: Блокировки по смерти/приостановление
+      operationId: suspension
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuspensionReq'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuspensionCourtBankruptResp'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResp'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResp'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResp'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResp'
+      parameters:
         - in: header
           name: x-call-id
           schema:
@@ -169,47 +177,123 @@ paths:
           required: true
           description: Уникальный ID сообщения
         - in: header
-          name: x-b3-traceid
-          schema:
-            type: string
-          required: false
-          description: Уникальный ID для передачи traceid СС трассировки
-        - in: header
-          name: x-initiator-service
+          name: x-mdm-id
           schema:
             type: string
           required: true
-          description: Идентификационный код системы, мнемокод
+          description: Идентификатор клиента
+  /blocking/court:
+    post:
+      tags:
+        - Blocking
+      summary: Блокировки по суду
+      operationId: court
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourtReq'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuspensionCourtBankruptResp'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResp'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResp'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResp'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResp'
+      parameters:
         - in: header
-          name: x-initiator-host
+          name: x-call-id
           schema:
             type: string
           required: true
-          description: Хост вызывающей системы
+          description: Уникальный ID сообщения
         - in: header
           name: x-mdm-id
           schema:
             type: string
           required: true
           description: Идентификатор клиента
+  /blocking/bankrupt:
+    post:
+      tags:
+        - Blocking
+      summary: Блокировки по банкротству
+      operationId: bankrupt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BankruptReq'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuspensionCourtBankruptResp'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResp'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResp'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResp'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResp'
+      parameters:
         - in: header
-          name: x-local-user
+          name: x-call-id
           schema:
             type: string
-          required: false
-          description: Идентификатор клиента в произвольной системе
+          required: true
+          description: Уникальный ID сообщения
         - in: header
-          name: x-local-system
+          name: x-mdm-id
           schema:
             type: string
-          required: false
-          description: Система Банка с указанием кода системы
-        - in: header
-          name: x-user-session-id
-          schema:
-            type: string
-          required: false
-          description: Идентификатор клиентской сессии (клиентского запроса) (при наличии)
+          required: true
+          description: Идентификатор клиента
   /blocking/createArrest:
     post:
       tags:
@@ -255,59 +339,17 @@ paths:
                 $ref: '#/components/schemas/ErrorResp'
       parameters:
         - in: header
-          name: x-message-id
-          schema:
-            type: string
-          required: true
-          description: Идентификатор для идемпотентности
-        - in: header
           name: x-call-id
           schema:
             type: string
           required: true
           description: Уникальный ID сообщения
         - in: header
-          name: x-b3-traceid
-          schema:
-            type: string
-          required: false
-          description: Уникальный ID для передачи traceid СС трассировки
-        - in: header
-          name: x-initiator-service
-          schema:
-            type: string
-          required: true
-          description: Идентификационный код системы, мнемокод
-        - in: header
-          name: x-initiator-host
-          schema:
-            type: string
-          required: true
-          description: Хост вызывающей системы
-        - in: header
           name: x-mdm-id
           schema:
             type: string
           required: true
           description: Идентификатор клиента
-        - in: header
-          name: x-local-user
-          schema:
-            type: string
-          required: false
-          description: Идентификатор клиента в произвольной системе
-        - in: header
-          name: x-local-system
-          schema:
-            type: string
-          required: false
-          description: Система Банка с указанием кода системы
-        - in: header
-          name: x-user-session-id
-          schema:
-            type: string
-          required: false
-          description: Идентификатор клиентской сессии (клиентского запроса) (при наличии)
   /blocking/createTechArrest:
     post:
       tags:
@@ -353,59 +395,17 @@ paths:
                 $ref: '#/components/schemas/ErrorResp'
       parameters:
         - in: header
-          name: x-message-id
-          schema:
-            type: string
-          required: true
-          description: Идентификатор для идемпотентности
-        - in: header
           name: x-call-id
           schema:
             type: string
           required: true
           description: Уникальный ID сообщения
         - in: header
-          name: x-b3-traceid
-          schema:
-            type: string
-          required: false
-          description: Уникальный ID для передачи traceid СС трассировки
-        - in: header
-          name: x-initiator-service
-          schema:
-            type: string
-          required: true
-          description: Идентификационный код системы, мнемокод
-        - in: header
-          name: x-initiator-host
-          schema:
-            type: string
-          required: true
-          description: Хост вызывающей системы
-        - in: header
           name: x-mdm-id
           schema:
             type: string
           required: true
           description: Идентификатор клиента
-        - in: header
-          name: x-local-user
-          schema:
-            type: string
-          required: false
-          description: Идентификатор клиента в произвольной системе
-        - in: header
-          name: x-local-system
-          schema:
-            type: string
-          required: false
-          description: Система Банка с указанием кода системы
-        - in: header
-          name: x-user-session-id
-          schema:
-            type: string
-          required: false
-          description: Идентификатор клиентской сессии (клиентского запроса) (при наличии)
   /blocking/create-db:
     post:
       tags:
@@ -451,59 +451,17 @@ paths:
                 $ref: '#/components/schemas/ErrorResp'
       parameters:
         - in: header
-          name: x-message-id
-          schema:
-            type: string
-          required: true
-          description: Идентификатор для идемпотентности
-        - in: header
           name: x-call-id
           schema:
             type: string
           required: true
           description: Уникальный ID сообщения
         - in: header
-          name: x-b3-traceid
-          schema:
-            type: string
-          required: false
-          description: Уникальный ID для передачи traceid СС трассировки
-        - in: header
-          name: x-initiator-service
-          schema:
-            type: string
-          required: true
-          description: Идентификационный код системы, мнемокод
-        - in: header
-          name: x-initiator-host
-          schema:
-            type: string
-          required: true
-          description: Хост вызывающей системы
-        - in: header
           name: x-mdm-id
           schema:
             type: string
           required: true
           description: Идентификатор клиента
-        - in: header
-          name: x-local-user
-          schema:
-            type: string
-          required: false
-          description: Идентификатор клиента в произвольной системе
-        - in: header
-          name: x-local-system
-          schema:
-            type: string
-          required: false
-          description: Система Банка с указанием кода системы
-        - in: header
-          name: x-user-session-id
-          schema:
-            type: string
-          required: false
-          description: Идентификатор клиентской сессии (клиентского запроса) (при наличии)
 components:
   schemas:
     ErrorResp:
@@ -617,9 +575,9 @@ components:
         productOwner:
           $ref: '#/components/schemas/OwnerRef'
 
-    ProductInstanceBlockArrestBase:
+    ProductInstanceBlockBase:
       type: object
-      required: [ id, system, type, class ]
+      required: [ id, system, type ]
       additionalProperties: false
       properties:
         id:
@@ -631,18 +589,15 @@ components:
         type:
           type: string
           maxLength: 25
-        class:
-          type: string
-          maxLength: 25
-          description: Класс блокировки
 
     # === COMMON COMPOSED ===
     ProductInstanceBlockArrest:
       allOf:
-        - $ref: '#/components/schemas/ProductInstanceBlockArrestBase'
+        - $ref: '#/components/schemas/ProductInstanceBlockBase'
         - type: object
-          required: [ cnt, lwf, ignor229FZ ]
+          required: [ class, cnt, lwf, ignor229FZ ]
           properties:
+            class: { type: string, maxLength: 25, description: Класс блокировки}
             amount: { $ref: '#/components/schemas/Amount' }
             cnt: { type: integer, description: Очередность блокировки }
             k1: { type: number }
@@ -700,6 +655,15 @@ components:
                 id:   { type: string, maxLength: 36 }
                 system: { type: string, maxLength: 20 }
 
+    SuspensionCourtBankruptReqData:
+      allOf:
+        - $ref: '#/components/schemas/OperationDataBase'
+        - type: object
+          required: [ productInstanceBlock ]
+          properties:
+            productInstanceBlock:
+              $ref: '#/components/schemas/ProductInstanceBlockBase'
+
     CancelReq:
       type: object
       required: [ data ]
@@ -707,6 +671,30 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/CancelReqData'
+
+    SuspensionReq:
+      type: object
+      required: [ data ]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/SuspensionCourtBankruptReqData'
+
+    CourtReq:
+      type: object
+      required: [ data ]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/SuspensionCourtBankruptReqData'
+
+    BankruptReq:
+      type: object
+      required: [ data ]
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/SuspensionCourtBankruptReqData'
 
     ChangeReqData:
       allOf:
@@ -802,6 +790,26 @@ components:
           $ref: '#/components/schemas/ProductInstanceAccount'
 
     CancelResp:
+      type: object
+      required: [ id, system, executeDate, productInstanceBlock, productInstanceAccount ]
+      properties:
+        id:
+          type: string
+          maxLength: 36
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+        system:
+          type: string
+          maxLength: 4
+          pattern: ^[a-zA-Z]{3,4}$
+        executeDate:
+          type: string
+          format: date-time
+        productInstanceBlock:
+          $ref: '#/components/schemas/BlockRefResp'
+        productInstanceAccount:
+          $ref: '#/components/schemas/ProductInstanceAccount'
+
+    SuspensionCourtBankruptResp:
       type: object
       required: [ id, system, executeDate, productInstanceBlock, productInstanceAccount ]
       properties:

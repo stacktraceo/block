@@ -1,0 +1,22 @@
+package ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.util.List;
+
+@Getter
+@Setter
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class DkkfmResponseDto {
+
+  private ResponseDetailsDto response;
+
+  private List<ProductDto> products;
+
+  private List<AccountDto> accounts;
+
+  private List<CardDto> cards;
+
+}

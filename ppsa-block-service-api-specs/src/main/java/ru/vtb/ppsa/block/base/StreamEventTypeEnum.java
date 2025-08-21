@@ -1,0 +1,12 @@
+package ru.vtb.ppsa.block.base;
+
+public enum StreamEventTypeEnum {
+    OPENPRODUCT,
+    CHANGEPRODUCT,
+    TRANSACTION,
+    RESTRICTION,
+    DKKFM,
+    DEDUPLICATION,
+    CLOSE,
+    GRPC_STREAMING;
+}

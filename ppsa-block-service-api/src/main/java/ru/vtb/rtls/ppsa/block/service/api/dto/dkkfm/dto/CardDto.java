@@ -1,0 +1,27 @@
+package ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Getter;
+import lombok.Setter;
+import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.ResponseResultType;
+
+@Getter
+@Setter
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class CardDto {
+
+  @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+  private String clientId;
+
+  @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+  private String systemName;
+
+  private String systemCode;
+
+  private String cardId;
+
+  private ResponseResultType blockResult;
+
+  private String errorDescription;
+}

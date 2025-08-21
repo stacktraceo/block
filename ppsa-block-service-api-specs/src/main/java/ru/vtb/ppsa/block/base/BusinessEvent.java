@@ -1,0 +1,22 @@
+package ru.vtb.ppsa.block.base;
+
+public enum BusinessEvent {
+    CLOSE,
+    PREPARE_FOR_CLOSE,
+    CANCEL_PREPARE_FOR_CLOSE,
+    ACTIVATE,
+    RESTRICTION,
+    DKKFM_RESTRICTION,
+    CHANGEPRODUCT,
+    DEDUPLICATION,
+    PREPARE,
+    COMMIT,
+    EXECUTE,
+    ROLLBACK,
+    REJECT,
+    RATE_FROM_2230,
+    ETAG_CHECK,
+    MASS_REP,
+    INCIDENT_REPAIR,
+    END_TRANSFER_DVS;
+}

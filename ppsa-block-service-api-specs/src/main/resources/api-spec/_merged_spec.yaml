@@ -3,14 +3,22 @@ servers:
 - url: "http://localhost:8080"
 openapi: "3.0.1"
 paths:
-  /v1/blocking/change:
-    $ref: "./template-api-block.yaml#/paths/~1v1~1blocking~1change"
-  /v1/blocking/cancel:
-    $ref: "./template-api-block.yaml#/paths/~1v1~1blocking~1cancel"
-  /v1/blocking/createArrest:
-    $ref: "./template-api-block.yaml#/paths/~1v1~1blocking~1createArrest"
-  /v1/blocking/createTechArrest:
-    $ref: "./template-api-block.yaml#/paths/~1v1~1blocking~1createTechArrest"
+  /blocking/court:
+    $ref: "./template-api-block.yaml#/paths/~1blocking~1court"
+  /blocking/cancel:
+    $ref: "./template-api-block.yaml#/paths/~1blocking~1cancel"
+  /blocking/createArrest:
+    $ref: "./template-api-block.yaml#/paths/~1blocking~1createArrest"
+  /blocking/change:
+    $ref: "./template-api-block.yaml#/paths/~1blocking~1change"
+  /blocking/suspension:
+    $ref: "./template-api-block.yaml#/paths/~1blocking~1suspension"
+  /blocking/create-db:
+    $ref: "./template-api-block.yaml#/paths/~1blocking~1create-db"
+  /blocking/createTechArrest:
+    $ref: "./template-api-block.yaml#/paths/~1blocking~1createTechArrest"
+  /blocking/bankrupt:
+    $ref: "./template-api-block.yaml#/paths/~1blocking~1bankrupt"
 info:
   title: "merged spec"
   description: "merged spec"

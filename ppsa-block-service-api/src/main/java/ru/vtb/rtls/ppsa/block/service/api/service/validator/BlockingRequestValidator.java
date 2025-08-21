@@ -11,6 +11,8 @@ import ru.vtb.ppsa.block.api.rest.model.ChangeReqDataAllOfProductInstanceBlock;
 import ru.vtb.ppsa.block.api.rest.model.CreateArrestReqData;
 import ru.vtb.ppsa.block.api.rest.model.CreateTechArrestReqData;
 import ru.vtb.ppsa.block.api.rest.model.ProductInstanceBlockArrest;
+import ru.vtb.ppsa.block.api.rest.model.ProductInstanceBlockBase;
+import ru.vtb.ppsa.block.api.rest.model.SuspensionCourtBankruptReqData;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
@@ -27,6 +29,8 @@ import java.util.UUID;
 
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.ARREST_ID;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.ARREST_ID_ARBTR;
+import static ru.vtb.ppsa.block.ProductInstanceBlockType.BANKRUPT;
+import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_DEATH;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_DEP_FNS_2;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_DEP_FNS_3;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_DEP_FNS_4;
@@ -56,6 +60,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E912;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E915;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E916;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E925;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.BlockingConstants.TECHARREST_FNS;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.ProductTypes.PRODUCT_TYPE_NS;
@@ -98,6 +103,23 @@ public class BlockingRequestValidator {
   public ProductInstanceBlocksEntity validateCancelRequest(CancelReqData requestData) {
     CancelReqDataAllOfProductInstanceBlock productInstanceBlock = requestData.getProductInstanceBlock();
     return validateExistingProdInstBlock(productInstanceBlock.getId(), requestData.getId());
+  }
+
+  public void validateSuspension(SuspensionCourtBankruptReqData requestData, List<ProductInstanceBlockType> validBlockTypes) {
+    String type = requestData.getProductInstanceBlock().getType();
+    ProductInstanceBlockBase productInstanceBlock = requestData.getProductInstanceBlock();
+    checkType(productInstanceBlock.getType(), validBlockTypes);
+    checkNotExistingProdInstBlock(productInstanceBlock.getId());
+    if (Set.of(SUSPENSION_DEATH, BANKRUPT).contains(ProductInstanceBlockType.getByNameIgnoringCase(type))) {
+      checkNotExistingSuspensionBankrupt(UUID.fromString(requestData.getId()), type);
+    }
+  }
+
+  private void checkNotExistingSuspensionBankrupt(UUID productInstanceId, String blockType) {
+    if (productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(productInstanceId,
+        blockType, ACTIVATED.getName())) {
+      throw new BusinessServiceException(E917);
+    }
   }
 
   private void checkAmountValueGreaterThanZero(String classId, String blockType, BigDecimal amountValue) {
@@ -143,7 +165,7 @@ public class BlockingRequestValidator {
     if (ACTIVATED.getName().equals(fetchedProdInstBlock.getStatus())) {
       if (reqProdInstBlock.getDirection() != null) {
         checkAmountValueEqZero(reqProdInstBlock.getAmount().getValue());
-      } else if (Objects.equals(reqProdInstBlock.getAmount().getValue(), fetchedProdInstBlock.getBlockAmount())) {
+      } else if (reqProdInstBlock.getAmount().getValue().compareTo(fetchedProdInstBlock.getBlockAmount()) == 0) {
         throw new BusinessServiceException(E906);
       }
     }

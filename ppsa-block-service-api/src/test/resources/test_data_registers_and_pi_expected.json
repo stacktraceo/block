@@ -1,0 +1,65 @@
+{
+  "ProductInstance": {
+    "Agreement": {
+      "Id": {
+        "Id": "7fd221f8-4db0-4284-b273-fdb11f075427",
+        "System": "MILM"
+      },
+      "Object": {
+        "Participants": [
+          {
+            "Party": {
+              "Id": {
+                "Id": "7fd221f8-4db0-4284-b273-fdb11f075424",
+                "System": "CSPC"
+              }
+            },
+            "Type": "Owner"
+          },
+          {
+            "Party": {
+              "Id": {
+                "Id": "7fd221f8-4db0-4284-b273-fdb11f075422",
+                "System": "CSPC"
+              }
+            },
+            "Type": "Beneficiary"
+          }
+        ],
+        "ServicePoint": {
+          "Key": "salePointCode"
+        },
+        "LifeSpan": {
+          "EffectiveTime": "2025-01-01T15:31:10.349253Z"
+        },
+        "Number": "XMMKXZY",
+        "ProductCatalogueEntry": {
+          "Id": {
+            "Id": "9fd847f8-4db0-4284-b273-fdb11f075429"
+          }
+        }
+      }
+    },
+    "Registers": [
+      {
+        "Object": {
+          "Account": {
+            "Id": {
+              "Id": "7f56f51b-87dc-320b-b51d-7cbf91a8bc59"
+            }
+          },
+          "Number": "40817810**********00"
+        }
+      }
+    ],
+    "EventType": "OPENED_EP",
+    "EventMetaData": {
+      "dictOsnovaccgsId": "db412d81-9584-4133-8f42-ee79ec72a029"
+    },
+    "DictUuids": {
+      "DictCurrencyId": "25156f0d-0584-45b1-9d7e-b3dca66bdc56",
+      "DictBranchesId": "314b3864-8510-46f9-a0a7-ef7713a363ed",
+      "DictGsRegTypesId": "d74af632-84bd-42b8-ae41-3a96e2650088"
+    }
+  }
+}

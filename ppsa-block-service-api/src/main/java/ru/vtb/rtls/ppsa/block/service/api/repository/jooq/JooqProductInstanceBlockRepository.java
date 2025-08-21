@@ -21,7 +21,7 @@ public class JooqProductInstanceBlockRepository
     extends AbstractBaseRepository<ProductInstanceBlocksEntity, UUID, ProductInstanceBlocksRecord>
     implements ProductInstanceBlockRepository {
 
-  public JooqProductInstanceBlockRepository(JooqMasterProperties prop, @Qualifier("mdmJooqContext") DSLContext dsl) {
+  public JooqProductInstanceBlockRepository(JooqMasterProperties prop, @Qualifier("dslContext") DSLContext dsl) {
     super(prop.getBatchSize(), ProductInstanceBlocksEntity.class, PRODUCT_INSTANCE_BLOCKS, dsl, ProductInstanceBlocksEntity::getId);
   }
 
@@ -33,9 +33,8 @@ public class JooqProductInstanceBlockRepository
   public boolean existsByBlockGuid(UUID blockGuid) {
     if (blockGuid == null) {
       return false;
-    } else {
-      return dsl.fetchExists(PRODUCT_INSTANCE_BLOCKS, PRODUCT_INSTANCE_BLOCKS.BLOCK_GUID.eq(blockGuid));
     }
+    return dsl.fetchExists(PRODUCT_INSTANCE_BLOCKS, PRODUCT_INSTANCE_BLOCKS.BLOCK_GUID.eq(blockGuid));
   }
 
   public List<ProductInstanceBlocksEntity> findAllByProductInstanceIdAndBlockTypeAndStatus(
@@ -72,10 +71,18 @@ public class JooqProductInstanceBlockRepository
   public List<ProductInstanceBlocksEntity> findByBlockGuid(String blockGuid) {
     if (blockGuid == null) {
       return List.of();
-    } else {
-      return dsl.selectFrom(PRODUCT_INSTANCE_BLOCKS)
-              .where(PRODUCT_INSTANCE_BLOCKS.BLOCK_GUID.eq(UUID.fromString(blockGuid)))
-              .fetchInto(ProductInstanceBlocksEntity.class);
     }
+    return dsl.selectFrom(PRODUCT_INSTANCE_BLOCKS)
+        .where(PRODUCT_INSTANCE_BLOCKS.BLOCK_GUID.eq(UUID.fromString(blockGuid)))
+        .fetchInto(ProductInstanceBlocksEntity.class);
+  }
+
+  public ProductInstanceBlocksEntity findMostRecentBlockByBlockGuid(String blockGuid) {
+    if (blockGuid == null) {
+      return null;
+    }
+    return dsl.selectFrom(PRODUCT_INSTANCE_BLOCKS)
+        .where(PRODUCT_INSTANCE_BLOCKS.BLOCK_GUID.eq(UUID.fromString(blockGuid)))
+        .orderBy(PRODUCT_INSTANCE_BLOCKS.START_DATE.desc()).limit(1).fetchOneInto(ProductInstanceBlocksEntity.class);
   }
 }

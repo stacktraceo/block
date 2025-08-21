@@ -19,7 +19,7 @@ public class JooqRegistersRepository
     extends AbstractBaseRepository<RegistersEntity, UUID, RegistersRecord>
     implements RegistersRepository {
 
-  public JooqRegistersRepository(JooqMasterProperties prop, @Qualifier("mdmJooqContext") DSLContext dsl) {
+  public JooqRegistersRepository(JooqMasterProperties prop, @Qualifier("dslContext") DSLContext dsl) {
     super(prop.getBatchSize(), RegistersEntity.class, REGISTERS, dsl, RegistersEntity::getId);
   }
 
@@ -29,12 +29,22 @@ public class JooqRegistersRepository
   }
 
   public RegistersRecord findByIdProductInstanceId(UUID productInstanceId) {
-    if (productInstanceId != null) {
-      return dsl.selectFrom(REGISTERS)
-          .where(REGISTERS.PRODUCT_INSTANCE_ID.eq(productInstanceId))
-          .fetchOne();
-    } else {
+    if (productInstanceId == null) {
       return null;
     }
+    return dsl.selectFrom(REGISTERS)
+        .where(REGISTERS.PRODUCT_INSTANCE_ID.eq(productInstanceId))
+        .fetchOne();
+  }
+
+  public RegistersEntity findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(UUID productInstanceId) {
+    if (productInstanceId == null) {
+      return null;
+    }
+    return dsl.selectFrom(REGISTERS)
+        .where(REGISTERS.PRODUCT_INSTANCE_ID.eq(productInstanceId))
+        .and(REGISTERS.MAIN_REGISTER_ID.isNull())
+        .and(REGISTERS.END_DATE.isNull())
+        .fetchOneInto(RegistersEntity.class);
   }
 }

@@ -1,0 +1,15 @@
+{
+  "data": {
+    "id": "18316645-8913-43bc-b930-fad22480dde4",
+    "system": "startEndOfDay",
+    "productOwner": {
+      "id" : "18316645-8913-43bc-b930-fad22480dde4",
+      "system" : "syst"
+    },
+    "productInstanceBlock": {
+      "id": "18316645-8913-43bc-b930-fad22480dde4",
+      "system": "syst",
+      "type": "suspension_death"
+    }
+  }
+}

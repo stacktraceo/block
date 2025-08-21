@@ -32,6 +32,8 @@ public final class CustomBusinessError {
   public static final ErrorCode E915 = new ErrorCode(915, "Блокировки в йенах должны быть целым числом");
   public static final ErrorCode E916 = new ErrorCode(916, "Блокировки связана с другим экземпляром продукта");
   public static final ErrorCode E917 = new ErrorCode(917, "Блокировка такого типа уже установлена");
+  public static final ErrorCode E918 = new ErrorCode(918, "Продукт не ведется в PPSA");
+  public static final ErrorCode E919 = new ErrorCode(919, "Тип блокировки 3 (ЗСК) не обрабатывается в PPSA");
   public static final ErrorCode E925 = new ErrorCode(925, "Класс продукта не соответствует типу техареста");
 
   // 16xx
@@ -47,4 +49,5 @@ public final class CustomBusinessError {
   public static final ErrorCode E2000 = new ErrorCode(
       2000,
       "Операции запрещены. Экземпляр продукта находится в процессе ресегментирования.");
+  public static final ErrorCode E2112 = new ErrorCode(2112, "229F, не задан обязательный параметр %s");
 }

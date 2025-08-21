@@ -1,0 +1,67 @@
+{
+  "ProductInstance" : {
+    "Object" : {
+      "Arrangements" : [ ],
+      "IsExistArest" : false,
+      "IsExistBlock" : false,
+      "Participants" : [ {
+        "Party" : {
+          "Id" : {
+            "Id" : "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+            "System" : "CSPC",
+            "Version" : 0
+          }
+        },
+        "Type" : "Owner"
+      }, {
+        "Party" : {
+          "Id" : {
+            "Version" : 0
+          }
+        },
+        "Type" : "Beneficiary"
+      } ],
+      "ServicePoint" : {
+        "Key" : "1109"
+      },
+      "Agreement" : {
+        "Id" : {
+          "Id" : "MILM202500024",
+          "System" : "MILM",
+          "Version" : 0
+        }
+      },
+      "RelatedProducts" : [ ],
+      "ProductCatalogueEntry" : {
+        "Id" : {
+          "Id" : "d632c623-a782-46ee-8388-a1073411dc79",
+          "Version" : 0
+        }
+      }
+    }
+  },
+  "Registers" : [ {
+    "Object" : {
+      "Positions" : [ ],
+      "Account" : {
+        "Id" : {
+          "Id" : "3fa85f64-5717-4562-b3fc-2c963f66af15",
+          "Version" : 0
+        }
+      },
+      "Number" : "408238100*********10",
+      "Currency" : {
+        "Key" : "testKey"
+      }
+    }
+  } ],
+  "EventType" : "OPENED_EP",
+  "EventMetaData" : {
+    "DictOsnovaccgsId" : "578ff2e2-2063-4b6c-b8ed-9af6b7d3a067"
+  },
+  "DictUuids" : {
+    "DictCurrencyId" : "e3c63ad2-47da-48b9-af33-3a2e7272b3f5",
+    "DictBranchesId" : "ebc05830-5958-4e60-a96d-38b06f010333",
+    "DictGsRegTypesId" : "97c8a128-c3f5-47e9-8a03-a7e2c588d233"
+  }
+}
