@@ -61,11 +61,11 @@ logging:
 
 dkkfm:
   enabled: ${DKKFM_ENABLED:false}
-  request-topic: ${DKKFM_KAFKA_REQUEST_TOPIC:from-1689-createBlockRequest-to-2194}
+  request-topic: ${DKKFM_KAFKA_REQUEST_TOPIC:from-1689-createBlockRequest-to-2194_seg${SEGMENT_NO}}
   response-topic: from-2194-createBlockResponse-to-1689
-  response-acknowledgment-topic: ${DKKFM_KAFKA_RESPONSE_ACK_TOPIC:from-1689-createBlockResponse-to-2194}
+  response-acknowledgment-topic: ${DKKFM_KAFKA_RESPONSE_ACK_TOPIC:from-1689-createBlockResponse-to-2194_seg${SEGMENT_NO}}
   kafka:
-    bootstrap-servers: ${KAFKA_1689_BOOTSTRAP_SERVER}
+    bootstrap-servers: ${KAFKA_2194_BOOTSTRAP_SERVER}
     listener:
       ack-mode: RECORD
     security:

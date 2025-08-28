@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.vtb.ppsa.block.base.BalanceType;
 import ru.vtb.ppsa.block.base.BlockingStatus;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
-import ru.vtb.rtls.ppsa.block.service.api.configuration.DkkfmProperties;
+import ru.vtb.rtls.ppsa.block.service.api.configuration.properties.DkkfmProperties;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.AccountDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.CardDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmData;

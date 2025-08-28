@@ -1,4 +1,4 @@
-package ru.vtb.rtls.ppsa.block.service.api.configuration;
+package ru.vtb.rtls.ppsa.block.service.api.configuration.properties;
 
 import lombok.Getter;
 import lombok.Setter;

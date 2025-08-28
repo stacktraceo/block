@@ -34,7 +34,7 @@ import ru.vtb.ppsa.block.base.BusinessEvent;
 import ru.vtb.ppsa.block.base.StreamEventTypeEnum;
 import ru.vtb.rtls.common.audit.service.SingleMessageAuditService;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
-import ru.vtb.rtls.ppsa.block.service.api.configuration.DkkfmProperties;
+import ru.vtb.rtls.ppsa.block.service.api.configuration.properties.DkkfmProperties;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.AccountDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.CardDto;
