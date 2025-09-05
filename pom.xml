@@ -28,7 +28,6 @@
         <jackson-annotations.version>2.15.3</jackson-annotations.version>
         <instancio-junit.version>5.4.0</instancio-junit.version>
         <swagger-core.version>2.2.15</swagger-core.version>
-        <openapi-generator.version>7.5.0</openapi-generator.version>
         <jackson-databind-nullable.version>0.2.2</jackson-databind-nullable.version>
     </properties>
 

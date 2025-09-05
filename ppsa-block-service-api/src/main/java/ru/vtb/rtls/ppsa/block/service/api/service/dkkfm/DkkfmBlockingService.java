@@ -6,8 +6,8 @@ import lombok.SneakyThrows;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.vtb.ppsa.block.base.BalanceType;
-import ru.vtb.ppsa.block.base.BlockingStatus;
+import ru.vtb.ppsa.block.model.dto.base.BalanceType;
+import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.properties.DkkfmProperties;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.AccountDto;
@@ -52,7 +52,7 @@ import java.util.UUID;
 import java.util.function.BiFunction;
 
 import static org.apache.commons.lang3.ObjectUtils.defaultIfNull;
-import static ru.vtb.ppsa.block.base.BlockingStatus.CLOSED;
+import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType.BLOCK_SUM_DT;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1600;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1601;
@@ -468,7 +468,8 @@ public class DkkfmBlockingService {
 
   private BigDecimal getCurrencyAmountForResponse(RequestDetailsDto requestDetails, UUID prodInstId) {
     BigDecimal accountingBalance = null;
-    BalanceProjection registerBalance = balanceDao.findLatestMainRegisterBalanceByType(prodInstId, BalanceType.BOOKKEPING_BALANCE.name());
+    BalanceProjection registerBalance = balanceDao.findLatestMainRegisterBalanceByType(prodInstId, BalanceType.CURRENT.name())
+        .orElse(null);
     if (registerBalance != null) {
       accountingBalance = registerBalance.value();
     }

@@ -3,16 +3,19 @@ package ru.vtb.rtls.ppsa.block.service.api.service.validator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import ru.vtb.ppsa.block.ProductInstanceBlockType;
-import ru.vtb.ppsa.block.api.rest.model.Amount;
-import ru.vtb.ppsa.block.api.rest.model.CancelReqData;
-import ru.vtb.ppsa.block.api.rest.model.CancelReqDataAllOfProductInstanceBlock;
-import ru.vtb.ppsa.block.api.rest.model.ChangeReqData;
-import ru.vtb.ppsa.block.api.rest.model.ChangeReqDataAllOfProductInstanceBlock;
-import ru.vtb.ppsa.block.api.rest.model.CreateArrestReqData;
-import ru.vtb.ppsa.block.api.rest.model.CreateTechArrestReqData;
-import ru.vtb.ppsa.block.api.rest.model.ProductInstanceBlockArrest;
-import ru.vtb.ppsa.block.api.rest.model.ProductInstanceBlockBase;
-import ru.vtb.ppsa.block.api.rest.model.SuspensionCourtBankruptReqData;
+import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestProductInstanceBlockDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.cancel.CancelRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqProductInstanceBlockDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.common.AmountDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.common.CommonArrestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.common.CommonProductInstanceBlockDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBankruptDataDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBankruptDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBankruptProdInstBlockDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestProductInstanceBlockDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
@@ -42,11 +45,11 @@ import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_2;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_3;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_4;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_5;
-import static ru.vtb.ppsa.block.base.BlockingStatus.ACTIVATED;
-import static ru.vtb.ppsa.block.base.BlockingStatus.CLOSED;
-import static ru.vtb.ppsa.block.base.BlockingStatus.SLEEP;
-import static ru.vtb.ppsa.block.base.OperationDirectionDto.DEC;
-import static ru.vtb.ppsa.block.base.OperationDirectionDto.INC;
+import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.ACTIVATED;
+import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
+import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.SLEEP;
+import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
+import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E404;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E415;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E800;
@@ -83,15 +86,15 @@ public class BlockingRequestValidator {
   private final JooqProductInstanceBlockRepository productInstanceBlockRepository;
   private final TimeService timeService;
 
-  public void validateArrest(CreateArrestReqData createTechArrestReqData, ProductInstanceEntity productInstance) {
-    ProductInstanceBlockArrest productInstanceBlock = createTechArrestReqData.getProductInstanceBlock();
+  public void validateArrest(ArrestRequestDto createTechArrestReqData, ProductInstanceEntity productInstance) {
+    ArrestProductInstanceBlockDto productInstanceBlock = createTechArrestReqData.getData().getProductInstanceBlock();
     validateArrestCommon(productInstanceBlock, productInstance, ARREST_VALID_BLOCK_TYPES);
     checkAmountValueEqZero(productInstanceBlock.getAmount().getValue());
     checkArrestClass(productInstanceBlock);
   }
 
-  public void validateTechArrest(CreateTechArrestReqData requestData, ProductInstanceEntity productInstance) {
-    ProductInstanceBlockArrest productInstanceBlock = requestData.getProductInstanceBlock();
+  public void validateTechArrest(TechArrestRequestDto requestData, ProductInstanceEntity productInstance) {
+    TechArrestProductInstanceBlockDto productInstanceBlock = requestData.getData().getProductInstanceBlock();
     validateArrestCommon(productInstanceBlock, productInstance, TECH_ARREST_VALID_BLOCK_TYPES);
     //TODO заменить STUB_CLASS_ID на productInstance.getClassId()
     String classId = "STUB_CLASS_ID";
@@ -100,18 +103,19 @@ public class BlockingRequestValidator {
     checkProductClass(classId, blockType);
   }
 
-  public ProductInstanceBlocksEntity validateCancelRequest(CancelReqData requestData) {
-    CancelReqDataAllOfProductInstanceBlock productInstanceBlock = requestData.getProductInstanceBlock();
-    return validateExistingProdInstBlock(productInstanceBlock.getId(), requestData.getId());
+  public ProductInstanceBlocksEntity validateCancelRequest(CancelRequestDto requestData) {
+    CommonProductInstanceBlockDto productInstanceBlock = requestData.getData().getProductInstanceBlock();
+    return validateExistingProdInstBlock(productInstanceBlock.getId(), requestData.getData().getId());
   }
 
-  public void validateSuspension(SuspensionCourtBankruptReqData requestData, List<ProductInstanceBlockType> validBlockTypes) {
-    String type = requestData.getProductInstanceBlock().getType();
-    ProductInstanceBlockBase productInstanceBlock = requestData.getProductInstanceBlock();
+  public void validateSuspension(SuspensionCourtBankruptDto requestData, List<ProductInstanceBlockType> validBlockTypes) {
+    SuspensionCourtBankruptDataDto data = requestData.getData();
+    String type = data.getProductInstanceBlock().getType();
+    SuspensionCourtBankruptProdInstBlockDto productInstanceBlock = data.getProductInstanceBlock();
     checkType(productInstanceBlock.getType(), validBlockTypes);
     checkNotExistingProdInstBlock(productInstanceBlock.getId());
     if (Set.of(SUSPENSION_DEATH, BANKRUPT).contains(ProductInstanceBlockType.getByNameIgnoringCase(type))) {
-      checkNotExistingSuspensionBankrupt(UUID.fromString(requestData.getId()), type);
+      checkNotExistingSuspensionBankrupt(UUID.fromString(data.getId()), type);
     }
   }
 
@@ -140,14 +144,14 @@ public class BlockingRequestValidator {
     return types.stream().noneMatch(type -> type.name().equalsIgnoreCase(blockType));
   }
 
-  public ProductInstanceBlocksEntity validateChangeRequest(ChangeReqData requestData, ProductInstanceEntity productInstance) {
-    ChangeReqDataAllOfProductInstanceBlock reqProdInstBlock = requestData.getProductInstanceBlock();
+  public ProductInstanceBlocksEntity validateChangeRequest(ChangeReqDto requestData, ProductInstanceEntity productInstance) {
+    ChangeReqProductInstanceBlockDto reqProdInstBlock = requestData.getData().getProductInstanceBlock();
     checkDirection(reqProdInstBlock.getDirection());
     //TODO productInstance.getDictCurrencyCode())
     checkDictCurrency(reqProdInstBlock.getAmount().getCurrency(), "RUB"); //TODO productInstance.getDictCurrencyCode()
     ProductInstanceBlocksEntity fetchedProdInstBlock = validateExistingProdInstBlockChangeReq(
             reqProdInstBlock.getId(),
-            requestData.getId());
+            requestData.getData().getId());
     checkJpy(reqProdInstBlock.getAmount());
 
     //status Sleep
@@ -197,7 +201,7 @@ public class BlockingRequestValidator {
     return filteredBlock;
   }
 
-  private void validateArrestCommon(ProductInstanceBlockArrest productInstanceBlock, ProductInstanceEntity productInstance,
+  private void validateArrestCommon(CommonArrestDto productInstanceBlock, ProductInstanceEntity productInstance,
                                     List<ProductInstanceBlockType> validBlockTypes) {
     checkType(productInstanceBlock.getType(), validBlockTypes);
     checkIgnor229Fz(productInstanceBlock);
@@ -217,7 +221,7 @@ public class BlockingRequestValidator {
     }
   }
 
-  private void checkJpy(Amount amountDto) {
+  private void checkJpy(AmountDto amountDto) {
     if (JPY.equalsIgnoreCase(amountDto.getCurrency()) && amountDto.getValue().stripTrailingZeros().scale() > 0) {
       throw new BusinessServiceException(E915);
     }
@@ -229,8 +233,8 @@ public class BlockingRequestValidator {
     }
   }
 
-  private static void checkArrestClass(ProductInstanceBlockArrest productInstanceBlock) {
-    if (!Set.of("criminal", "administrative").contains(productInstanceBlock.getPropertyClass().toLowerCase(Locale.ROOT))) {
+  private static void checkArrestClass(ArrestProductInstanceBlockDto productInstanceBlock) {
+    if (!Set.of("criminal", "administrative").contains(productInstanceBlock.getClassDto().toLowerCase(Locale.ROOT))) {
       throw new BusinessServiceException(E902);
     }
   }
@@ -239,8 +243,8 @@ public class BlockingRequestValidator {
     return value.compareTo(BigDecimal.ZERO) == 0;
   }
 
-  private void checkIgnor229Fz(ProductInstanceBlockArrest productInstanceBlock) {
-    if (Boolean.FALSE.equals(productInstanceBlock.getIgnor229FZ())) {
+  private void checkIgnor229Fz(CommonArrestDto productInstanceBlock) {
+    if (Boolean.FALSE.equals(productInstanceBlock.getIgnor229Fz())) {
       StringBuilder emptyTag = new StringBuilder();
 
       if (productInstanceBlock.getLwf() == null) {

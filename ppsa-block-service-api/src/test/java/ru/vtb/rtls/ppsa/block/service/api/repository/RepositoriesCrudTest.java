@@ -150,7 +150,9 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     RegisterValuesEntity registerValuesTwo = getRegisterValuesEntity(instanceId, savedRegisters.getId());
     registerValuesTwo.setCalculationTime(registerValuesOne.getCalculationTime().plusMillis(20000));
     registersValueRepository.saveAll(List.of(registerValuesOne, registerValuesTwo));
-    BalanceProjection balanceProjection = registersValueRepository.findLatestMainRegisterBalanceByType(instanceId, BalanceTypeValues.AVAILABLE.name());
+    BalanceProjection balanceProjection =
+        registersValueRepository.findLatestMainRegisterBalanceByType(instanceId, BalanceTypeValues.AVAILABLE.name())
+            .orElse(null);
 
     assertNotNull(balanceProjection);
 

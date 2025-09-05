@@ -8,13 +8,13 @@ import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import ru.vtb.ppsa.block.api.rest.model.AccountRef;
-import ru.vtb.ppsa.block.api.rest.model.BlockRefResp;
-import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestReqData;
-import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestReqDataAllOfProductInstanceBlock;
-import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestResp;
-import ru.vtb.ppsa.block.api.rest.model.ProductInstanceAccount;
-import ru.vtb.ppsa.block.base.BlockingStatus;
+import ru.vtb.ppsa.block.model.dto.base.AccountDto;
+import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
+import ru.vtb.ppsa.block.model.dto.blocking.request.db.CreateDbRequestDataDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.db.ProductInstanceDbBlockRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.response.ProductInstanceAccountDto;
+import ru.vtb.ppsa.block.model.dto.blocking.response.ProductInstanceBlockResponseDto;
+import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
 import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
@@ -49,8 +49,8 @@ public class CreateProductDbService {
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   @Retryable(include = PessimisticLockingFailureException.class, maxAttempts = 5, backoff = @Backoff(delay = 1000))
-  public BlockingResultsDto<CreateDbArrestResp> createDb(CreateDbArrestReqData requestDto, ProductInstanceEntity productInstance) {
-    CreateDbArrestReqDataAllOfProductInstanceBlock productInstanceBlockRequestDto = requestDto.getProductInstanceBlock();
+  public BlockingResultsDto<CreateDbResponseDto> createDb(CreateDbRequestDataDto requestDto, ProductInstanceEntity productInstance) {
+    ProductInstanceDbBlockRequestDto productInstanceBlockRequestDto = requestDto.getProductInstanceBlock();
     String blockType = requestDto.getProductInstanceBlock().getType();
 
     //2 Проверка корректного типа блокировки
@@ -113,10 +113,10 @@ public class CreateProductDbService {
     return DB_FULL_CODE.equals(newBlockType) ? DB_CLIENT_CODE : DB_FULL_CODE;
   }
 
-  private ProductInstanceBlocksEntity getProductInstanceBlock(CreateDbArrestReqData requestDto,
+  private ProductInstanceBlocksEntity getProductInstanceBlock(CreateDbRequestDataDto requestDto,
                                                               ProductInstanceEntity productInstanceId,
-                                                                String blockType) {
-    CreateDbArrestReqDataAllOfProductInstanceBlock productInstanceBlock = requestDto.getProductInstanceBlock();
+                                                              String blockType) {
+    ProductInstanceDbBlockRequestDto productInstanceBlock = requestDto.getProductInstanceBlock();
     UUID blockGuid = UUID.fromString(productInstanceBlock.getId());
     return new ProductInstanceBlocksEntity()
         .setProductInstanceId(productInstanceId.getId())
@@ -129,28 +129,30 @@ public class CreateProductDbService {
         .setDictCurrencyValue("RUB"); //TODO не понятно какой справочник валют
   }
 
-  private CreateDbArrestResp createResponse(UUID productInstanceId,
+  private CreateDbResponseDto createResponse(UUID productInstanceId,
                                             UUID registerId,
                                             UUID blockGuidId,
                                             UUID registerAccGlobalId,
                                             OffsetDateTime executeDate) {
-    AccountRef account = new AccountRef(registerAccGlobalId.toString(), PPSA);
+    AccountDto account = new AccountDto();
+    account.setId(registerAccGlobalId.toString());
+    account.setSystem(PPSA);
 
-    ProductInstanceAccount productInstanceAccount = new ProductInstanceAccount();
+    ProductInstanceAccountDto productInstanceAccount = new ProductInstanceAccountDto();
     productInstanceAccount.setId(registerId != null ? registerId.toString() : null);
     productInstanceAccount.setSystem(PPSA);
-    productInstanceAccount.setAccount(account);
+    productInstanceAccount.setAccountDto(account);
 
-    BlockRefResp blockRef = new BlockRefResp();
-    blockRef.setId(blockGuidId != null ? blockGuidId.toString() : null);
-    blockRef.setSystem(ASAF);
+    ProductInstanceBlockResponseDto productInstanceBlockResponseDto = new ProductInstanceBlockResponseDto();
+    productInstanceBlockResponseDto.setId(blockGuidId != null ? blockGuidId.toString() : null);
+    productInstanceBlockResponseDto.setSystem(ASAF);
 
-    return new CreateDbArrestResp(
-        productInstanceId.toString(),
-        PPSA,
-        executeDate,
-        blockRef,
-        productInstanceAccount
-    );
+    return CreateDbResponseDto.builder()
+        .id(productInstanceId.toString())
+        .system(PPSA)
+        .executeDate(executeDate)
+        .productInstanceAccount(productInstanceAccount)
+        .productInstanceBlock(productInstanceBlockResponseDto)
+        .build();
   }
 }

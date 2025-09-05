@@ -1,4 +1,4 @@
-package ru.vtb.ppsa.block.base;
+package ru.vtb.ppsa.block.model.dto.base;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

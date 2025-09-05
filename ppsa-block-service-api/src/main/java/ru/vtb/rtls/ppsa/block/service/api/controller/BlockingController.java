@@ -4,21 +4,17 @@ package ru.vtb.rtls.ppsa.block.service.api.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RestController;
 import ru.vtb.ppsa.block.BaseResponse;
-import ru.vtb.ppsa.block.api.BlockingApi;
-import ru.vtb.ppsa.block.api.rest.model.BankruptReq;
-import ru.vtb.ppsa.block.api.rest.model.CancelReq;
-import ru.vtb.ppsa.block.api.rest.model.CancelResp;
-import ru.vtb.ppsa.block.api.rest.model.ChangeReq;
-import ru.vtb.ppsa.block.api.rest.model.ChangeResp;
-import ru.vtb.ppsa.block.api.rest.model.CourtReq;
-import ru.vtb.ppsa.block.api.rest.model.CreateArrestReq;
-import ru.vtb.ppsa.block.api.rest.model.CreateArrestResp;
-import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestReq;
-import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestResp;
-import ru.vtb.ppsa.block.api.rest.model.CreateTechArrestReq;
-import ru.vtb.ppsa.block.api.rest.model.CreateTechArrestResp;
-import ru.vtb.ppsa.block.api.rest.model.SuspensionCourtBankruptResp;
-import ru.vtb.ppsa.block.api.rest.model.SuspensionReq;
+import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.cancel.CancelRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.db.CreateDbRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.BankruptDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.CourtDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
+import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
+import ru.vtb.ppsa.block.resource.BlockingResource;
 import ru.vtb.rtls.common.audit.annotation.SingleMessageAudit;
 import ru.vtb.rtls.common.audit.resolver.SingleMessageServletWebAdditionalParamResolver;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingServiceFacade;
@@ -31,97 +27,81 @@ import static ru.vtb.rtls.ppsa.block.service.api.utils.AuditAdditionalParamsCons
 
 @RestController
 @RequiredArgsConstructor
-public class BlockingController implements BlockingApi {
+public class BlockingController implements BlockingResource {
 
   private final BlockingServiceFacade blockingServiceFacade;
   private final SingleMessageServletWebAdditionalParamResolver additionalParamResolver;
 
   @Override
   @Metric(processor = ControllerMetricProcessor.class)
-  @SingleMessageAudit("PPSA_BLOCK_CANCEL")
-  public BaseResponse<CancelResp> cancel(String xCallId,
-                                         String xMdmId,
-                                         CancelReq cancelReq) {
-    String prodInstId = cancelReq.getData().getId();
-    putAuditParams(xMdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.cancel(cancelReq), xCallId);
-  }
-
-  @Override
-  @Metric(processor = ControllerMetricProcessor.class)
-  @SingleMessageAudit("PPSA_BLOCK_CHANGE")
-  public BaseResponse<ChangeResp> change(String xCallId,
-                                         String xMdmId,
-                                         ChangeReq changeReq) {
-    String prodInstId = changeReq.getData().getId();
-    putAuditParams(xMdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.change(changeReq), xCallId);
-  }
-
-  @Override
-  @Metric(processor = ControllerMetricProcessor.class)
   @SingleMessageAudit("PPSA_BLOCK_CREATE_ARREST")
-  public BaseResponse<CreateArrestResp> createArrest(String xCallId,
-                                                     String xMdmId,
-                                                     CreateArrestReq createArrestReq) {
-    String prodInstId = createArrestReq.getData().getId();
-    putAuditParams(xMdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.createArrest(createArrestReq), xCallId);
-  }
-
-  @Override
-  @Metric(processor = ControllerMetricProcessor.class)
-  @SingleMessageAudit("PPSA_BLOCK_CREATE_DB")
-  public BaseResponse<CreateDbArrestResp> createDb(String xCallId,
-                                                   String xMdmId,
-                                                   CreateDbArrestReq createDbArrestReq) {
-    String prodInstId = createDbArrestReq.getData().getId();
-    putAuditParams(xMdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.createDb(createDbArrestReq), xCallId);
+  public BaseResponse<BlockingResponseDto> createArrest(ArrestRequestDto arrestRequestDataDto, String mdmId, String xCallId) {
+    String prodInstId = arrestRequestDataDto.getData().getId();
+    putAuditParams(mdmId, prodInstId);
+    return BaseResponse.success(blockingServiceFacade.createArrest(arrestRequestDataDto), xCallId);
   }
 
   @Override
   @Metric(processor = ControllerMetricProcessor.class)
   @SingleMessageAudit("PPSA_BLOCK_CREATE_TECHARREST")
-  public BaseResponse<CreateTechArrestResp> createTechArrest(String xCallId,
-                                                             String xMdmId,
-                                                             CreateTechArrestReq createTechArrestReq) {
-    String prodInstId = createTechArrestReq.getData().getId();
-    putAuditParams(xMdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.createTechArrest(createTechArrestReq), xCallId);
+  public BaseResponse<BlockingResponseDto> createTechArrest(TechArrestRequestDto techArrestRequestDto, String mdmId, String xCallId) {
+    String prodInstId = techArrestRequestDto.getData().getId();
+    putAuditParams(mdmId, prodInstId);
+    return BaseResponse.success(blockingServiceFacade.createTechArrest(techArrestRequestDto), xCallId);
   }
 
   @Override
   @Metric(processor = ControllerMetricProcessor.class)
   @SingleMessageAudit("PPSA_BLOCK_CREATE_SUSPENSION")
-  public BaseResponse<SuspensionCourtBankruptResp> suspension(String xCallId,
-                                                              String xMdmId,
-                                                              SuspensionReq suspensionReq) {
-    String prodInstId = suspensionReq.getData().getId();
-    putAuditParams(xMdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.suspension(suspensionReq), xCallId);
+  public BaseResponse<BlockingResponseDto> createSuspension(SuspensionDto suspensionCourtBankruptDto, String mdmId, String xCallId) {
+    String prodInstId = suspensionCourtBankruptDto.getData().getId();
+    putAuditParams(mdmId, prodInstId);
+    return BaseResponse.success(blockingServiceFacade.suspension(suspensionCourtBankruptDto), xCallId);
   }
 
   @Override
   @Metric(processor = ControllerMetricProcessor.class)
   @SingleMessageAudit("PPSA_BLOCK_CREATE_COURT")
-  public BaseResponse<SuspensionCourtBankruptResp> court(String xCallId,
-                                                         String xMdmId,
-                                                         CourtReq courtReq) {
-    String prodInstId = courtReq.getData().getId();
-    putAuditParams(xMdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.court(courtReq), xCallId);
+  public BaseResponse<BlockingResponseDto> createCourt(CourtDto suspensionCourtBankruptDto, String mdmId, String xCallId) {
+    String prodInstId = suspensionCourtBankruptDto.getData().getId();
+    putAuditParams(mdmId, prodInstId);
+    return BaseResponse.success(blockingServiceFacade.court(suspensionCourtBankruptDto), xCallId);
   }
 
   @Override
   @Metric(processor = ControllerMetricProcessor.class)
   @SingleMessageAudit("PPSA_BLOCK_CREATE_BANKRUPT")
-  public BaseResponse<SuspensionCourtBankruptResp> bankrupt(String xCallId,
-                                                            String xMdmId,
-                                                            BankruptReq bankruptReq) {
-    String prodInstId = bankruptReq.getData().getId();
-    putAuditParams(xMdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.bankrupt(bankruptReq), xCallId);
+  public BaseResponse<BlockingResponseDto> createBankrupt(BankruptDto suspensionCourtBankruptDto, String mdmId, String xCallId) {
+    String prodInstId = suspensionCourtBankruptDto.getData().getId();
+    putAuditParams(mdmId, prodInstId);
+    return BaseResponse.success(blockingServiceFacade.bankrupt(suspensionCourtBankruptDto), xCallId);
+  }
+
+  @Override
+  @Metric(processor = ControllerMetricProcessor.class)
+  @SingleMessageAudit("PPSA_BLOCK_CHANGE")
+  public BaseResponse<BlockingResponseDto> change(ChangeReqDto changeReqDto, String mdmId, String xCallId) {
+    String prodInstId = changeReqDto.getData().getId();
+    putAuditParams(mdmId, prodInstId);
+    return BaseResponse.success(blockingServiceFacade.change(changeReqDto), xCallId);
+  }
+
+  @Override
+  @Metric(processor = ControllerMetricProcessor.class)
+  @SingleMessageAudit("PPSA_BLOCK_CANCEL")
+  public BaseResponse<BlockingResponseDto> cancel(CancelRequestDto changeRequestDto, String mdmId, String xCallId) {
+    String prodInstId = changeRequestDto.getData().getId();
+    putAuditParams(mdmId, prodInstId);
+    return BaseResponse.success(blockingServiceFacade.cancel(changeRequestDto), xCallId);
+  }
+
+  @Override
+  @Metric(processor = ControllerMetricProcessor.class)
+  @SingleMessageAudit("PPSA_BLOCK_CREATE_DB")
+  public BaseResponse<CreateDbResponseDto> createDb(CreateDbRequestDto requestDto, String mdmId, String xCallId) {
+    String prodInstId = requestDto.getData().getId();
+    putAuditParams(mdmId, prodInstId);
+    return BaseResponse.success(blockingServiceFacade.createDb(requestDto), xCallId);
   }
 
   private void putAuditParams(String mdmId, String prodInstId) {

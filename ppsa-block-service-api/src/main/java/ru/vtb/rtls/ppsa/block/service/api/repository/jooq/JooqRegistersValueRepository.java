@@ -11,6 +11,7 @@ import ru.vtb.rtls.ppsa.dbmodel.config.JooqMasterProperties;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegisterValuesEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.records.RegisterValuesRecord;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static ru.vtb.rtls.ppsa.generated.jooq.Tables.REGISTER_VALUES;
@@ -47,8 +48,8 @@ public class JooqRegistersValueRepository
               ORDER BY prb.type, prb.calculation_time DESC
           """;
 
-  public BalanceProjection findLatestMainRegisterBalanceByType(UUID prodInstId, String balanceType) {
-    return (dsl.fetchSingle(READ_LATEST_MAIN_REG_BALANCE_SQL,
-        prodInstId, balanceType, prodInstId)).into(BalanceProjection.class);
+  public Optional<BalanceProjection> findLatestMainRegisterBalanceByType(UUID prodInstId, String balanceType) {
+    return dsl.fetchOptional(READ_LATEST_MAIN_REG_BALANCE_SQL, prodInstId, balanceType, prodInstId)
+        .map(record -> record.into(BalanceProjection.class));
   }
 }

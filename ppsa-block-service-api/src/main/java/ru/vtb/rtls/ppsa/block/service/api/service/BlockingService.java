@@ -6,29 +6,27 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.vtb.ppsa.block.ProductInstanceBlockType;
-import ru.vtb.ppsa.block.api.rest.model.AccountRef;
-import ru.vtb.ppsa.block.api.rest.model.BlockRefResp;
-import ru.vtb.ppsa.block.api.rest.model.CancelReq;
-import ru.vtb.ppsa.block.api.rest.model.CancelReqData;
-import ru.vtb.ppsa.block.api.rest.model.CancelResp;
-import ru.vtb.ppsa.block.api.rest.model.ChangeReq;
-import ru.vtb.ppsa.block.api.rest.model.ChangeReqData;
-import ru.vtb.ppsa.block.api.rest.model.ChangeReqDataAllOfProductInstanceBlock;
-import ru.vtb.ppsa.block.api.rest.model.ChangeResp;
-import ru.vtb.ppsa.block.api.rest.model.CreateArrestReq;
-import ru.vtb.ppsa.block.api.rest.model.CreateArrestReqData;
-import ru.vtb.ppsa.block.api.rest.model.CreateArrestResp;
-import ru.vtb.ppsa.block.api.rest.model.CreateTechArrestReq;
-import ru.vtb.ppsa.block.api.rest.model.CreateTechArrestReqData;
-import ru.vtb.ppsa.block.api.rest.model.CreateTechArrestResp;
-import ru.vtb.ppsa.block.api.rest.model.CreateTechArrestRespProductInstanceBlock;
-import ru.vtb.ppsa.block.api.rest.model.ProductInstanceAccount;
-import ru.vtb.ppsa.block.api.rest.model.ProductInstanceBlockArrest;
-import ru.vtb.ppsa.block.api.rest.model.ProductInstanceBlockBase;
-import ru.vtb.ppsa.block.api.rest.model.SuspensionCourtBankruptReqData;
-import ru.vtb.ppsa.block.api.rest.model.SuspensionCourtBankruptResp;
-import ru.vtb.ppsa.block.base.BlockingStatus;
-import ru.vtb.ppsa.block.base.CurDictIdType;
+import ru.vtb.ppsa.block.model.dto.base.AccountDto;
+import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
+import ru.vtb.ppsa.block.model.dto.base.CurDictIdType;
+import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestProductInstanceBlockDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDataDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.cancel.CancelRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqDataDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqProductInstanceBlockDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.common.CommonArrestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.common.CommonBlockingRequestDataDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBankruptDataDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBankruptDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBankruptProdInstBlockDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestProductInstanceBlockDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDataDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
+import ru.vtb.ppsa.block.model.dto.blocking.response.ProductInstanceAccountDto;
+import ru.vtb.ppsa.block.model.dto.blocking.response.ProductInstanceBlockResponseDto;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
 import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
@@ -48,13 +46,14 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import static ru.vtb.ppsa.block.base.BlockingStatus.CLOSED;
-import static ru.vtb.ppsa.block.base.BlockingStatus.SLEEP;
-import static ru.vtb.ppsa.block.base.OperationDirectionDto.DEC;
-import static ru.vtb.ppsa.block.base.OperationDirectionDto.INC;
+import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
+import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.SLEEP;
+import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
+import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E2112;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E800;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E903;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.CREATE_TECH_ARREST;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.ProductTypes.PRODUCT_TYPE_NS;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.ProductTypes.PRODUCT_TYPE_OMS;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.ProductTypes.PRODUCT_TYPE_VKL;
@@ -83,121 +82,124 @@ public class BlockingService {
   private final TimeService timeService;
 
   @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = RuntimeException.class)
-  public BlockingResultsDto<CreateArrestResp> createArrest(CreateArrestReq createArrestReq, ProductInstanceEntity productInstance) {
-    CreateArrestReqData createArrestReqData = createArrestReq.getData();
-    if (createArrestReqData.getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0
-        || createArrestReqData.getProductInstanceBlock().getLwf()) {
+  public BlockingResultsDto<BlockingResponseDto> createArrest(ArrestRequestDto createArrestReqData,
+                                                              ProductInstanceEntity productInstance) {
+    ArrestRequestDataDto data = createArrestReqData.getData();
+    if (data.getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0
+        || data.getProductInstanceBlock().getLwf()) {
       throw new BusinessServiceException(E800);
     }
-    UUID prodInstId = UUID.fromString(createArrestReqData.getId());
+    UUID prodInstId = UUID.fromString(data.getId());
     blockingRequestValidator.validateArrest(createArrestReqData, productInstance);
-    ProductInstanceBlockArrest requestProductInstanceBlock = createArrestReqData.getProductInstanceBlock();
+    ArrestProductInstanceBlockDto requestProductInstanceBlock = data.getProductInstanceBlock();
     ProductInstanceBlocksEntity productInstanceBlock = createProdInstBlockArrest(productInstance, requestProductInstanceBlock);
     //TODO ProductInstancesFlag тут идет создание, нужно ли нам
     saveBlock(productInstanceBlock);
-    ProductInstanceAccount productInstanceAccount = getProdInstAccount(prodInstId);
+    ProductInstanceAccountDto productInstanceAccountDto = getProdInstAccount(prodInstId);
     //TODO что за метод
     // BigDecimal heldAmount = getHeldAmount(prodInstId, requestProductInstanceBlock.getId());
     //TODO что за апдейт
     OffsetDateTime executeDate = timeService.toOffsetDateTime(productInstanceBlock.getStartDate());
-    return new BlockingResultsDto<>(productInstance, (getProdInstBlockRespDtoWithHeldAmt(createArrestReqData, null,
-        null, executeDate, productInstanceAccount)));
+    return new BlockingResultsDto<>(productInstance, (getProdInstBlockRespDtoWithHeldAmt(data, null,
+        null, executeDate, productInstanceAccountDto)));
   }
 
   @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = RuntimeException.class)
-  public BlockingResultsDto<CreateTechArrestResp> createTechArrest(CreateTechArrestReq createTechArrestReq,
-                                                                   ProductInstanceEntity productInstance) {
-    CreateTechArrestReqData createTechArrestReqData = createTechArrestReq.getData();
-    if (createTechArrestReqData.getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0
-        || createTechArrestReqData.getProductInstanceBlock().getLwf()) {
+  public BlockingResultsDto<BlockingResponseDto> createTechArrest(TechArrestRequestDto createTechArrestReqData,
+                                                                  ProductInstanceEntity productInstance) {
+    TechArrestRequestDataDto data = createTechArrestReqData.getData();
+    if (data.getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0
+        || data.getProductInstanceBlock().getLwf()) {
       throw new BusinessServiceException(E800);
     }
-    UUID prodInstId = UUID.fromString(createTechArrestReqData.getId());
+    UUID prodInstId = UUID.fromString(data.getId());
     blockingRequestValidator.validateTechArrest(createTechArrestReqData, productInstance);
-    ProductInstanceBlockArrest requestProductInstanceBlock = createTechArrestReqData.getProductInstanceBlock();
-    ProductInstanceBlocksEntity productInstanceBlock = createProdInstBlockArrest(productInstance, requestProductInstanceBlock);
+    TechArrestProductInstanceBlockDto requestProductInstanceBlock = data.getProductInstanceBlock();
+    ProductInstanceBlocksEntity productInstanceBlock = createProdInstBlockTechArrest(productInstance, requestProductInstanceBlock);
     //TODO ProductInstancesFlag тут идет создание, нужно ли нам
     saveBlock(productInstanceBlock);
-    ProductInstanceAccount productInstanceAccount = getProdInstAccount(prodInstId);
+    ProductInstanceAccountDto productInstanceAccountDto = getProdInstAccount(prodInstId);
     //TODO что за метод
     // BigDecimal heldAmount = getHeldAmount(prodInstId, requestProductInstanceBlock.getId());
     //TODO что за апдейт
     OffsetDateTime executeDate = timeService.toOffsetDateTime(productInstanceBlock.getStartDate());
     return new BlockingResultsDto<>(productInstance,
-            getProdInstBlockRespDto(
-                    createTechArrestReqData,
-                    executeDate, productInstanceAccount));
+        getProdInstBlockRespDto(
+            data,
+            executeDate,
+            productInstanceAccountDto));
   }
 
   @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = FasException.class)
-  public BlockingResultsDto<ChangeResp> change(ChangeReq changeReqDto,
-                                               ProductInstanceEntity productInstance) {
-    ChangeReqData requestData = changeReqDto.getData();
-    UUID prodInstId = UUID.fromString(requestData.getId());
-    ChangeReqDataAllOfProductInstanceBlock productInstanceBlock = requestData.getProductInstanceBlock();
+  public BlockingResultsDto<BlockingResponseDto> change(ChangeReqDto requestData,
+                                                        ProductInstanceEntity productInstance) {
+    ChangeReqDataDto data = requestData.getData();
+    UUID prodInstId = UUID.fromString(data.getId());
+    ChangeReqProductInstanceBlockDto productInstanceBlock = data.getProductInstanceBlock();
     if (productInstanceBlock.getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0) {
       throw new BusinessServiceException(E800);
     }
     ProductInstanceBlocksEntity productInstanceBlockGet = blockingRequestValidator.validateChangeRequest(requestData, productInstance);
     ProductInstanceBlocksEntity savedBlock = createAndSaveProdInstBlockChange(
-            productInstance, productInstanceBlock, productInstanceBlockGet);
+        productInstance, productInstanceBlock, productInstanceBlockGet);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(savedBlock.getStartDate());
-    ProductInstanceAccount respAccountDto = getProdInstAccount(prodInstId);
+    ProductInstanceAccountDto respAccountDto = getProdInstAccount(prodInstId);
 
-    return new BlockingResultsDto<>(productInstance, getProdInstBlockRespDto(requestData, executeDate, respAccountDto));
+    return new BlockingResultsDto<>(productInstance, getProdInstBlockRespDto(data, executeDate, respAccountDto));
   }
 
   @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = FasException.class)
-  public BlockingResultsDto<CancelResp> cancelRequest(CancelReq cancelReq,
-                                                      ProductInstanceEntity productInstance) {
-    CancelReqData requestData = cancelReq.getData();
-    UUID prodInstId = UUID.fromString(requestData.getId());
+  public BlockingResultsDto<BlockingResponseDto> cancelRequest(CancelRequestDto requestData,
+                                                               ProductInstanceEntity productInstance) {
+    CommonBlockingRequestDataDto data = requestData.getData();
+    UUID prodInstId = UUID.fromString(data.getId());
     ProductInstanceBlocksEntity fetchedProdInstBlock = blockingRequestValidator.validateCancelRequest(requestData);
     ProductInstanceBlocksEntity savedBlock = createAndSaveProdInstBlockCancel(fetchedProdInstBlock, productInstance);
-    ProductInstanceAccount respAccountDto = getProdInstAccount(prodInstId);
+    ProductInstanceAccountDto respAccountDto = getProdInstAccount(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(savedBlock.getEndDate());
     return new BlockingResultsDto<>(productInstance,
         getProdInstBlockRespDto(
-            requestData,
+            data,
             executeDate,
             respAccountDto));
   }
 
   @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = FasException.class)
-  public BlockingResultsDto<SuspensionCourtBankruptResp> suspensionCourtBankruptRequest(
-      SuspensionCourtBankruptReqData requestData,
+  public BlockingResultsDto<BlockingResponseDto> suspensionCourtBankruptRequest(
+      SuspensionCourtBankruptDto requestData,
       ProductInstanceEntity productInstance,
       List<ProductInstanceBlockType> productInstanceBlockTypes) {
 
-    UUID prodInstId = UUID.fromString(requestData.getId());
+    SuspensionCourtBankruptDataDto data = requestData.getData();
+    UUID prodInstId = UUID.fromString(data.getId());
     blockingRequestValidator.validateSuspension(requestData, productInstanceBlockTypes);
-    ProductInstanceBlockBase requestProductInstanceBlock = requestData.getProductInstanceBlock();
+    SuspensionCourtBankruptProdInstBlockDto requestProductInstanceBlock = data.getProductInstanceBlock();
     ProductInstanceBlocksEntity productInstanceBlock = createProdInstBlockSuspensionCourtBankrupt(productInstance,
         requestProductInstanceBlock);
     //TODO ProductInstancesFlag тут идет создание, нужно ли нам
     saveBlock(productInstanceBlock);
-    ProductInstanceAccount respAccountDto = getProdInstAccount(prodInstId);
+    ProductInstanceAccountDto respAccountDto = getProdInstAccount(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(productInstanceBlock.getStartDate());
     return new BlockingResultsDto<>(productInstance,
         getProdInstBlockRespDto(
-            requestData,
+            data,
             executeDate,
             respAccountDto));
   }
 
   public ProductInstanceBlocksEntity createAndSaveProdInstBlockChange(ProductInstanceEntity productInstance,
-                                                                      ChangeReqDataAllOfProductInstanceBlock reqProdInstBlock,
+                                                                      ChangeReqProductInstanceBlockDto reqProdInstBlock,
                                                                       ProductInstanceBlocksEntity fetchedProdInstBlock) {
     BigDecimal zeroBigDecimal = BigDecimal.ZERO;
 
     //Sleep+increase/empty+amount>0
     if (SLEEP.getName().equals(fetchedProdInstBlock.getStatus())) {
       ProductInstanceBlocksEntity clonedBlock =
-              cloneActiveProductInstanceBlock(
-                      fetchedProdInstBlock, null, productInstance,
-                      //TODO
-                      new BigDecimal(0)
-              );
+          cloneActiveProductInstanceBlock(
+              fetchedProdInstBlock, null, productInstance,
+              //TODO
+              new BigDecimal(0)
+          );
 
       //TODO сделать отправку в productInstancesFlag
       jooqProductInstanceBlockRepository.save(clonedBlock);
@@ -219,9 +221,9 @@ public class BlockingService {
           fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
           fetchedProdInstBlock.setStatus(CLOSED.getName());
           ProductInstanceBlocksEntity clonedBlock =
-                  cloneActiveProductInstanceBlock(
-                          fetchedProdInstBlock, reqProdInstBlock, productInstance, blockAmount
-                  );
+              cloneActiveProductInstanceBlock(
+                  fetchedProdInstBlock, reqProdInstBlock, productInstance, blockAmount
+              );
           saveBlocks(clonedBlock);
           updateBlocks(fetchedProdInstBlock);
           return clonedBlock;
@@ -233,9 +235,9 @@ public class BlockingService {
         fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
         fetchedProdInstBlock.setStatus(CLOSED.getName());
         ProductInstanceBlocksEntity clonedBlock =
-                cloneActiveProductInstanceBlock(
-                        fetchedProdInstBlock, reqProdInstBlock, productInstance, blockAmount
-                );
+            cloneActiveProductInstanceBlock(
+                fetchedProdInstBlock, reqProdInstBlock, productInstance, blockAmount
+            );
         saveBlocks(clonedBlock);
         updateBlocks(fetchedProdInstBlock);
         return clonedBlock;
@@ -251,10 +253,10 @@ public class BlockingService {
           fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
           fetchedProdInstBlock.setStatus(CLOSED.getName());
           ProductInstanceBlocksEntity clonedBlock =
-                  cloneActiveProductInstanceBlock(
-                          fetchedProdInstBlock, reqProdInstBlock, productInstance,
-                          reqProdInstBlock.getAmount().getValue()
-                  );
+              cloneActiveProductInstanceBlock(
+                  fetchedProdInstBlock, reqProdInstBlock, productInstance,
+                  reqProdInstBlock.getAmount().getValue()
+              );
           saveBlocks(clonedBlock);
           updateBlocks(fetchedProdInstBlock);
           return clonedBlock;
@@ -302,7 +304,7 @@ public class BlockingService {
       if (initNewFlag && INCR_HAS_BLOCK.equals(direction)) {
         // productInstanceFlagService.initByProductInstanceIdAndBlockType(prodInstId, BlockType.BLOCK);
       } else if (initNewFlag && INCR_HAS_LOCK.equals(direction)) {
-       //productInstanceFlagService.initByProductInstanceIdAndBlockType(prodInstId, BlockType.LOCK));
+        //productInstanceFlagService.initByProductInstanceIdAndBlockType(prodInstId, BlockType.LOCK));
       } else {
         log.error("Не найден productInstanceFlag для продукта: {}", prodInstId);
         throw new BusinessServiceException(E2112);
@@ -337,8 +339,8 @@ public class BlockingService {
   }
 
   private ProductInstanceBlocksEntity cloneActiveProductInstanceBlock(
-          ProductInstanceBlocksEntity fetchedProdInstBlock, ChangeReqDataAllOfProductInstanceBlock reqProdInstBlock,
-          ProductInstanceEntity productInstance, BigDecimal blockAmount
+      ProductInstanceBlocksEntity fetchedProdInstBlock, ChangeReqProductInstanceBlockDto reqProdInstBlock,
+      ProductInstanceEntity productInstance, BigDecimal blockAmount
   ) {
     ProductInstanceBlocksEntity clonedBlock = mapper.mapProdInstBlock(fetchedProdInstBlock);
     if (reqProdInstBlock != null) {
@@ -369,84 +371,83 @@ public class BlockingService {
     jooqProductInstanceBlockRepository.save(productInstanceBlock);
   }
 
-  public CreateTechArrestResp getProdInstBlockRespDto(CreateTechArrestReqData reqData,
-                                                      OffsetDateTime executeDate,
-                                                      ProductInstanceAccount accountDto) {
+  public BlockingResponseDto getProdInstBlockRespDto(TechArrestRequestDataDto reqData,
+                                                     OffsetDateTime executeDate,
+                                                     ProductInstanceAccountDto accountDto) {
 
-    CreateTechArrestRespProductInstanceBlock blockDto = new CreateTechArrestRespProductInstanceBlock();
+    ProductInstanceBlockResponseDto blockDto = new ProductInstanceBlockResponseDto();
     blockDto.setId(reqData.getProductInstanceBlock().getId());
     blockDto.setSystem(reqData.getProductInstanceBlock().getSystem());
 
-    return new CreateTechArrestResp(
-            reqData.getId(),
-            PPSA,
-            executeDate,
-            blockDto,
-            accountDto
-    );
-  }
-
-  public CancelResp getProdInstBlockRespDto(CancelReqData reqData,
-                                            OffsetDateTime executeDate,
-                                            ProductInstanceAccount accountDto) {
-
-    BlockRefResp blockDto = new BlockRefResp();
-    blockDto.setId(reqData.getProductInstanceBlock().getId());
-    blockDto.setSystem(reqData.getProductInstanceBlock().getSystem());
-
-    return new CancelResp(
-            reqData.getId(),
-            PPSA,
-            executeDate,
-            blockDto,
-            accountDto
-    );
-  }
-
-  public ChangeResp getProdInstBlockRespDto(ChangeReqData reqData,
-                                            OffsetDateTime executeDate,
-                                            ProductInstanceAccount accountDto) {
-
-    BlockRefResp blockDto = new BlockRefResp();
-    blockDto.setId(reqData.getProductInstanceBlock().getId());
-    blockDto.setSystem(reqData.getProductInstanceBlock().getSystem());
-
-    return (new ChangeResp(
-            reqData.getId(),
-            PPSA,
-            executeDate,
-            blockDto,
-            accountDto
-    ));
-  }
-
-  public SuspensionCourtBankruptResp getProdInstBlockRespDto(SuspensionCourtBankruptReqData reqData,
-                                            OffsetDateTime executeDate,
-                                            ProductInstanceAccount accountDto) {
-
-    BlockRefResp blockDto =
-        new BlockRefResp();
-    blockDto.setId(reqData.getProductInstanceBlock().getId());
-    blockDto.setSystem(reqData.getProductInstanceBlock().getSystem());
-
-    return new SuspensionCourtBankruptResp(
+    return new BlockingResponseDto(
         reqData.getId(),
         PPSA,
         executeDate,
-        blockDto,
-        accountDto
+        accountDto,
+        blockDto
     );
   }
 
-  public CreateArrestResp getProdInstBlockRespDtoWithHeldAmt(CreateArrestReqData createArrestReqData,
-                                                         BigDecimal heldAmount, String curr, OffsetDateTime executeDate,
-                                                         ProductInstanceAccount accountDto) {
-    CreateArrestResp blockingResponseDataDto = new CreateArrestResp();
+  public BlockingResponseDto getProdInstBlockRespDto(CommonBlockingRequestDataDto reqData,
+                                                     OffsetDateTime executeDate,
+                                                     ProductInstanceAccountDto accountDto) {
+
+    ProductInstanceBlockResponseDto blockDto = new ProductInstanceBlockResponseDto();
+    blockDto.setId(reqData.getProductInstanceBlock().getId());
+    blockDto.setSystem(reqData.getProductInstanceBlock().getSystem());
+
+    return new BlockingResponseDto(
+        reqData.getId(),
+        PPSA,
+        executeDate,
+        accountDto,
+        blockDto
+    );
+  }
+
+  public BlockingResponseDto getProdInstBlockRespDto(ChangeReqDataDto reqData,
+                                                     OffsetDateTime executeDate,
+                                                     ProductInstanceAccountDto accountDto) {
+
+    ProductInstanceBlockResponseDto blockDto = new ProductInstanceBlockResponseDto();
+    blockDto.setId(reqData.getProductInstanceBlock().getId());
+    blockDto.setSystem(reqData.getProductInstanceBlock().getSystem());
+
+    return (new BlockingResponseDto(
+        reqData.getId(),
+        PPSA,
+        executeDate,
+        accountDto,
+        blockDto
+    ));
+  }
+
+  public BlockingResponseDto getProdInstBlockRespDto(SuspensionCourtBankruptDataDto reqData,
+                                                     OffsetDateTime executeDate,
+                                                     ProductInstanceAccountDto accountDto) {
+
+    ProductInstanceBlockResponseDto blockDto = new ProductInstanceBlockResponseDto();
+    blockDto.setId(reqData.getProductInstanceBlock().getId());
+    blockDto.setSystem(reqData.getProductInstanceBlock().getSystem());
+
+    return new BlockingResponseDto(
+        reqData.getId(),
+        PPSA,
+        executeDate,
+        accountDto,
+        blockDto
+    );
+  }
+
+  public BlockingResponseDto getProdInstBlockRespDtoWithHeldAmt(ArrestRequestDataDto createArrestReqData,
+                                                                BigDecimal heldAmount, String curr, OffsetDateTime executeDate,
+                                                                ProductInstanceAccountDto accountDto) {
+    BlockingResponseDto blockingResponseDataDto = new BlockingResponseDto();
     blockingResponseDataDto.setId(createArrestReqData.getId());
     blockingResponseDataDto.setSystem(PPSA);
     blockingResponseDataDto.setExecuteDate(executeDate);
-    blockingResponseDataDto.setProductInstanceAccount(accountDto);
-    BlockRefResp productInstanceBlockDto = new BlockRefResp();
+    blockingResponseDataDto.setProductInstanceAccountDto(accountDto);
+    ProductInstanceBlockResponseDto productInstanceBlockDto = new ProductInstanceBlockResponseDto();
     productInstanceBlockDto.setId(createArrestReqData.getProductInstanceBlock().getId());
     productInstanceBlockDto.setSystem(createArrestReqData.getProductInstanceBlock().getSystem());
     blockingResponseDataDto.setProductInstanceBlock(productInstanceBlockDto);
@@ -454,8 +455,8 @@ public class BlockingService {
   }
 
   public ProductInstanceBlocksEntity createAndSaveProdInstBlockCancel(
-          ProductInstanceBlocksEntity fetchedProdInstBlock,
-          ProductInstanceEntity productInstance
+      ProductInstanceBlocksEntity fetchedProdInstBlock,
+      ProductInstanceEntity productInstance
   ) {
     //Status Sleep
     if (SLEEP.getName().equals(fetchedProdInstBlock.getStatus())) {
@@ -480,43 +481,48 @@ public class BlockingService {
     return fetchedProdInstBlock;
   }
 
-  public ProductInstanceAccount getProdInstAccount(UUID productInstanceId) {
+  public ProductInstanceAccountDto getProdInstAccount(UUID productInstanceId) {
     RegistersEntity register = jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(productInstanceId);
-    ProductInstanceAccount productInstanceAccount = new ProductInstanceAccount();
-    AccountRef accountDto = new AccountRef();
+    ProductInstanceAccountDto productInstanceAccountDto = new ProductInstanceAccountDto();
+    AccountDto accountDto = new AccountDto();
     accountDto.setSystem(OCBA);
     accountDto.setId(String.valueOf(register.getAccGlobalId()));
-    productInstanceAccount.setAccount(accountDto);
-    productInstanceAccount.setId(String.valueOf(register.getId()));
-    productInstanceAccount.setSystem(PPSA);
-    return productInstanceAccount;
+    productInstanceAccountDto.setAccountDto(accountDto);
+    productInstanceAccountDto.setId(String.valueOf(register.getId()));
+    productInstanceAccountDto.setSystem(PPSA);
+    return productInstanceAccountDto;
   }
 
   public ProductInstanceBlocksEntity createProdInstBlockArrest(ProductInstanceEntity productInstance,
-                                                               ProductInstanceBlockArrest requestProductInstanceBlock) {
+                                                               ArrestProductInstanceBlockDto requestProductInstanceBlock) {
     ProductInstanceBlocksEntity productInstanceBlock = getProductInstanceBlockArrestCommon(productInstance, requestProductInstanceBlock,
-            CREATE_ARREST);
-    productInstanceBlock.setBlockKind(requestProductInstanceBlock.getPropertyClass());
+        CREATE_ARREST);
+    productInstanceBlock.setBlockKind(requestProductInstanceBlock.getClassDto());
     return productInstanceBlock;
   }
 
+  public ProductInstanceBlocksEntity createProdInstBlockTechArrest(ProductInstanceEntity productInstance,
+                                                                   TechArrestProductInstanceBlockDto requestProductInstanceBlock) {
+    return getProductInstanceBlockArrestCommon(productInstance, requestProductInstanceBlock, CREATE_TECH_ARREST);
+  }
+
   private ProductInstanceBlocksEntity getProductInstanceBlockArrestCommon(
-          ProductInstanceEntity productInstance,
-          ProductInstanceBlockArrest requestProductInstanceBlock,
-          String methodName) {
-    ProductInstanceBlockBase productInstanceBlockBase = new ProductInstanceBlockBase(requestProductInstanceBlock.getId(),
-        requestProductInstanceBlock.getSystem(), requestProductInstanceBlock.getType());
+      ProductInstanceEntity productInstance,
+      CommonArrestDto requestProductInstanceBlock,
+      String methodName) {
     ProductInstanceBlocksEntity productInstanceBlock = getProductInstanceBlockCommon(
-            productInstance, productInstanceBlockBase, methodName);
+        productInstance, methodName);
+    productInstanceBlock.setBlockGuid(UUID.fromString(requestProductInstanceBlock.getId()));
+    productInstanceBlock.setSystem(requestProductInstanceBlock.getSystem());
     productInstanceBlock.setK1(requestProductInstanceBlock.getK1());
     productInstanceBlock.setK2(requestProductInstanceBlock.getK2());
     productInstanceBlock.setK3(requestProductInstanceBlock.getK3());
     productInstanceBlock.setBlockType(requestProductInstanceBlock.getType());
     productInstanceBlock.setDictCurrencyValue(requestProductInstanceBlock.getAmount().getCurrency());
     productInstanceBlock.setBlockAmount(requestProductInstanceBlock.getAmount().getValue());
-    productInstanceBlock.setPriority(requestProductInstanceBlock.getCnt().shortValue());
+    productInstanceBlock.setPriority(requestProductInstanceBlock.getCnt());
     productInstanceBlock.setLwf(requestProductInstanceBlock.getLwf());
-    productInstanceBlock.setIgnor229fz(requestProductInstanceBlock.getIgnor229FZ());
+    productInstanceBlock.setIgnor229fz(requestProductInstanceBlock.getIgnor229Fz());
     return productInstanceBlock;
   }
 
@@ -532,11 +538,8 @@ public class BlockingService {
   }
 
   private ProductInstanceBlocksEntity getProductInstanceBlockCommon(ProductInstanceEntity productInstance,
-                                                                    ProductInstanceBlockBase requestProductInstanceBlock,
                                                                     String methodName) {
     ProductInstanceBlocksEntity productInstanceBlock = new ProductInstanceBlocksEntity();
-    productInstanceBlock.setBlockGuid(UUID.fromString(requestProductInstanceBlock.getId()));
-    productInstanceBlock.setSystem(requestProductInstanceBlock.getSystem());
     productInstanceBlock.setProductInstanceId(productInstance.getId());
     productInstanceBlock.setStatus(BlockingStatus.ACTIVATED.getName());
     //TODO productInstance.getClassId() в 2193 нужно корректно поставить для 2194
@@ -548,11 +551,12 @@ public class BlockingService {
   }
 
   private ProductInstanceBlocksEntity createProdInstBlockSuspensionCourtBankrupt(ProductInstanceEntity productInstance,
-                                                                                ProductInstanceBlockBase
-                                                                             requestProductInstanceBlock) {
-    ProductInstanceBlocksEntity productInstanceBlock = getProductInstanceBlockCommon(productInstance, requestProductInstanceBlock,
-        CREATE_SUSPENSION_COURT_BANKRUPT);
-    productInstanceBlock.setBlockType(requestProductInstanceBlock.getType());
+                                                                                 SuspensionCourtBankruptProdInstBlockDto prodInstBlockDto) {
+    ProductInstanceBlocksEntity productInstanceBlock =
+        getProductInstanceBlockCommon(productInstance, CREATE_SUSPENSION_COURT_BANKRUPT);
+    productInstanceBlock.setBlockGuid(UUID.fromString(prodInstBlockDto.getId()));
+    productInstanceBlock.setSystem(prodInstBlockDto.getSystem());
+    productInstanceBlock.setBlockType(prodInstBlockDto.getType());
     return productInstanceBlock;
   }
 }

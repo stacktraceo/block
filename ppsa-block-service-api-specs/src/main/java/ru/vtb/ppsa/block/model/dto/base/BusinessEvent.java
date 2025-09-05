@@ -1,4 +1,4 @@
-package ru.vtb.ppsa.block.base;
+package ru.vtb.ppsa.block.model.dto.base;
 
 public enum BusinessEvent {
     CLOSE,

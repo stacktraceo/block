@@ -1,9 +1,8 @@
 package ru.vtb.rtls.ppsa.block.service.api.dkkfm;
 
-import org.apache.commons.lang3.RandomStringUtils;
 import org.instancio.Instancio;
 import org.mockito.internal.util.Supplier;
-import ru.vtb.ppsa.block.base.BlockingStatus;
+import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.AccountDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.CardDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmRequestDto;
@@ -12,14 +11,11 @@ import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.RequestDetailsDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.RequestType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
-import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.OperationsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 
-import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 

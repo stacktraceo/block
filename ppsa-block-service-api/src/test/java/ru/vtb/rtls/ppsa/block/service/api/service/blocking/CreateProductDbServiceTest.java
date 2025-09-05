@@ -13,8 +13,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestReq;
-import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestResp;
+import ru.vtb.ppsa.block.model.dto.blocking.request.db.CreateDbRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
 import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
@@ -45,7 +45,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static ru.vtb.ppsa.block.base.BlockingStatus.ACTIVATED;
+import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.ACTIVATED;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E901;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E903;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
@@ -106,7 +106,7 @@ class CreateProductDbServiceTest {
   void whenIncorrectBlockTypeIsPassed_thenReturnE901(String blockTypeCode) {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);
     when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(productInstanceEntity));
-    CreateDbArrestReq request = getRequest(blockTypeCode);
+    CreateDbRequestDto request = getRequest(blockTypeCode);
     BusinessServiceException exception = assertThrows(BusinessServiceException.class,
         () -> blockingServiceFacade.createDb(request));
 
@@ -150,7 +150,7 @@ class CreateProductDbServiceTest {
   @Test
   @DisplayName("Неуспешное создание ареста, не найден экземпляр продукта")
   public void whenCreateBankruptWithNoProductInstance_thenThrowE1600() {
-    CreateDbArrestReq request = getRequest(DB_FULL_CODE);
+    CreateDbRequestDto request = getRequest(DB_FULL_CODE);
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.CLOSED);
     when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(productInstanceEntity));
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
@@ -163,7 +163,7 @@ class CreateProductDbServiceTest {
   @Test
   @DisplayName("Неуспешное создание ареста, не найден экземпляр продукта")
   public void whenCreateBankruptWithNoProductInstance_thenThrowE1629() {
-    CreateDbArrestReq request = getRequest(DB_FULL_CODE);
+    CreateDbRequestDto request = getRequest(DB_FULL_CODE);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
         () -> blockingServiceFacade.createDb(request));
@@ -181,7 +181,7 @@ class CreateProductDbServiceTest {
         .thenReturn(List.of(getProductInstanceBlockEntity(SOME_CLIENT_BLOCK_ID)));
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
 
-    CreateDbArrestResp responseDataDto = blockingServiceFacade.createDb(getRequest(DB_FULL_CODE));
+    CreateDbResponseDto responseDataDto = blockingServiceFacade.createDb(getRequest(DB_FULL_CODE));
 
     verifyBlockIsClosed(jooqProductInstanceBlockRepository, SOME_CLIENT_BLOCK_ID);
     verifyNewBlockIsCreated(jooqProductInstanceBlockRepository, DB_FULL_CODE);
@@ -199,7 +199,7 @@ class CreateProductDbServiceTest {
         .thenReturn(List.of(getProductInstanceBlockEntity(SOME_FULL_BLOCK_ID)));
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
 
-    CreateDbArrestResp responseDataDto = blockingServiceFacade.createDb(getRequest(DB_CLIENT_CODE));
+    CreateDbResponseDto responseDataDto = blockingServiceFacade.createDb(getRequest(DB_CLIENT_CODE));
 
     verifyBlockIsClosed(jooqProductInstanceBlockRepository, SOME_FULL_BLOCK_ID);
     verifyNewBlockIsCreated(jooqProductInstanceBlockRepository, DB_CLIENT_CODE);

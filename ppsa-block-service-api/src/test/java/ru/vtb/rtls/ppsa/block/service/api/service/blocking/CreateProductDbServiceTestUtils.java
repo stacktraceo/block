@@ -2,12 +2,12 @@ package ru.vtb.rtls.ppsa.block.service.api.service.blocking;
 
 import org.hamcrest.Matcher;
 import org.mockito.ArgumentCaptor;
-import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestReq;
-import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestReqData;
-import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestReqDataAllOfProductInstanceBlock;
-import ru.vtb.ppsa.block.api.rest.model.CreateDbArrestResp;
-import ru.vtb.ppsa.block.api.rest.model.OwnerRef;
-import ru.vtb.ppsa.block.base.BlockingStatus;
+import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
+import ru.vtb.ppsa.block.model.dto.base.ProductOwnerDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.db.CreateDbRequestDataDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.db.CreateDbRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.db.ProductInstanceDbBlockRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
@@ -92,26 +92,21 @@ public class CreateProductDbServiceTestUtils {
     return ProductInstanceBlocksEntity;
   }
 
-  static CreateDbArrestReqData getRequestData(String blockType) {
+  static CreateDbRequestDto getRequest(String blockType) {
     return getRequestData(blockType, SOME_PRODUCT_INSTANCE_ID, SOME_PRODUCT_OWNER_MDM_ID, SOME_REQUEST_BLOCK_GUID);
   }
 
-  static CreateDbArrestReq getRequest(String blockType) {
-    CreateDbArrestReq createDbArrestReq = new CreateDbArrestReq();
-    createDbArrestReq.setData(getRequestData(blockType));
-    return createDbArrestReq;
-  }
-
-  static CreateDbArrestReqData getRequestData(String blockType, UUID productInstanceId, String productOwnerMdmId, UUID blockGuid) {
-    CreateDbArrestReqData data = new CreateDbArrestReqData();
+  static CreateDbRequestDto getRequestData(String blockType, UUID productInstanceId, String productOwnerMdmId, UUID blockGuid) {
+    CreateDbRequestDto requestDto = new CreateDbRequestDto();
+    CreateDbRequestDataDto data = new CreateDbRequestDataDto();
     data.setId(productInstanceId.toString());
     data.setSystem(PPSA);
 
-    OwnerRef productOwnerDto = new OwnerRef();
+    ProductOwnerDto productOwnerDto = new ProductOwnerDto();
     productOwnerDto.setId(productOwnerMdmId);
     productOwnerDto.setSystem(MDMP);
 
-    CreateDbArrestReqDataAllOfProductInstanceBlock ProductInstanceBlocksEntity = new CreateDbArrestReqDataAllOfProductInstanceBlock();
+    ProductInstanceDbBlockRequestDto ProductInstanceBlocksEntity = new ProductInstanceDbBlockRequestDto();
     ProductInstanceBlocksEntity.setId(blockGuid.toString());
     ProductInstanceBlocksEntity.setSystem(ASAF);
     ProductInstanceBlocksEntity.setType(blockType);
@@ -119,15 +114,16 @@ public class CreateProductDbServiceTestUtils {
     data.setProductOwner(productOwnerDto);
     data.setProductInstanceBlock(ProductInstanceBlocksEntity);
 
-    return data;
+    requestDto.setData(data);
+    return requestDto;
   }
 
-  static void assertResponse(CreateDbArrestResp responseDataDto) {
+  static void assertResponse(CreateDbResponseDto responseDataDto) {
     assertResponse(responseDataDto, SOME_PRODUCT_INSTANCE_ID, equalTo(SOME_REQUEST_BLOCK_GUID.toString()), SOME_MAIN_REGISTER_ID,
         SOME_MAIN_REGISTER_ACC_GLOBAL_ID);
   }
 
-  static void assertResponse(CreateDbArrestResp responseDataDto, UUID productInstanceId, Matcher<String> blockIdMatcher,
+  static void assertResponse(CreateDbResponseDto responseDataDto, UUID productInstanceId, Matcher<String> blockIdMatcher,
                              UUID mainRegisterId, UUID mainRegisterAccGlobalId) {
     assertThat(responseDataDto.getId(), equalTo(productInstanceId.toString()));
     assertThat(responseDataDto.getSystem(), equalTo(PPSA));
@@ -136,9 +132,9 @@ public class CreateProductDbServiceTestUtils {
     assertThat(responseDataDto.getProductInstanceBlock().getSystem(), equalTo("ASAF"));
     assertThat(responseDataDto.getProductInstanceAccount().getId(), equalTo(mainRegisterId.toString()));
     assertThat(responseDataDto.getProductInstanceAccount().getSystem(), equalTo("PPSA"));
-    assertThat(responseDataDto.getProductInstanceAccount().getAccount(), notNullValue());
-    assertThat(responseDataDto.getProductInstanceAccount().getAccount().getId(), equalTo(mainRegisterAccGlobalId.toString()));
-    assertThat(responseDataDto.getProductInstanceAccount().getAccount().getSystem(), equalTo("PPSA"));
+    assertThat(responseDataDto.getProductInstanceAccount().getAccountDto(), notNullValue());
+    assertThat(responseDataDto.getProductInstanceAccount().getAccountDto().getId(), equalTo(mainRegisterAccGlobalId.toString()));
+    assertThat(responseDataDto.getProductInstanceAccount().getAccountDto().getSystem(), equalTo("PPSA"));
   }
 
   static ProductInstanceEntity getProductInstanceEntity(InstanceStatus status) {

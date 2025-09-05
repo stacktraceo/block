@@ -7,12 +7,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.http.*;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
 import ru.vtb.omni.audit.kafka.sender.context.servlet.ServletLocalAuditEventSender;
 import ru.vtb.omni.audit.lib.api.enums.AudLibEventClass;
 import ru.vtb.omni.audit.lib.api.event.audit.ContextAuditEvent;
-import ru.vtb.ppsa.block.api.rest.model.CreateTechArrestResp;
+import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.BaseApplicationTest;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingServiceFacade;
 
@@ -50,7 +53,7 @@ class BlockingControllerAuditTest extends BaseApplicationTest {
   @DisplayName("Аудит: SUCCESS при createTechArrest")
   void shouldSendSuccessAudit_onCreateTechArrest() {
     when(blockingServiceFacade.createTechArrest(any()))
-        .thenReturn(new CreateTechArrestResp());
+        .thenReturn(new BlockingResponseDto());
     HttpHeaders headers = createHeader(UUID.randomUUID().toString());
     headers.setBearerAuth(AUTH_TOKEN);
     String requestJson = loadJson("data/BlockingTest/TechArrestRequestDto.json");

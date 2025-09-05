@@ -13,11 +13,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-import ru.vtb.ppsa.block.api.rest.model.CancelReq;
-import ru.vtb.ppsa.block.api.rest.model.ChangeReq;
-import ru.vtb.ppsa.block.api.rest.model.CreateArrestReq;
-import ru.vtb.ppsa.block.api.rest.model.CreateTechArrestReq;
-import ru.vtb.ppsa.block.api.rest.model.SuspensionReq;
+import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.cancel.CancelRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
 import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
@@ -41,8 +41,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_DEATH;
-import static ru.vtb.ppsa.block.base.BlockingStatus.ACTIVATED;
-import static ru.vtb.ppsa.block.base.BlockingStatus.SLEEP;
+import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.ACTIVATED;
+import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.SLEEP;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = BlockingRequestValidatorTest.Config.class)
@@ -65,19 +65,19 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Успешная валидация арреста")
   void validateArrestSuccess() throws IOException {
-    CreateArrestReq arrestRequestDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), CreateArrestReq.class);
-    blockingRequestValidator.validateArrest(arrestRequestDto.getData(), PRODUCT_INSTANCE);
+    ArrestRequestDto arrestRequestDataDto =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
+    blockingRequestValidator.validateArrest(arrestRequestDataDto, PRODUCT_INSTANCE);
   }
 
   @Test
   @DisplayName("Неуспешная валидация арреста , ignore229FZ = false, не передан тег")
   void whenArrestEmptyTags_thenThrowsE404() throws IOException {
-    CreateArrestReq arrestRequestDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDtoEmptyTags.json"), CreateArrestReq.class);
+    ArrestRequestDto arrestRequestDataDto =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDtoEmptyTags.json"), ArrestRequestDto.class);
 
     BusinessServiceException exception = assertThrows(BusinessServiceException.class,
-        () -> blockingRequestValidator.validateArrest(arrestRequestDto.getData(), PRODUCT_INSTANCE));
+        () -> blockingRequestValidator.validateArrest(arrestRequestDataDto, PRODUCT_INSTANCE));
     assertEquals(404, exception.getBusinessCode());
     assertEquals("Не передан тег lwf k2 k3", exception.getMessage());
   }
@@ -85,19 +85,19 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Успешная валидация тех арреста")
   void validateTechArrestSuccess() throws IOException {
-    CreateTechArrestReq techArrestRequestDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), CreateTechArrestReq.class);
-    blockingRequestValidator.validateTechArrest(techArrestRequestDto.getData(), PRODUCT_INSTANCE);
+    TechArrestRequestDto techArrestRequestDto =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
+    blockingRequestValidator.validateTechArrest(techArrestRequestDto, PRODUCT_INSTANCE);
   }
 
   @Test
   @DisplayName("Неуспешная валидация тех арреста с неверным типом")
   void whenTechArrestIncorrectType_thenThrowsE901() throws IOException {
-    CreateTechArrestReq techArrestRequestDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), CreateTechArrestReq.class);
+    TechArrestRequestDto techArrestRequestDto =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
     techArrestRequestDto.getData().getProductInstanceBlock().setType("wrong type");
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class, () ->
-        blockingRequestValidator.validateTechArrest(techArrestRequestDto.getData(), PRODUCT_INSTANCE));
+        blockingRequestValidator.validateTechArrest(techArrestRequestDto, PRODUCT_INSTANCE));
     assertEquals(901, businessServiceException.getBusinessCode());
     assertEquals("В запросе указан некорректный тип блокировки", businessServiceException.getMessage());
   }
@@ -105,11 +105,11 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Неуспешная валидация тех арреста когда такая блокировка уже существует")
   void whenTechArrestBlockingAlreadyExist_thenThrowsE903() throws IOException {
-    CreateTechArrestReq techArrestRequestDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), CreateTechArrestReq.class);
+    TechArrestRequestDto techArrestRequestDto =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
     when(productInstanceBlockRepository.existsByBlockGuid(any())).thenReturn(true);
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class, () ->
-        blockingRequestValidator.validateTechArrest(techArrestRequestDto.getData(), PRODUCT_INSTANCE));
+        blockingRequestValidator.validateTechArrest(techArrestRequestDto, PRODUCT_INSTANCE));
     assertEquals(903, businessServiceException.getBusinessCode());
     assertEquals("Блокировка с [id] уже существует в системе", businessServiceException.getMessage());
   }
@@ -117,11 +117,11 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Неуспешная валидация арреста с некорректным классом")
   void whenArrestIncorrectClass_thenThrowsE902() throws IOException {
-    CreateArrestReq arrestRequestDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), CreateArrestReq.class);
-    arrestRequestDto.getData().getProductInstanceBlock().setPropertyClass("notcriminal");
+    ArrestRequestDto arrestRequestDataDto =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
+    arrestRequestDataDto.getData().getProductInstanceBlock().setClassDto("notcriminal");
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class, () ->
-        blockingRequestValidator.validateArrest(arrestRequestDto.getData(), PRODUCT_INSTANCE));
+        blockingRequestValidator.validateArrest(arrestRequestDataDto, PRODUCT_INSTANCE));
     assertEquals(902, businessServiceException.getBusinessCode());
     assertEquals("В запросе указано некорректное значение класса блокировки", businessServiceException.getMessage());
   }
@@ -129,20 +129,20 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Успешная валидация приостановления")
   void validateSuspensionSuccess() throws IOException {
-    SuspensionReq suspensionCourtBankruptDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionReq.class);
-    blockingRequestValidator.validateSuspension(suspensionCourtBankruptDto.getData(), List.of(SUSPENSION_DEATH));
+    SuspensionDto suspensionCourtBankruptDto =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
+    blockingRequestValidator.validateSuspension(suspensionCourtBankruptDto, List.of(SUSPENSION_DEATH));
   }
 
   @Test
   @DisplayName("Неуспешная валидация приостановления, блокировка такого типа уже установлена")
   void whenSuspensionAlreadyExists_thenThrowsE917() throws IOException {
-    SuspensionReq suspensionDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionReq.class);
+    SuspensionDto suspensionDto =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
     when(productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(any(),
         any(), any())).thenReturn(true);
     BusinessServiceException thrown = Assertions.assertThrows(BusinessServiceException.class,
-        () -> blockingRequestValidator.validateSuspension(suspensionDto.getData(), List.of(SUSPENSION_DEATH)));
+        () -> blockingRequestValidator.validateSuspension(suspensionDto, List.of(SUSPENSION_DEATH)));
     assertEquals(917, thrown.getBusinessCode());
     assertEquals("Блокировка такого типа уже установлена", thrown.getMessage());
   }
@@ -150,15 +150,15 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Неуспешное изменение блокировки, найдено более одной блокировки")
   void whenChangeReqMoreThanOneMaxStartDateBlock_thenThrowsE909() throws IOException {
-    ChangeReq ChangeReq =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReq.class);
+    ChangeReqDto changeReq =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReqDto.class);
     List<ProductInstanceBlocksEntity> blockList = new ArrayList<>();
     ProductInstanceBlocksEntity productInstanceBlockWithStartDate = new ProductInstanceBlocksEntity().setStartDate(timeService.getCurrentInstant());
     blockList.add(productInstanceBlockWithStartDate);
     blockList.add(productInstanceBlockWithStartDate);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
     BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq.getData(), PRODUCT_INSTANCE));
+        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(changeReq, PRODUCT_INSTANCE));
     assertEquals(909, thrown.getBusinessCode());
     assertEquals("Найдено более одной блокировки.", thrown.getMessage());
   }
@@ -166,8 +166,8 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Неуспешное изменение блокировки, отсутствует изменение в сумме блокировки")
   void whenChangeReqMoreThanOneMaxStartDateBlock_thenThrowsE906() throws IOException {
-    ChangeReq changeReq =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReq.class);
+    ChangeReqDto changeReq =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReqDto.class);
     changeReq.getData().getProductInstanceBlock().setDirection(null);
     List<ProductInstanceBlocksEntity> blockList = new ArrayList<>();
     ProductInstanceBlocksEntity productInstanceBlockWithStartDateMin =
@@ -182,7 +182,7 @@ class BlockingRequestValidatorTest {
     blockList.add(productInstanceBlockWithStartDateMax);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
     BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(changeReq.getData(), PRODUCT_INSTANCE));
+        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(changeReq, PRODUCT_INSTANCE));
     assertEquals(906, thrown.getBusinessCode());
     assertEquals("Отсутствует изменение в сумме блокировки", thrown.getMessage());
   }
@@ -190,14 +190,14 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Неуспешное изменение блокировки, блокировка закрыта")
   void whenChangeReqClosedBlock_thenThrowsE905() throws IOException {
-    ChangeReq ChangeReq =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReq.class);
+    ChangeReqDto ChangeReq =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReqDto.class);
     List<ProductInstanceBlocksEntity> blockList = new ArrayList<>();
     ProductInstanceBlocksEntity productInstanceBlockWithStartDate = new ProductInstanceBlocksEntity().setStartDate(timeService.getCurrentInstant()).setStatus("Closed");
     blockList.add(productInstanceBlockWithStartDate);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
     BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq.getData(), PRODUCT_INSTANCE));
+        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
     assertEquals(905, thrown.getBusinessCode());
     assertEquals("Блокировка закрыта", thrown.getMessage());
   }
@@ -206,8 +206,8 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Неуспешное изменение блокировки, блокировкf связана с другим экземпляром продукта")
   void whenChangeReqBlockIdDiffProductInstanceId_thenThrowsE916() throws IOException {
-    ChangeReq ChangeReq =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReq.class);
+    ChangeReqDto ChangeReq =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReqDto.class);
     List<ProductInstanceBlocksEntity> blockList = new ArrayList<>();
     ProductInstanceEntity productInstance = new ProductInstanceEntity();
     productInstance.setId(UUID.fromString("475db9ab-72a9-4a05-8ed2-e17af5c51810"));
@@ -217,7 +217,7 @@ class BlockingRequestValidatorTest {
     blockList.add(productInstanceBlockWithStartDate);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
     BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq.getData(), PRODUCT_INSTANCE));
+        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
     assertEquals(916, thrown.getBusinessCode());
     assertEquals("Блокировки связана с другим экземпляром продукта 475db9ab-72a9-4a05-8ed2-e17af5c51810", thrown.getMessage());
   }
@@ -225,12 +225,12 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Неуспешное изменение блокировки, блокировка не найдена")
   void whenChangeReqBlockNotFound_thenThrowsE904() throws IOException {
-    ChangeReq ChangeReq =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReq.class);
+    ChangeReqDto ChangeReq =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReqDto.class);
     List<ProductInstanceBlocksEntity> blockList = new ArrayList<>();
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
     BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq.getData(), PRODUCT_INSTANCE));
+        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
     assertEquals(904, thrown.getBusinessCode());
     assertEquals("Блокировка с [id] не найдена", thrown.getMessage());
   }
@@ -238,8 +238,8 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Неуспешное изменение блокировки в статусе Sleep с направлением decrease и без изменения в сумме")
   void whenChangeReqSleepDecrAmountZero_thenThrowsE906() throws IOException {
-    ChangeReq ChangeReq =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoDecr.json"), ChangeReq.class);
+    ChangeReqDto ChangeReq =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoDecr.json"), ChangeReqDto.class);
     List<ProductInstanceBlocksEntity> blockList = new ArrayList<>();
     ProductInstanceBlocksEntity productInstanceBlockWithStartDate = new ProductInstanceBlocksEntity()
         .setStartDate(timeService.getCurrentInstant())
@@ -248,7 +248,7 @@ class BlockingRequestValidatorTest {
     blockList.add(productInstanceBlockWithStartDate);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
     BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq.getData(), PRODUCT_INSTANCE));
+        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
     assertEquals(906, thrown.getBusinessCode());
     assertEquals("Отсутствует изменение в сумме блокировки", thrown.getMessage());
   }
@@ -256,8 +256,8 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Неуспешное изменение блокировки в статусе Activated без направления и без изменения в сумме")
   void whenChangeReqActivatedNoDirectNoAmountValueDiff_thenThrowsE910() throws IOException {
-    ChangeReq ChangeReq =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoDecr.json"), ChangeReq.class);
+    ChangeReqDto ChangeReq =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoDecr.json"), ChangeReqDto.class);
     ChangeReq.getData().getProductInstanceBlock().setDirection(null);
     List<ProductInstanceBlocksEntity> blockList = new ArrayList<>();
     ProductInstanceBlocksEntity productInstanceBlockWithStartDate = new ProductInstanceBlocksEntity()
@@ -268,7 +268,7 @@ class BlockingRequestValidatorTest {
     blockList.add(productInstanceBlockWithStartDate);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
     BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq.getData(), PRODUCT_INSTANCE));
+        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
     assertEquals(906, thrown.getBusinessCode());
     assertEquals("Отсутствует изменение в сумме блокировки", thrown.getMessage());
   }
@@ -276,29 +276,29 @@ class BlockingRequestValidatorTest {
   @Test
   @DisplayName("Успешная валидация изменения")
   void validateChangeRequestSuccess() throws IOException {
-    ChangeReq ChangeReq =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReq.class);
+    ChangeReqDto ChangeReq =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReqDto.class);
     ProductInstanceBlocksEntity ProductInstanceBlocksEntity = new ProductInstanceBlocksEntity();
     ProductInstanceBlocksEntity.setStatus(SLEEP.getName());
     ProductInstanceBlocksEntity.setProductInstanceId(PRODUCT_INSTANCE.getId());
     ProductInstanceBlocksEntity.setStartDate(Instant.now());
     List<ProductInstanceBlocksEntity> blockList = List.of(ProductInstanceBlocksEntity);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
-    blockingRequestValidator.validateChangeRequest(ChangeReq.getData(), PRODUCT_INSTANCE);
+    blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE);
   }
 
   @Test
   @DisplayName("Успешная валидация отмены")
   void validateCancelRequestSuccess() throws IOException {
-    CancelReq cancelRequestDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/CancelRequestDto.json"), CancelReq.class);
+    CancelRequestDto cancelRequestDto =
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/CancelRequestDto.json"), CancelRequestDto.class);
     ProductInstanceBlocksEntity ProductInstanceBlocksEntity = new ProductInstanceBlocksEntity();
     ProductInstanceBlocksEntity.setStatus(ACTIVATED.getName());
     ProductInstanceBlocksEntity.setProductInstanceId(PRODUCT_INSTANCE.getId());
     ProductInstanceBlocksEntity.setStartDate(Instant.now());
     List<ProductInstanceBlocksEntity> blockList = List.of(ProductInstanceBlocksEntity);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
-    blockingRequestValidator.validateCancelRequest(cancelRequestDto.getData());
+    blockingRequestValidator.validateCancelRequest(cancelRequestDto);
   }
 
   @Configuration
