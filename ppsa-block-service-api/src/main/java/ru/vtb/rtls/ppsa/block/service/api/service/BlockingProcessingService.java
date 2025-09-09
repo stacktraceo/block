@@ -37,6 +37,8 @@ import static ru.vtb.ppsa.block.ProductInstanceBlockType.BANKRUPT;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.COURT_ID;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.COURT_ID_ARBTR;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_DEATH;
+import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_FNS_00;
+import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_FNS_02;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1600;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1629;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E914;
@@ -46,7 +48,8 @@ import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E
 @RequiredArgsConstructor
 public class BlockingProcessingService {
 
-  private static final List<ProductInstanceBlockType> SUSPENSION_VALID_BLOCK_TYPES = List.of(SUSPENSION_DEATH);
+  private static final List<ProductInstanceBlockType> SUSPENSION_VALID_BLOCK_TYPES = List.of(SUSPENSION_DEATH,
+      SUSPENSION_FNS_00, SUSPENSION_FNS_02);
   private static final List<ProductInstanceBlockType> COURT_VALID_BLOCK_TYPES = List.of(COURT_ID, COURT_ID_ARBTR);
   private static final List<ProductInstanceBlockType> BANKRUPT_VALID_BLOCK_TYPES = List.of(BANKRUPT);
 
