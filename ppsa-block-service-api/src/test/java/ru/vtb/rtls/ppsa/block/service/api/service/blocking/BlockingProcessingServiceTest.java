@@ -257,30 +257,6 @@ public class BlockingProcessingServiceTest {
   }
 
   @Test
-  @DisplayName("Успешное изменение блокировки в статусе Sleep")
-  public void changeRequestSleepSuccess() throws IOException {
-    ChangeReqDto changeReqDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReqDto.class);
-    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
-    when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
-    when(blockingEventMapper.mapProdInstBlock(any())).thenReturn(new ProductInstanceBlocksEntity());
-
-    when(blockingRequestValidator.validateChangeRequest(any(), any())).thenReturn(new ProductInstanceBlocksEntity()
-        .setStatus("Sleep")
-        .setStartDate(timeService.getCurrentInstant())
-        .setBlockGuid(UUID.fromString(changeReqDto.getData().getProductInstanceBlock().getId()))
-    );
-    BlockingResponseDto changeResp = blockingServiceFacade.change(changeReqDto);
-    ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
-    verify(jooqProductInstanceBlockRepository).save(captor.capture());
-    ProductInstanceBlocksEntity block = captor.getValue();
-    assertEquals("Activated", block.getStatus());
-    assertNull(block.getEndDate());
-
-    assertNotNull(changeResp);
-  }
-
-  @Test
   @DisplayName("Успешное изменение блокировки в статусе Activate и с направлением increase")
   public void changeRequestActivatedIncreaseSuccess() throws IOException {
     ChangeReqDto changeReqDto =

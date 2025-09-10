@@ -16,7 +16,6 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBa
 import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBankruptProdInstBlockDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestProductInstanceBlockDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
-import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
@@ -57,7 +56,6 @@ import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_ARBTR_4;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_ARBTR_5;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.ACTIVATED;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
-import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.SLEEP;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E404;
@@ -70,7 +68,6 @@ import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E905;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E906;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E909;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E912;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E915;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E916;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
@@ -96,7 +93,6 @@ public class BlockingRequestValidator {
   private static final String JPY = "JPY";
 
   private final JooqProductInstanceBlockRepository productInstanceBlockRepository;
-  private final TimeService timeService;
 
   public void validateArrest(ArrestRequestDto createTechArrestReqData, ProductInstanceEntity productInstance) {
     ArrestProductInstanceBlockDto productInstanceBlock = createTechArrestReqData.getData().getProductInstanceBlock();
@@ -134,7 +130,7 @@ public class BlockingRequestValidator {
 
   private void checkNotExistingSuspensionBankrupt(UUID productInstanceId, String blockType) {
     if (productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(productInstanceId,
-        blockType, ACTIVATED.getName())) {
+            blockType, ACTIVATED.getName())) {
       throw new BusinessServiceException(E917);
     }
   }
@@ -165,24 +161,11 @@ public class BlockingRequestValidator {
     ProductInstanceBlocksEntity fetchedProdInstBlock = validateExistingProdInstBlockChangeReq(
             reqProdInstBlock.getId(),
             requestData.getData().getId());
-    checkJpy(reqProdInstBlock.getAmount());
-
-    //status Sleep
-    if (SLEEP.getName().equals(fetchedProdInstBlock.getStatus())) {
-      if (DEC.getFullName().equalsIgnoreCase(reqProdInstBlock.getDirection())
-              || (reqProdInstBlock.getDirection() == null && equalsToZero(reqProdInstBlock.getAmount().getValue()))) {
-        throw new BusinessServiceException(E912);
-      }
-      if (INC.getFullName().equalsIgnoreCase(reqProdInstBlock.getDirection())) {
-        checkAmountValueEqZero(reqProdInstBlock.getAmount().getValue());
-      }
-    }
 
     //status Activated
     if (ACTIVATED.getName().equals(fetchedProdInstBlock.getStatus())) {
-      if (reqProdInstBlock.getDirection() != null) {
-        checkAmountValueEqZero(reqProdInstBlock.getAmount().getValue());
-      } else if (reqProdInstBlock.getAmount().getValue().compareTo(fetchedProdInstBlock.getBlockAmount()) == 0) {
+      if (reqProdInstBlock.getDirection() == null
+                && reqProdInstBlock.getAmount().getValue().compareTo(fetchedProdInstBlock.getBlockAmount()) == 0) {
         throw new BusinessServiceException(E906);
       }
     }
@@ -198,20 +181,12 @@ public class BlockingRequestValidator {
 
   private void checkDictCurrency(String currency, String dictCurrencyCode) {
     if (!dictCurrencyCode.equalsIgnoreCase(currency)) {
-      throw new BusinessServiceException(E906);
+      throw new BusinessServiceException(E800);
     }
   }
 
   private ProductInstanceBlocksEntity validateExistingProdInstBlockChangeReq(String id, String productId) {
-    ProductInstanceBlocksEntity filteredBlock = validateExistingProdInstBlock(id, productId);
-
-    if (ACTIVATED.getName().equals(filteredBlock.getStatus()) && filteredBlock.getEndDate() != null) {
-      filteredBlock.setStatus(CLOSED.getName());
-      productInstanceBlockRepository.save(filteredBlock);
-      throw new BusinessServiceException(E905);
-    }
-
-    return filteredBlock;
+    return validateExistingProdInstBlock(id, productId);
   }
 
   private void validateArrestCommon(CommonArrestDto productInstanceBlock, ProductInstanceEntity productInstance,
@@ -302,11 +277,6 @@ public class BlockingRequestValidator {
     UUID blockProdInstId = blockWithMaxStartDate.getProductInstanceId();
     if (!Objects.equals(blockProdInstId.toString(), productId)) {
       throw new BusinessServiceException(E916, " " + blockProdInstId);
-    }
-
-    if (SLEEP.getName().equals(blockWithMaxStartDate.getStatus()) && blockWithMaxStartDate.getEndDate() == null) {
-      blockWithMaxStartDate.setEndDate(timeService.getCurrentInstant());
-      productInstanceBlockRepository.save(blockWithMaxStartDate);
     }
 
     return blockWithMaxStartDate;

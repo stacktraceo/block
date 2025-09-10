@@ -15,6 +15,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.cancel.CancelRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqDataDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
@@ -249,8 +250,8 @@ class BlockingRequestValidatorTest {
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
     BusinessServiceException thrown =
         Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
-    assertEquals(906, thrown.getBusinessCode());
-    assertEquals("Отсутствует изменение в сумме блокировки", thrown.getMessage());
+    assertEquals(800, thrown.getBusinessCode());
+    assertEquals("Не пройден форматно-логический контроль (ФЛК)", thrown.getMessage());
   }
 
   @Test
@@ -269,8 +270,8 @@ class BlockingRequestValidatorTest {
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
     BusinessServiceException thrown =
         Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
-    assertEquals(906, thrown.getBusinessCode());
-    assertEquals("Отсутствует изменение в сумме блокировки", thrown.getMessage());
+    assertEquals(800, thrown.getBusinessCode());
+    assertEquals("Не пройден форматно-логический контроль (ФЛК)", thrown.getMessage());
   }
 
   @Test
@@ -310,8 +311,8 @@ class BlockingRequestValidatorTest {
     }
 
     @Bean
-    BlockingRequestValidator blockingRequestValidator(JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository, TimeService timeService) {
-      return new BlockingRequestValidator(jooqProductInstanceBlockRepository, timeService);
+    BlockingRequestValidator blockingRequestValidator(JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository) {
+      return new BlockingRequestValidator(jooqProductInstanceBlockRepository);
     }
   }
 
