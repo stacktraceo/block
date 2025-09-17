@@ -48,6 +48,7 @@ import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.RequestType;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.ResponseResultType;
 import ru.vtb.rtls.ppsa.block.service.api.exception.DkkfmDtoValidationException;
 import ru.vtb.rtls.ppsa.block.service.api.kafka.DkkfmKafkaListener;
+import ru.vtb.rtls.ppsa.block.service.api.outbox.service.OutboxService;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqOperationsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
@@ -59,7 +60,6 @@ import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
-import ru.vtb.rtls.ppsa.block.service.api.streaming.PrpProductStreamingService;
 import ru.vtb.rtls.ppsa.block.service.api.streaming.PrpStreamService;
 import ru.vtb.rtls.ppsa.block.service.api.utils.ObjectUtils;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
@@ -114,13 +114,10 @@ public class DkkfmBlockingServiceTest {
   private ArgumentCaptor<ProductInstanceBlocksEntity> blockArgumentCaptor;
 
   @Captor
-  private ArgumentCaptor<String> responseDtoStrCaptor;
+  private ArgumentCaptor<Object> responseDtoStrCaptor;
 
   @Captor
   private ArgumentCaptor<ProductInstanceFlagsEntity> productInstancesFlagCaptor;
-
-  @Captor
-  private ArgumentCaptor<String> topicCaptor;
 
   @Captor
   private ArgumentCaptor<StreamEventTypeEnum> streamEventTypeCaptor;
@@ -143,7 +140,7 @@ public class DkkfmBlockingServiceTest {
   @MockBean
   private JooqRegistersRepository productInstanceRegisterRepository;
   @MockBean
-  private PrpProductStreamingService prpProductStreamingService;
+  private OutboxService outboxService;
   @MockBean
   private PrpStreamService prpStreamService;
   @MockBean
@@ -231,12 +228,10 @@ public class DkkfmBlockingServiceTest {
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
-      verify(prpProductStreamingService, times(1)).sendEvent(any(), responseDtoStrCaptor.capture(), any(), topicCaptor.capture(), any());
+      verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
 
-      // verify message in pubsub_outbox
-      assertThat(topicCaptor.getValue()).isEqualTo(RESPONSE_TOPIC);
-
-      DkkfmResponseDto responseDto = objectMapper.readValue(responseDtoStrCaptor.getValue(), DkkfmResponseDto.class);
+      String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
+      DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
       //Проверяем productDto
       assertThat(responseDto.getProducts()).hasSize(1);
@@ -276,13 +271,11 @@ public class DkkfmBlockingServiceTest {
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
-      verify(prpProductStreamingService, times(1)).sendEvent(any(), responseDtoStrCaptor.capture(), any(), topicCaptor.capture(), any());
+      verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(prpStreamService, times(0)).prpStreaming(any(), any(), any());
 
-      // verify message in pubsub_outbox
-      assertEquals(RESPONSE_TOPIC, topicCaptor.getValue());
-
-      DkkfmResponseDto responseDto = objectMapper.readValue(responseDtoStrCaptor.getValue(), DkkfmResponseDto.class);
+      String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
+      DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
       //Проверяем productDto
       assertEquals(1, responseDto.getProducts().size());
@@ -329,7 +322,7 @@ public class DkkfmBlockingServiceTest {
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(2)).save(blockArgumentCaptor.capture());
-      verify(prpProductStreamingService, times(1)).sendEvent(any(), responseDtoStrCaptor.capture(), any(), topicCaptor.capture(), any());
+      verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
 
       // Verify
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
@@ -396,7 +389,7 @@ public class DkkfmBlockingServiceTest {
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(2)).save(blockArgumentCaptor.capture());
-      verify(prpProductStreamingService, times(1)).sendEvent(any(), responseDtoStrCaptor.capture(), any(), topicCaptor.capture(), any());
+      verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(2)).save(productInstancesFlagCaptor.capture());
 
       // Verify
@@ -440,13 +433,11 @@ public class DkkfmBlockingServiceTest {
         serviceFacade.processRequest(requestDto);
 
         verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
-        verify(prpProductStreamingService, times(1)).sendEvent(any(), responseDtoStrCaptor.capture(), any(), topicCaptor.capture(), any());
+        verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
         verify(prpStreamService, times(0)).prpStreaming(any(), any(), any());
 
-        // verify message in pubsub_outbox
-        assertEquals(RESPONSE_TOPIC, topicCaptor.getValue());
-
-        DkkfmResponseDto responseDto = objectMapper.readValue(responseDtoStrCaptor.getValue(), DkkfmResponseDto.class);
+        String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
+        DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
         //Проверяем productDto
         assertEquals(1, responseDto.getProducts().size());
@@ -514,7 +505,7 @@ public class DkkfmBlockingServiceTest {
         serviceFacade.processRequest(requestDto);
 
         verify(blockRepository, times(2)).save(blockArgumentCaptor.capture());
-        verify(prpProductStreamingService, times(1)).sendEvent(any(), responseDtoStrCaptor.capture(), any(), topicCaptor.capture(), any());
+        verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
         verify(blockFlagsRepository, times(2)).save(productInstancesFlagCaptor.capture());
         verify(dkkfmBlockingService, times(1)).handleBlockChange(requestDto);
 
@@ -568,10 +559,8 @@ public class DkkfmBlockingServiceTest {
 
     @SneakyThrows
     private void validateSuccessResult(ProductInstanceEntity productInstance) {
-      // verify message in pubsub_outbox
-      assertThat(topicCaptor.getValue()).isEqualTo(RESPONSE_TOPIC);
-
-      DkkfmResponseDto responseDto = objectMapper.readValue(responseDtoStrCaptor.getValue(), DkkfmResponseDto.class);
+      String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
+      DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
       //Проверяем productDto
       assertThat(responseDto.getProducts()).hasSize(1);
@@ -619,7 +608,7 @@ public class DkkfmBlockingServiceTest {
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
-      verify(prpProductStreamingService, times(1)).sendEvent(any(), responseDtoStrCaptor.capture(), any(), topicCaptor.capture(), any());
+      verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(1)).save(productInstancesFlagCaptor.capture());
 
       // Verify
@@ -634,10 +623,8 @@ public class DkkfmBlockingServiceTest {
       ProductInstanceFlagsEntity flag = productInstancesFlagCaptor.getValue();
       assertThat(flag.getHasLock()).isEqualTo(0);
 
-      // verify message in pubsub_outbox
-      assertEquals(RESPONSE_TOPIC, topicCaptor.getValue());
-
-      DkkfmResponseDto responseDto = objectMapper.readValue(responseDtoStrCaptor.getValue(), DkkfmResponseDto.class);
+      String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
+      DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
       // Проверяем productDto
       assertEquals(1, responseDto.getProducts().size());
@@ -681,7 +668,7 @@ public class DkkfmBlockingServiceTest {
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
-      verify(prpProductStreamingService, times(1)).sendEvent(any(), responseDtoStrCaptor.capture(), any(), topicCaptor.capture(), any());
+      verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(0)).save(productInstancesFlagCaptor.capture());
 
       // Verify
@@ -695,10 +682,8 @@ public class DkkfmBlockingServiceTest {
       // Verify flag in productInstancesFlag
       // no need to verify productInstancesFlag here since verify(productInstancesFlagRepository, times(0)) takes care of it
 
-      // verify message in pubsub_outbox
-      assertEquals(RESPONSE_TOPIC, topicCaptor.getValue());
-
-      DkkfmResponseDto responseDto = objectMapper.readValue(responseDtoStrCaptor.getValue(), DkkfmResponseDto.class);
+      String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
+      DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
       // Проверяем productDto
       assertEquals(1, responseDto.getProducts().size());
@@ -739,12 +724,10 @@ public class DkkfmBlockingServiceTest {
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
-      verify(prpProductStreamingService, times(1)).sendEvent(any(), responseDtoStrCaptor.capture(), any(), topicCaptor.capture(), any());
+      verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
 
-      // verify message in pubsub_outbox
-      assertEquals(RESPONSE_TOPIC, topicCaptor.getValue());
-
-      DkkfmResponseDto responseDto = objectMapper.readValue(responseDtoStrCaptor.getValue(), DkkfmResponseDto.class);
+      String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
+      DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
       //Проверяем productDto
       assertEquals(1, responseDto.getProducts().size());
@@ -780,7 +763,7 @@ public class DkkfmBlockingServiceTest {
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
-      verify(prpProductStreamingService, times(1)).sendEvent(any(), responseDtoStrCaptor.capture(), any(), topicCaptor.capture(), any());
+      verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(0)).save(productInstancesFlagCaptor.capture());
 
       // Verify
@@ -796,10 +779,8 @@ public class DkkfmBlockingServiceTest {
       assertEquals(false, newBlock.getLwf());
       assertEquals(requestDate, newBlock.getChangeDate());
 
-      // verify message in pubsub_outbox
-      assertEquals(RESPONSE_TOPIC, topicCaptor.getValue());
-
-      DkkfmResponseDto responseDto = objectMapper.readValue(responseDtoStrCaptor.getValue(), DkkfmResponseDto.class);
+      String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
+      DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
       // Проверяем productDto
       assertEquals(1, responseDto.getProducts().size());
@@ -842,7 +823,7 @@ public class DkkfmBlockingServiceTest {
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
-      verify(prpProductStreamingService, times(1)).sendEvent(any(), responseDtoStrCaptor.capture(), any(), topicCaptor.capture(), any());
+      verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(1)).save(productInstancesFlagCaptor.capture());
 
       // Verify
@@ -857,10 +838,8 @@ public class DkkfmBlockingServiceTest {
       ProductInstanceFlagsEntity flag = productInstancesFlagCaptor.getValue();
       assertThat(flag.getHasLock()).isEqualTo(0);
 
-      // verify message in pubsub_outbox
-      assertEquals(RESPONSE_TOPIC, topicCaptor.getValue());
-
-      DkkfmResponseDto responseDto = objectMapper.readValue(responseDtoStrCaptor.getValue(), DkkfmResponseDto.class);
+      String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
+      DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
       // Проверяем productDto
       assertEquals(1, responseDto.getProducts().size());
@@ -911,13 +890,11 @@ public class DkkfmBlockingServiceTest {
       kafkaListener.listenRequestTopic(kafkaRec);
 
       verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
-      verify(prpProductStreamingService, times(1)).sendEvent(any(), responseDtoStrCaptor.capture(), any(), topicCaptor.capture(), any());
+      verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(prpStreamService, times(0)).prpStreaming(any(), any(), any());
 
-      // verify message in pubsub_outbox
-      assertThat(topicCaptor.getValue()).isEqualTo(RESPONSE_TOPIC);
-
-      DkkfmResponseDto responseDto = objectMapper.readValue(responseDtoStrCaptor.getValue(), DkkfmResponseDto.class);
+      String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
+      DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
       assertThat(responseDto.getProducts()).hasSize(2);
 
@@ -992,9 +969,7 @@ public class DkkfmBlockingServiceTest {
         BlockingService blockingService,
         JooqProductInstanceBlockFlagsRepository productInstancesFlagRepository,
         ValidationService validationService,
-        DkkfmProperties properties,
-        PrpProductStreamingService prpProductStreamingService,
-        ObjectMapper objectMapper) {
+        OutboxService outboxService) {
       return new DkkfmBlockingService(
           objectUtils,
           productInstanceRepository,
@@ -1006,15 +981,16 @@ public class DkkfmBlockingServiceTest {
           blockingService,
           productInstancesFlagRepository,
           validationService,
-          properties,
-          prpProductStreamingService,
-          objectMapper);
+          outboxService);
     }
 
     @Bean
     DkkfmProperties dkkfmProperties() {
       DkkfmProperties properties = new DkkfmProperties();
       properties.setResponseTopic(RESPONSE_TOPIC);
+      DkkfmProperties.OutboxData outboxData = new DkkfmProperties.OutboxData();
+      outboxData.setDirection("DKKFM");
+      properties.setOutbox(outboxData);
       return properties;
     }
 

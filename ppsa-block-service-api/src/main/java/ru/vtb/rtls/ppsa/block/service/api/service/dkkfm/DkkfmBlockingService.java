@@ -1,6 +1,5 @@
 package ru.vtb.rtls.ppsa.block.service.api.service.dkkfm;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.log4j.Log4j2;
@@ -9,7 +8,6 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.vtb.ppsa.block.model.dto.base.BalanceType;
 import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
-import ru.vtb.rtls.ppsa.block.service.api.configuration.properties.DkkfmProperties;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.AccountDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.CardDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmData;
@@ -23,6 +21,7 @@ import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.ResponseDetailsDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.RequestType;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.ResponseResultType;
+import ru.vtb.rtls.ppsa.block.service.api.outbox.service.OutboxService;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqOperationsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
@@ -32,7 +31,6 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersValueRepo
 import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjection;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
-import ru.vtb.rtls.ppsa.block.service.api.streaming.PrpProductStreamingService;
 import ru.vtb.rtls.ppsa.block.service.api.utils.ObjectUtils;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.enums.OperationStatus;
@@ -69,7 +67,6 @@ public class DkkfmBlockingService {
 
   private static final String NOT_UNIQUE_PRODUCT_NUMBER_ERROR = "В списке продуктов есть экземпляры с одинаковыми productNumber";
   private static final String UASP_STREAMING_ERROR = "Ошибка при создании события изменения статуса блокировки '{}' с типом = {}, mdmId={}";
-  private static final String DKKFM = "DKKFM";
   private static final String MESSAGE_ID_HEADER = "uip-message-id";
 
   private final ObjectUtils objectUtils;
@@ -82,9 +79,7 @@ public class DkkfmBlockingService {
   private final BlockingService blockingService;
   private final JooqProductInstanceBlockFlagsRepository productInstancesFlagRepository;
   private final ValidationService validationService;
-  private final DkkfmProperties properties;
-  private final PrpProductStreamingService prpProductStreamingService;
-  private final ObjectMapper objectMapper;
+  private final OutboxService outboxService;
 
   @SneakyThrows
   @Transactional
@@ -132,11 +127,9 @@ public class DkkfmBlockingService {
       responseDto.setCards(cards.stream().map(this::processBlockOnCard).toList());
     }
     dkkfmResponseDataDto.setDkkfmResponseDto(responseDto);
-    prpProductStreamingService.sendEvent(
-        requestDto.getRequest().getRequestId(),
-        objectMapper.writeValueAsString(dkkfmResponseDataDto.getDkkfmResponseDto()),
-        DKKFM,
-        properties.getResponseTopic(),
+    outboxService.sendMessage(
+        dkkfmResponseDataDto.getDkkfmResponseDto().getResponse().getRequestId(),
+        dkkfmResponseDataDto.getDkkfmResponseDto(),
         Map.of(MESSAGE_ID_HEADER, UUID.randomUUID().toString())
     );
     return dkkfmResponseDataDto;

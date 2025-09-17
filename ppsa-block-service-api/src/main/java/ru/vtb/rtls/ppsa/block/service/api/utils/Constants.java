@@ -28,6 +28,7 @@ public final class Constants {
     public static final String FMBS = "FMBS";
     public static final String ASAF = "ASAF";
     public static final String CNTS = "CNTS";
+    public static final String DKKFM = "DKKFM";
   }
 
   public static final class BlockingConstants {

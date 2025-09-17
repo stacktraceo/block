@@ -1,5 +1,8 @@
 package ru.vtb.rtls.ppsa.block.service.api.configuration.properties;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -16,5 +19,16 @@ public class DkkfmProperties {
   private String responseTopic;
   private String responseAcknowledgmentTopic;
   private KafkaProperties kafka;
+  @NotNull
+  private OutboxData outbox;
+
+  @Data
+  public static class OutboxData {
+
+    @NotBlank
+    private String direction;
+
+    private String topicError;
+  }
 
 }
