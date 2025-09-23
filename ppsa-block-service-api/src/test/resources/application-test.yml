@@ -31,6 +31,7 @@ spring:
     bootstrap-servers: ${spring.embedded.kafka.brokers}
 
 logging:
+  config: classpath:logback-local.xml
   level:
     ru.vtb.rtls.ppsa.ppsainstance: debug
     org.apache.kafka.clients.producer: debug

@@ -13,8 +13,7 @@ import ru.vtb.rtls.ppsa.block.service.api.dto.OperationResultsDto;
 public class PrpStreamService {
 
   public void prpStreaming(StreamEventTypeEnum typeEnum, OperationResultsDto operationDto, BusinessEvent businessEvent) {
-    // TODO добавить логику
-    log.warn("TODO");
+    // TODO добавить логику стриминга
   }
 
 }

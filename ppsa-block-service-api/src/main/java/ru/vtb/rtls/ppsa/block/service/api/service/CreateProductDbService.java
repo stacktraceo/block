@@ -32,6 +32,7 @@ import java.util.UUID;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E901;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E903;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
+import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes.RUB;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.ASAF;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.PPSA;
 
@@ -50,23 +51,10 @@ public class CreateProductDbService {
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   @Retryable(include = PessimisticLockingFailureException.class, maxAttempts = 5, backoff = @Backoff(delay = 1000))
   public BlockingResultsDto<CreateDbResponseDto> createDb(CreateDbRequestDataDto requestDto, ProductInstanceEntity productInstance) {
-    ProductInstanceDbBlockRequestDto productInstanceBlockRequestDto = requestDto.getProductInstanceBlock();
     String blockType = requestDto.getProductInstanceBlock().getType();
-
-    //2 Проверка корректного типа блокировки
-    if (!VALID_BLOCK_TYPES.contains(productInstanceBlockRequestDto.getType())) {
-      throw new BusinessServiceException(E901);
-    }
-
     UUID productInstanceId = UUID.fromString(requestDto.getId());
 
-    //3 Проверка отсутствия существующей блокировки
-    checkForExistingBlock(productInstanceId, blockType);
-
-    //4 Проверка отсутствия повторного запроса на создание блокировки
-    if (productInstanceBlockRepository.existsByBlockGuid(UUID.fromString(productInstanceBlockRequestDto.getId()))) {
-      throw new BusinessServiceException(E903);
-    }
+    validateCreateDb(requestDto);
 
     //5 Ищем блокировку другого типа (ищем и закрываем DB_CLIENT если пришла DB_FULL. И наоборот)
     String blockTypeToClose = getBlockTypeToClose(blockType);
@@ -101,6 +89,26 @@ public class CreateProductDbService {
         createdInstanceBlock.getBlockGuid(), register.getAccGlobalId(), executeDate));
   }
 
+  private void validateCreateDb(CreateDbRequestDataDto requestDto) {
+    log.info("## Валидация DB");
+
+    ProductInstanceDbBlockRequestDto blockReq = requestDto.getProductInstanceBlock();
+
+    if (!VALID_BLOCK_TYPES.contains(blockReq.getType())) {
+      throw new BusinessServiceException(E901);
+    }
+
+    UUID productInstanceId = UUID.fromString(requestDto.getId());
+    UUID blockGuid = UUID.fromString(blockReq.getId());
+
+    checkForExistingBlock(productInstanceId, blockReq.getType());
+
+    if (productInstanceBlockRepository.existsByBlockGuid(blockGuid)) {
+      throw new BusinessServiceException(E903);
+    }
+    log.info("## Валидация DB окончена");
+  }
+
   private void checkForExistingBlock(UUID productInstanceId, String blockType) {
     boolean isExistingBlockFound = productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(
         productInstanceId, blockType, BlockingStatus.ACTIVATED.getName());
@@ -126,7 +134,7 @@ public class CreateProductDbService {
         .setStartDate(timeService.getCurrentInstant())
         .setSystem(productInstanceBlock.getSystem())
         .setFirstBlock(timeService.getCurrentInstant())
-        .setDictCurrencyValue("RUB"); //TODO не понятно какой справочник валют
+        .setDictCurrencyValue(RUB);
   }
 
   private CreateDbResponseDto createResponse(UUID productInstanceId,

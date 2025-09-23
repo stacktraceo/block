@@ -6,8 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.transaction.annotation.Transactional;
 import ru.vtb.omni.audit.core.properties.AuditMsProperties;
-import ru.vtb.rtls.common.audit.aspect.SingleMessageAuditAspect;
-import ru.vtb.rtls.common.audit.service.SingleMessageAuditService;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.BaseApplicationTest;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqOperationsRepository;
@@ -31,6 +29,8 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegisterValuesEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
+import ru.vtb.rtls.ppsa.observability.audit.aspect.SingleMessageAuditAspect;
+import ru.vtb.rtls.ppsa.observability.audit.service.SingleMessageAuditService;
 
 import java.time.Clock;
 import java.time.Duration;

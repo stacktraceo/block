@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.vtb.ppsa.block.ProductInstanceBlockType;
 import ru.vtb.ppsa.block.model.dto.base.AccountDto;
 import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
-import ru.vtb.ppsa.block.model.dto.base.CurDictIdType;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestProductInstanceBlockDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDataDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
@@ -47,7 +46,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
-import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.SLEEP;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E2112;
@@ -55,9 +53,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E903;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E907;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.CREATE_TECH_ARREST;
-import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.ProductTypes.PRODUCT_TYPE_NS;
-import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.ProductTypes.PRODUCT_TYPE_OMS;
-import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.ProductTypes.PRODUCT_TYPE_VKL;
+import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes.RUB;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.OCBA;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.PPSA;
 
@@ -152,7 +148,7 @@ public class BlockingService {
     CommonBlockingRequestDataDto data = requestData.getData();
     UUID prodInstId = UUID.fromString(data.getId());
     ProductInstanceBlocksEntity fetchedProdInstBlock = blockingRequestValidator.validateCancelRequest(requestData);
-    ProductInstanceBlocksEntity savedBlock = createAndSaveProdInstBlockCancel(fetchedProdInstBlock, productInstance);
+    ProductInstanceBlocksEntity savedBlock = createAndSaveProdInstBlockCancel(fetchedProdInstBlock);
     ProductInstanceAccountDto respAccountDto = getProdInstAccount(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(savedBlock.getEndDate());
     return new BlockingResultsDto<>(productInstance,
@@ -163,26 +159,57 @@ public class BlockingService {
   }
 
   @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = FasException.class)
-  public BlockingResultsDto<BlockingResponseDto> suspensionCourtBankruptRequest(
+  public BlockingResultsDto<BlockingResponseDto> suspensionRequest(
       SuspensionCourtBankruptDto requestData,
       ProductInstanceEntity productInstance,
-      List<ProductInstanceBlockType> productInstanceBlockTypes) {
+      List<ProductInstanceBlockType> types
+  ) {
+    blockingRequestValidator.validateSuspension(requestData, types);
+    return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
+  }
 
+  @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = FasException.class)
+  public BlockingResultsDto<BlockingResponseDto> bankruptRequest(
+      SuspensionCourtBankruptDto requestData,
+      ProductInstanceEntity productInstance,
+      List<ProductInstanceBlockType> types
+  ) {
+    blockingRequestValidator.validateBankrupt(requestData, types);
+    return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
+  }
+
+  @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = FasException.class)
+  public BlockingResultsDto<BlockingResponseDto> courtRequest(
+      SuspensionCourtBankruptDto requestData,
+      ProductInstanceEntity productInstance,
+      List<ProductInstanceBlockType> types
+  ) {
+    blockingRequestValidator.validateCourt(requestData, types);
+    return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
+  }
+
+  private BlockingResultsDto<BlockingResponseDto> createAndSaveCourtSuspensionBankrupt(
+      SuspensionCourtBankruptDto requestData,
+      ProductInstanceEntity productInstance
+  ) {
     SuspensionCourtBankruptDataDto data = requestData.getData();
     UUID prodInstId = UUID.fromString(data.getId());
-    blockingRequestValidator.validateSuspension(requestData, productInstanceBlockTypes);
-    SuspensionCourtBankruptProdInstBlockDto requestProductInstanceBlock = data.getProductInstanceBlock();
-    ProductInstanceBlocksEntity productInstanceBlock = createProdInstBlockSuspensionCourtBankrupt(productInstance,
-        requestProductInstanceBlock);
-    //TODO ProductInstancesFlag тут идет создание, нужно ли нам
+
+    SuspensionCourtBankruptProdInstBlockDto reqBlock = data.getProductInstanceBlock();
+
+    ProductInstanceBlocksEntity productInstanceBlock =
+        createProdInstBlockSuspensionCourtBankrupt(productInstance, reqBlock);
+
+    //TODO ProductInstancesFlag тут идет создание
     saveBlock(productInstanceBlock);
+
     ProductInstanceAccountDto respAccountDto = getProdInstAccount(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(productInstanceBlock.getStartDate());
-    return new BlockingResultsDto<>(productInstance,
-        getProdInstBlockRespDto(
-            data,
-            executeDate,
-            respAccountDto));
+
+    return new BlockingResultsDto<>(
+        productInstance,
+        getProdInstBlockRespDto(data, executeDate, respAccountDto)
+    );
   }
 
   public ProductInstanceBlocksEntity createAndSaveProdInstBlockChange(ProductInstanceEntity productInstance,
@@ -228,10 +255,10 @@ public class BlockingService {
         fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
         fetchedProdInstBlock.setStatus(CLOSED.getName());
         ProductInstanceBlocksEntity clonedBlock =
-                cloneActiveProductInstanceBlock(
-                        fetchedProdInstBlock, reqProdInstBlock, productInstance,
-                        reqProdInstBlock.getAmount().getValue()
-                );
+            cloneActiveProductInstanceBlock(
+                fetchedProdInstBlock, reqProdInstBlock, productInstance,
+                reqProdInstBlock.getAmount().getValue()
+            );
         saveBlocks(clonedBlock);
         updateBlocks(fetchedProdInstBlock);
         return clonedBlock;
@@ -246,9 +273,9 @@ public class BlockingService {
 
   public void updateBlocks(ProductInstanceBlocksEntity productInstanceBlocks) {
     jooqProductInstanceBlockRepository.updateById(
-            productInstanceBlocks.getId(),
-            productInstanceBlocks.getStatus(),
-            productInstanceBlocks.getEndDate()
+        productInstanceBlocks.getId(),
+        productInstanceBlocks.getStatus(),
+        productInstanceBlocks.getEndDate()
     );
   }
 
@@ -325,8 +352,7 @@ public class BlockingService {
     clonedBlock.setStartDate(timeService.getCurrentInstant());
     clonedBlock.setEndDate(null);
     clonedBlock.setBlockAmount(blockAmount);
-    String currencyDictId = getCurrencyDictId(productInstance.getProductInstanceNumber(), CHANGE, productInstance.getId());
-    clonedBlock.setDictCurrencyValue(currencyDictId);
+    clonedBlock.setDictCurrencyValue(RUB);
     return clonedBlock;
   }
 
@@ -428,25 +454,9 @@ public class BlockingService {
     return blockingResponseDataDto;
   }
 
-  public ProductInstanceBlocksEntity createAndSaveProdInstBlockCancel(
-      ProductInstanceBlocksEntity fetchedProdInstBlock,
-      ProductInstanceEntity productInstance
-  ) {
-    //Status Sleep
-    if (SLEEP.getName().equals(fetchedProdInstBlock.getStatus())) {
-      ProductInstanceBlocksEntity clonedBlock = mapper.mapProdInstBlock(fetchedProdInstBlock);
-      clonedBlock.setProductInstanceId(productInstance.getId());
-      clonedBlock.setStatus(CLOSED.getName());
-      clonedBlock.setStartDate(timeService.getCurrentInstant());
-      clonedBlock.setEndDate(timeService.getCurrentInstant());
-      //TODO productInstance.getClassId() в 2193 нужно корректно поставить для 2194
-      String currencyDictId = getCurrencyDictId(productInstance.getProductInstanceNumber(), CANCEL, productInstance.getId());
-      clonedBlock.setDictCurrencyValue(currencyDictId);
-
-      jooqProductInstanceBlockRepository.save(clonedBlock); //TODO переделать когда появится flag
-      return clonedBlock;
-      //Status Activated
-    } else if (BlockingStatus.ACTIVATED.getName().equals(fetchedProdInstBlock.getStatus())) {
+  public ProductInstanceBlocksEntity createAndSaveProdInstBlockCancel(ProductInstanceBlocksEntity fetchedProdInstBlock) {
+    //Status Activated
+    if (BlockingStatus.ACTIVATED.getName().equals(fetchedProdInstBlock.getStatus())) {
       fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
       fetchedProdInstBlock.setStatus(CLOSED.getName());
       updateBlocks(fetchedProdInstBlock);
@@ -500,25 +510,13 @@ public class BlockingService {
     return productInstanceBlock;
   }
 
-  public String getCurrencyDictId(String productClass, String methodName, UUID productId) {
-    if (PRODUCT_TYPE_NS.equals(productClass) || PRODUCT_TYPE_VKL.equals(productClass)) {
-      return CurDictIdType.OKV.name();
-    } else if (PRODUCT_TYPE_OMS.equals(productClass)) {
-      return CurDictIdType.KKV.name();
-    } else {
-      log.error("Для ЭП отсутствует класс, метод {}, ID ЭП {}, class_id {}", methodName, productId, productClass);
-      return null;
-    }
-  }
-
   private ProductInstanceBlocksEntity getProductInstanceBlockCommon(ProductInstanceEntity productInstance,
                                                                     String methodName) {
     ProductInstanceBlocksEntity productInstanceBlock = new ProductInstanceBlocksEntity();
     productInstanceBlock.setProductInstanceId(productInstance.getId());
     productInstanceBlock.setStatus(BlockingStatus.ACTIVATED.getName());
     //TODO productInstance.getClassId() в 2193 нужно корректно поставить для 2194
-    String currencyDictId = getCurrencyDictId(productInstance.getProductInstanceNumber(), methodName, productInstance.getId());
-    productInstanceBlock.setDictCurrencyValue(currencyDictId);
+    productInstanceBlock.setDictCurrencyValue(RUB);
     productInstanceBlock.setStartDate(timeService.getCurrentInstant());
     productInstanceBlock.setFirstBlock(timeService.getCurrentInstant());
     return productInstanceBlock;

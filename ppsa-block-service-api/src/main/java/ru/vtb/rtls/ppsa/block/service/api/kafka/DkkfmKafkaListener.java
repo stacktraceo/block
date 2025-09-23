@@ -10,13 +10,13 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
-import ru.vtb.rtls.common.audit.service.SingleMessageAuditService;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmRequestDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmResponseAckRequestDto;
 import ru.vtb.rtls.ppsa.block.service.api.exception.DkkfmDtoValidationException;
 import ru.vtb.rtls.ppsa.block.service.api.exception.KafkaJsonParseException;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
+import ru.vtb.rtls.ppsa.observability.audit.service.SingleMessageAuditService;
 
 import java.util.Map;
 import java.util.regex.Matcher;

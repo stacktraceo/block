@@ -1,6 +1,7 @@
 package ru.vtb.rtls.ppsa.block.service.api.exception;
 
 import jakarta.validation.ConstraintViolationException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -9,16 +10,18 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import ru.vtb.ppsa.block.BaseResponse;
+import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 
-import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+@RequiredArgsConstructor
 @ControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
 
   private static final String GENERATOR = "ppsa-block";
+  private final TimeService timeService;
 
   private String generateEid() {
     return UUID.randomUUID().toString();
@@ -64,7 +67,7 @@ public class GlobalExceptionHandler {
     return new BaseResponse<>(null, BaseResponse.Status.builder()
         .message(message)
         .bcode(bcode)
-        .timestamp(LocalDateTime.now())
+        .timestamp(timeService.toOffsetDateTime(timeService.getCurrentInstant()))
         .eid(eid)
         .generator(GENERATOR)
         .build());
@@ -76,7 +79,7 @@ public class GlobalExceptionHandler {
     return new BaseResponse<>(null, BaseResponse.Status.builder()
         .message(ex.getMessage())
         .bcode(String.valueOf(ex.getBusinessCode()))
-        .timestamp(LocalDateTime.now())
+        .timestamp(timeService.toOffsetDateTime(timeService.getCurrentInstant()))
         .eid(eid)
         .generator(GENERATOR)
         .build());

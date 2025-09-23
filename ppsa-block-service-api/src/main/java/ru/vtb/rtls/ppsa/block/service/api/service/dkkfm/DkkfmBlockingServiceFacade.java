@@ -26,8 +26,11 @@ public class DkkfmBlockingServiceFacade {
   private final TimeService timeService;
 
   public void processRequest(DkkfmRequestDto requestDto) {
+    String requestId = requestDto.getRequest().getRequestId();
+    log.info("# Начало создания DKKFM, requestId={}", requestId);
     DkkfmResponseDataDto responseDto = blockingService.handleBlockChange(requestDto);
     responseDto.getPrpStreamingDtoList().forEach(this::prpStream);
+    log.info("# Создание DKKFM окончено, requestId={}", requestId);
   }
 
   public void processResponseAck(DkkfmResponseAckRequestDto requestDto) {

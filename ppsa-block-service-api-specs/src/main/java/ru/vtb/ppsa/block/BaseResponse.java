@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import ru.vtb.ppsa.block.config.http.ApplicationNameProvider;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 @Data
 @Builder
@@ -39,7 +39,7 @@ public class BaseResponse<T> {
   public static class Status {
     String message;
     String bcode;
-    LocalDateTime timestamp;
+    OffsetDateTime timestamp;
     String eid;
     String cid;
     String generator;

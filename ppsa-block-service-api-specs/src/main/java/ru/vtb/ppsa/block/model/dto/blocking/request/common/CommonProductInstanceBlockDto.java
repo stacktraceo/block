@@ -1,7 +1,7 @@
 package ru.vtb.ppsa.block.model.dto.blocking.request.common;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -13,11 +13,11 @@ import lombok.NoArgsConstructor;
 public class CommonProductInstanceBlockDto {
   @JsonProperty("id")
   @Size(max = 36)
-  @NotBlank
+  @NotNull
   private String id;
 
   @JsonProperty("system")
   @Size(max = 20)
-  @NotBlank
+  @NotNull
   private String system;
 }

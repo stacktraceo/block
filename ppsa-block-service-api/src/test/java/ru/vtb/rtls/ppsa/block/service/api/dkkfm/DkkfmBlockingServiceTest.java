@@ -32,7 +32,6 @@ import ru.vtb.ppsa.block.model.dto.base.BalanceType;
 import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
 import ru.vtb.ppsa.block.model.dto.base.BusinessEvent;
 import ru.vtb.ppsa.block.model.dto.base.StreamEventTypeEnum;
-import ru.vtb.rtls.common.audit.service.SingleMessageAuditService;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.properties.DkkfmProperties;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
@@ -67,6 +66,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
+import ru.vtb.rtls.ppsa.observability.audit.service.SingleMessageAuditService;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -95,7 +95,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestD
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.getProductInstanceBlock;
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.getProductInstanceRegister;
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.getRequestDetailsDto;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1601;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1629;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E905;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E918;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E919;
@@ -168,7 +168,6 @@ public class DkkfmBlockingServiceTest {
     @Test
     @DisplayName("Попытка блокировки закрытого продукта")
     public void whenBlockingClosedProductInstance_thenThrowException() throws Exception {
-      // Prepare
       UUID productId = UUID.randomUUID();
       Instant requestDate = timeService.getCurrentInstant();
 
@@ -187,17 +186,15 @@ public class DkkfmBlockingServiceTest {
       List<ProductDto> products = responseDto.getDkkfmResponseDto().getProducts();
       assertThat(products).hasSize(1);
 
-      // Первый экземпляр не валидный
       ProductDto invalidProduct = products.get(0);
       assertEquals(ResponseResultType.ERROR, invalidProduct.getBlockResult());
-      assertEquals(E1601.message(), invalidProduct.getErrorDescription());
+      assertEquals(E1629.message(), invalidProduct.getErrorDescription());
       assertThat(invalidProduct.getBlockDate()).isEqualTo(timeService.getCurrentInstant());
     }
 
     @Test
     @DisplayName("Ничего не делаем, когда в БД есть существующая блокировка с changeDate > requestDate")
     public void whenBlockingActionAndExistsBlockWithChangeDateMoreThanRequestDate_thenSuccess() throws Exception {
-      // Prepare
       UUID productId = UUID.randomUUID();
       Instant requestDate = timeService.getCurrentInstant();
 
@@ -233,10 +230,8 @@ public class DkkfmBlockingServiceTest {
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
-      //Проверяем productDto
       assertThat(responseDto.getProducts()).hasSize(1);
 
-      // Первый экземпляр валидный
       ProductDto validProduct = responseDto.getProducts().get(0);
       assertThat(validProduct.getBlockResult()).isEqualTo(ResponseResultType.SUCCESS);
       assertThat(validProduct.getAccountId()).isEqualTo(register.getAccGlobalId().toString());
@@ -247,7 +242,6 @@ public class DkkfmBlockingServiceTest {
     @Test
     @DisplayName("Неподдерживаемый тип блокировки ЗСК, то выдаем ошибку")
     public void whenBlockingActionAndUnsupportedBlockingType_thenError() throws Exception {
-      // Prepare
       UUID productId = UUID.randomUUID();
       Instant requestDate = timeService.getCurrentInstant();
 
@@ -277,10 +271,8 @@ public class DkkfmBlockingServiceTest {
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
-      //Проверяем productDto
       assertEquals(1, responseDto.getProducts().size());
 
-      // Первый экземпляр не валидный
       ProductDto invalidProduct = responseDto.getProducts().get(0);
       assertEquals(ResponseResultType.ERROR, invalidProduct.getBlockResult());
       assertEquals(E919.message(), invalidProduct.getErrorDescription());
@@ -291,7 +283,6 @@ public class DkkfmBlockingServiceTest {
     @DisplayName("Закрываем существующую блокировку у которой changeDate <= requestDate и создаем новую при переоткрытии " +
             "существующей блокировки ")
     public void whenBlockingActionAndReopeningExistingBlock_thenUpdateChangeDateOnExistingBlackAndOpenNewActive() throws Exception {
-      // Prepare
       UUID productId = UUID.randomUUID();
       Instant requestDate = timeService.getCurrentInstant();
 
@@ -324,10 +315,8 @@ public class DkkfmBlockingServiceTest {
       verify(blockRepository, times(2)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
 
-      // Verify
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
 
-      //Verify saved blocks
       ProductInstanceBlocksEntity existingBlock = allValues.get(0);
       assertThat(existingBlock.getId()).isEqualTo(block.getId());
       assertThat(existingBlock.getStatus()).isEqualTo(CLOSED.getName());
@@ -345,7 +334,6 @@ public class DkkfmBlockingServiceTest {
     @DisplayName("Закрываем существующую блокировку у которой changeDate <= requestDate и создаем новую при изменении типа " +
             "блокировки")
     public void whenBlockingActionAndChangingTypeOfExistingBlock_thenChangeDateAndCloseExistingBlockAndOpenNewActive() throws Exception {
-      // Prepare
       UUID productId = UUID.randomUUID();
       Instant requestDate = timeService.getCurrentInstant();
 
@@ -367,7 +355,6 @@ public class DkkfmBlockingServiceTest {
               new ProductInstanceFlagsEntity().setHasLock(1),
               new ProductInstanceFlagsEntity().setHasLock(0));
 
-      // Make sure method returns different objects
       AtomicBoolean isFirstCall = new AtomicBoolean(true);
       when(blockFlagsRepository.getByProductInstanceId(any())).thenAnswer((answer) -> {
         ProductInstanceFlagsEntity flag;
@@ -392,10 +379,8 @@ public class DkkfmBlockingServiceTest {
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(2)).save(productInstancesFlagCaptor.capture());
 
-      // Verify
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
 
-      //Verify saved blocks
       ProductInstanceBlocksEntity existingBlock = allValues.get(0);
       assertThat(existingBlock.getId()).isEqualTo(block.getId());
       assertThat(existingBlock.getStatus()).isEqualTo(CLOSED.getName());
@@ -419,7 +404,6 @@ public class DkkfmBlockingServiceTest {
       @MethodSource("blockAmountProvider")
       @DisplayName("Сумма блокировки не задана или не больше нуля")
       public void whenBlockAmountIsNotValid_thenError(BigDecimal blockAmount) throws Exception {
-        // Prepare
         UUID productId = UUID.randomUUID();
         Instant requestDate = timeService.getCurrentInstant();
 
@@ -439,10 +423,8 @@ public class DkkfmBlockingServiceTest {
         String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
         DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
-        //Проверяем productDto
         assertEquals(1, responseDto.getProducts().size());
 
-        // Первый экземпляр не валидный
         ProductDto invalidProduct = responseDto.getProducts().get(0);
         assertThat(invalidProduct.getBlockResult()).isEqualTo(ResponseResultType.ERROR);
         assertThat(invalidProduct.getErrorDescription()).isEqualTo(E905.message());
@@ -452,7 +434,6 @@ public class DkkfmBlockingServiceTest {
       @Test
       @DisplayName("Закрываем существующую блокировку у которой changeDate <= requestDate и создаем новую при изменении суммы блокировки ")
       public void whenChangingBLockAmountOfExistingBlock_thenChangeDateAndCloseExistingBlockAndOpenNewActive() throws Exception {
-        // Prepare
         UUID productId = UUID.randomUUID();
         Instant requestDate = timeService.getCurrentInstant();
 
@@ -478,7 +459,6 @@ public class DkkfmBlockingServiceTest {
                 new ProductInstanceFlagsEntity().setHasBlock(1).setHasHold(BigDecimal.valueOf(400)),
                 new ProductInstanceFlagsEntity().setHasBlock(0).setHasHold(BigDecimal.valueOf(400)));
 
-        // Make sure method returns different objects
         AtomicBoolean isFirstCall = new AtomicBoolean(true);
         when(blockFlagsRepository.getByProductInstanceId(any())).thenAnswer((answer) -> {
           ProductInstanceFlagsEntity flag;
@@ -509,10 +489,8 @@ public class DkkfmBlockingServiceTest {
         verify(blockFlagsRepository, times(2)).save(productInstancesFlagCaptor.capture());
         verify(dkkfmBlockingService, times(1)).handleBlockChange(requestDto);
 
-        // Verify
         List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
 
-        //Verify saved blocks
         ProductInstanceBlocksEntity existingBlock = allValues.get(0);
         assertThat(existingBlock.getId()).isEqualTo(block.getId());
         assertThat(existingBlock.getStatus()).isEqualTo(CLOSED.getName());
@@ -526,13 +504,11 @@ public class DkkfmBlockingServiceTest {
         assertThat(newBlock.getChangeDate()).isEqualTo(requestDate);
         assertThat(newBlock.getBlockAmount().doubleValue()).isEqualTo(expectedBlockAmount);
 
-        // Verify flag in productInstancesFlag
         List<ProductInstanceFlagsEntity> flags = productInstancesFlagCaptor.getAllValues();
         assertThat(flags.get(0).getHasBlock()).isEqualTo(0);
         assertThat(flags.get(1).getHasBlock()).isEqualTo(1);
         validateSuccessResult(productInstance);
 
-        // Verify result
         DkkfmResponseDataDto responseDataDto = resultCaptor.getResult();
         DkkfmResponseDto dkkfmResponse = responseDataDto.getDkkfmResponseDto();
         ProductDto productDto = dkkfmResponse.getProducts().get(0);
@@ -550,7 +526,6 @@ public class DkkfmBlockingServiceTest {
     }
 
     private void validateSuccessResultOnBlockRecreation(ProductInstanceEntity productInstance) {
-      // Verify flag in productInstancesFlag
       List<ProductInstanceFlagsEntity> flags = productInstancesFlagCaptor.getAllValues();
       assertThat(flags.get(0).getHasLock()).isEqualTo(0);
       assertThat(flags.get(1).getHasLock()).isEqualTo(1);
@@ -562,10 +537,8 @@ public class DkkfmBlockingServiceTest {
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
-      //Проверяем productDto
       assertThat(responseDto.getProducts()).hasSize(1);
 
-      // Первый экземпляр валидный
       ProductDto validProduct = responseDto.getProducts().get(0);
       assertThat(validProduct.getBlockResult()).isEqualTo(ResponseResultType.SUCCESS);
     }
@@ -578,7 +551,6 @@ public class DkkfmBlockingServiceTest {
     @DisplayName("Закрытие существующей блокировки с проставлением changeDate, когда в БД есть активная блокировка с " +
         "changeDate <= requestDate")
     public void whenUnblockingActionAndExistsBlockWithChangeDateLessOrEqualsThanRequestDateAndItIsActive_thenCloseBlock() throws Exception {
-      // Prepare
       UUID productId = UUID.randomUUID();
       Instant now = timeService.getCurrentInstant();
       Instant requestDate = now.plusSeconds(60 * 60 * 3);
@@ -611,7 +583,6 @@ public class DkkfmBlockingServiceTest {
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(1)).save(productInstancesFlagCaptor.capture());
 
-      // Verify
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
       ProductInstanceBlocksEntity existingBlock = allValues.get(0);
 
@@ -619,16 +590,14 @@ public class DkkfmBlockingServiceTest {
       assertEquals(now, existingBlock.getEndDate());
       assertEquals(requestDate, existingBlock.getChangeDate());
 
-      // Verify flag in productInstancesFlag
       ProductInstanceFlagsEntity flag = productInstancesFlagCaptor.getValue();
       assertThat(flag.getHasLock()).isEqualTo(0);
 
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
-      // Проверяем productDto
       assertEquals(1, responseDto.getProducts().size());
-      // Первый экземпляр валидный
+
       ProductDto validProduct = responseDto.getProducts().get(0);
       assertEquals(ResponseResultType.SUCCESS, validProduct.getBlockResult());
     }
@@ -637,7 +606,6 @@ public class DkkfmBlockingServiceTest {
     @DisplayName("Закрытие существующей блокировки с проставлением changeDate, когда в БД есть закрытая блокировка с " +
         "changeDate <= requestDate")
     public void whenUnblockingActionAndExistsBlockWithChangeDateLessOrEqualsThanRequestDateAndItIsClosed_thenCloseBlock() throws Exception {
-      // Prepare
       UUID productId = UUID.randomUUID();
       Instant now = timeService.getCurrentInstant();
       Instant requestDate = now.plusSeconds(60 * 60 * 3);
@@ -671,7 +639,6 @@ public class DkkfmBlockingServiceTest {
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(0)).save(productInstancesFlagCaptor.capture());
 
-      // Verify
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
       ProductInstanceBlocksEntity existingBlock = allValues.get(0);
 
@@ -679,15 +646,11 @@ public class DkkfmBlockingServiceTest {
       assertEquals(now, existingBlock.getEndDate());
       assertEquals(requestDate, existingBlock.getChangeDate());
 
-      // Verify flag in productInstancesFlag
-      // no need to verify productInstancesFlag here since verify(productInstancesFlagRepository, times(0)) takes care of it
-
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
-      // Проверяем productDto
       assertEquals(1, responseDto.getProducts().size());
-      // Первый экземпляр валидный
+
       ProductDto validProduct = responseDto.getProducts().get(0);
       assertEquals(ResponseResultType.SUCCESS, validProduct.getBlockResult());
     }
@@ -695,7 +658,6 @@ public class DkkfmBlockingServiceTest {
     @Test
     @DisplayName("Никаких изменений не делаем, если есть существующая блокировка с changeDate > requestDate")
     public void whenUnblockingActionAndExistsBlockWithChangeDateMoreThanRequestDate_thenDoNothing() throws Exception {
-      // Prepare
       UUID productId = UUID.randomUUID();
       Instant now = timeService.getCurrentInstant();
       Instant requestDate = now.plusSeconds(60 * 60 * 3);
@@ -729,10 +691,8 @@ public class DkkfmBlockingServiceTest {
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
-      //Проверяем productDto
       assertEquals(1, responseDto.getProducts().size());
 
-      // Первый экземпляр валидный
       ProductDto validProduct = responseDto.getProducts().get(0);
       assertEquals(ResponseResultType.SUCCESS, validProduct.getBlockResult());
     }
@@ -740,7 +700,6 @@ public class DkkfmBlockingServiceTest {
     @Test
     @DisplayName("Создание новой блокировки в закрытом статусе, если не нашли в БД блокировку с changeDate <= requestDate")
     public void whenUnblockingActionAndDoesNotExistBlockWithChangeDateLessOrEqualsThanRequestDate_thenCreateNewClosedBlock() throws Exception {
-      // Prepare
       UUID productId = UUID.randomUUID();
       Instant now = timeService.getCurrentInstant();
       Instant requestDate = now.plusSeconds(60 * 60 * 3);
@@ -766,7 +725,6 @@ public class DkkfmBlockingServiceTest {
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(0)).save(productInstancesFlagCaptor.capture());
 
-      // Verify
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
       ProductInstanceBlocksEntity newBlock = allValues.get(0);
 
@@ -782,9 +740,8 @@ public class DkkfmBlockingServiceTest {
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
-      // Проверяем productDto
       assertEquals(1, responseDto.getProducts().size());
-      // Первый экземпляр валидный
+
       ProductDto validProduct = responseDto.getProducts().get(0);
       assertEquals(ResponseResultType.SUCCESS, validProduct.getBlockResult());
     }
@@ -794,7 +751,6 @@ public class DkkfmBlockingServiceTest {
     @ParameterizedTest
     @EnumSource(value = InstanceStatus.class, names = {"CLOSED", "DEACTIVATED"})
     public void whenUnblockingClosedProdInstAndExistsBlockWithChangeDateLessOrEqualsThanRequestDateAndItIsActive_thenCloseBlockWithoutStreaming(InstanceStatus status) throws Exception {
-      // Prepare
       UUID productId = UUID.randomUUID();
       Instant now = timeService.getCurrentInstant();
       Instant requestDate = now.plusSeconds(60 * 60 * 3);
@@ -826,7 +782,6 @@ public class DkkfmBlockingServiceTest {
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(1)).save(productInstancesFlagCaptor.capture());
 
-      // Verify
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
       ProductInstanceBlocksEntity existingBlock = allValues.get(0);
 
@@ -834,24 +789,19 @@ public class DkkfmBlockingServiceTest {
       assertEquals(now, existingBlock.getEndDate());
       assertEquals(requestDate, existingBlock.getChangeDate());
 
-      // Verify flag in productInstancesFlag
       ProductInstanceFlagsEntity flag = productInstancesFlagCaptor.getValue();
       assertThat(flag.getHasLock()).isEqualTo(0);
 
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
-      // Проверяем productDto
       assertEquals(1, responseDto.getProducts().size());
 
-      // Первый экземпляр валидный
       ProductDto validProduct = responseDto.getProducts().get(0);
       assertEquals(ResponseResultType.SUCCESS, validProduct.getBlockResult());
 
-      //Validate accounts
       assertEquals(1, responseDto.getAccounts().size());
 
-      //Validate cards
       assertEquals(1, responseDto.getCards().size());
     }
   }
@@ -898,13 +848,11 @@ public class DkkfmBlockingServiceTest {
 
       assertThat(responseDto.getProducts()).hasSize(2);
 
-      // Validate first products
       ProductDto firstProduct = responseDto.getProducts().get(0);
       assertThat(firstProduct.getBlockResult()).isEqualTo(ResponseResultType.ERROR);
       assertThat(firstProduct.getErrorDescription()).isEqualTo("blockId: не должно быть пустым");
       assertThat(firstProduct.getBlockDate()).isEqualTo(timeService.getCurrentInstant());
 
-      // Validate second products
       ProductDto secondProduct = responseDto.getProducts().get(1);
       assertThat(secondProduct.getBlockResult()).isEqualTo(ResponseResultType.ERROR);
       assertThat(secondProduct.getErrorDescription()).isEqualTo("productId: не должно равняться null");
@@ -924,9 +872,7 @@ public class DkkfmBlockingServiceTest {
 
   @BeforeEach
   void setup() {
-    // Задаем локаль жестко, чтобы в сонаре не падало из-за английской локали
     Locale.setDefault(new Locale("ru", "RU"));
-    // Инжектим в моки бины, чтобы можно было дергать реальные методы
     ReflectionTestUtils.setField(blockingService, "jooqProductInstanceFlagsRepository", blockFlagsRepository);
     when(blockingService.getProdInstFlagWithDecrHasLock(any(), eq(Boolean.TRUE))).thenCallRealMethod();
     when(blockingService.getProdInstFlagWithIncrHasLock(any(), eq(Boolean.TRUE))).thenCallRealMethod();

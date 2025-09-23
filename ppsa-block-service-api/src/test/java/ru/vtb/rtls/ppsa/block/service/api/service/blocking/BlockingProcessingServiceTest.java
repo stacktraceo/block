@@ -13,7 +13,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-import ru.vtb.ppsa.block.model.dto.base.CurDictIdType;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestProductInstanceBlockDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.cancel.CancelRequestDto;
@@ -61,8 +60,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_DEATH;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_1;
+import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes.RUB;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.ProductTypes.PRODUCT_TYPE_OMS;
 
 @ExtendWith(SpringExtension.class)
@@ -119,29 +118,9 @@ public class BlockingProcessingServiceTest {
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
     ProductInstanceBlocksEntity savedProductInstanceBlock = captor.getValue();
 
-    assertEquals(savedProductInstanceBlock.getDictCurrencyValue(), CurDictIdType.OKV.name());
+    assertEquals(savedProductInstanceBlock.getDictCurrencyValue(), RUB);
     assertNotEquals(PRODUCT_INSTANCE.getStatus(), InstanceStatus.CLOSED);
     validateArrestSavedBlock(savedProductInstanceBlock, arrestRequestDataDto.getData().getProductInstanceBlock());
-    assertNotNull(createArrestResp);
-  }
-
-  @Test
-  @DisplayName("Успешное создание ареста c классом продукта OMS")
-  public void createArrestOMSSuccess() throws IOException {
-    ArrestRequestDto arrestRequestDataDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
-    PRODUCT_INSTANCE.setProductInstanceNumber(PRODUCT_TYPE_OMS);
-    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
-    when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
-    BlockingResponseDto createArrestResp = blockingServiceFacade.createArrest(arrestRequestDataDto);
-    ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
-    verify(jooqProductInstanceBlockRepository).save(captor.capture());
-    ProductInstanceBlocksEntity savedProductInstanceBlock = captor.getValue();
-
-    assertEquals(savedProductInstanceBlock.getDictCurrencyValue(), CurDictIdType.OKV.name());
-
-    validateArrestSavedBlock(savedProductInstanceBlock, arrestRequestDataDto.getData().getProductInstanceBlock());
-
     assertNotNull(createArrestResp);
   }
 
@@ -345,55 +324,6 @@ public class BlockingProcessingServiceTest {
   }
 
   @Test
-  @DisplayName("Успешная отмена тех ареста в статусе Sleep")
-  public void cancelRequestSleepTechArrestSuccess() throws IOException {
-    CancelRequestDto cancelRequestDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/CancelRequestDto.json"), CancelRequestDto.class);
-    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
-    when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
-    when(blockingEventMapper.mapProdInstBlock(any())).thenReturn(new ProductInstanceBlocksEntity());
-    
-    when(blockingRequestValidator.validateCancelRequest(any())).thenReturn(new ProductInstanceBlocksEntity()
-        .setStatus("Sleep")
-        .setStartDate(timeService.getCurrentInstant())
-        .setBlockGuid(UUID.fromString(cancelRequestDto.getData().getProductInstanceBlock().getId()))
-        .setBlockType(TECHARREST_ID_1.name())
-        .setBlockAmount(BigDecimal.valueOf(15))
-    );
-    BlockingResponseDto cancelResp = blockingServiceFacade.cancel(cancelRequestDto);
-    ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
-    verify(jooqProductInstanceBlockRepository).save(captor.capture());
-    ProductInstanceBlocksEntity block = captor.getValue();
-    assertEquals("Closed", block.getStatus());
-    assertNotNull(cancelResp);
-  }
-
-  @Test
-  @DisplayName("Успешная отмена приостановления в статусе Sleep")
-  public void cancelRequestSleepSuccess() throws IOException {
-    CancelRequestDto cancelRequestDto =
-        mapper.readValue(new File("src/test/resources/data/BlockingTest/CancelRequestDto.json"), CancelRequestDto.class);
-    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
-    when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
-    when(blockingEventMapper.mapProdInstBlock(any())).thenReturn(new ProductInstanceBlocksEntity());
-    
-    when(blockingRequestValidator.validateCancelRequest(any())).thenReturn(new ProductInstanceBlocksEntity()
-        .setStatus("Sleep")
-        .setStartDate(timeService.getCurrentInstant())
-        .setBlockGuid(UUID.fromString(cancelRequestDto.getData().getProductInstanceBlock().getId()))
-        .setBlockType(SUSPENSION_DEATH.name())
-        .setBlockAmount(BigDecimal.valueOf(15))
-    );
-    BlockingResponseDto cancelResp = blockingServiceFacade.cancel(cancelRequestDto);
-    ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
-    verify(jooqProductInstanceBlockRepository).save(captor.capture());
-    ProductInstanceBlocksEntity block = captor.getValue();
-    assertEquals("Closed", block.getStatus());
-
-    assertNotNull(cancelResp);
-  }
-
-  @Test
   @DisplayName("Успешная отмена тех ареста в статусе Closed для закрытого ЭП")
   public void cancelRequestActivatedClosedProductSuccess() throws IOException {
     CancelRequestDto cancelRequestDto =
@@ -458,7 +388,7 @@ public class BlockingProcessingServiceTest {
     assertEquals(savedBlock.getFirstBlock(), Instant.parse("2024-05-05T10:00:00Z"));
     assertEquals(savedBlock.getDictCurrencyValue(), arrestProductInstanceBlockDto.getAmount().getCurrency());
     assertNull(savedBlock.getChangeDate());
-    assertEquals(savedBlock.getDictCurrencyValue(), "OKV");
+    assertEquals(savedBlock.getDictCurrencyValue(), "RUB");
     assertEquals(false, savedBlock.getIgnor229fz());
   }
 
@@ -471,7 +401,7 @@ public class BlockingProcessingServiceTest {
     assertEquals(savedBlock.getSystem(), suspensionCourtBankruptProdInstBlockDto.getSystem());
     assertEquals(savedBlock.getFirstBlock(), Instant.parse("2024-05-05T10:00:00Z"));
     assertNull(savedBlock.getChangeDate());
-    assertEquals(savedBlock.getDictCurrencyValue(), "OKV");
+    assertEquals(savedBlock.getDictCurrencyValue(), "RUB");
   }
 
   private void validateBlocksChangedActivateDecrease(List<ProductInstanceBlocksEntity> blocks) {

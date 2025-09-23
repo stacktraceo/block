@@ -115,7 +115,7 @@ public class BlockingProcessingService {
       log.error("Ошибка в библиотеке calc-balance-starter:", exception);
       throw new FasException(E914);
     } finally {
-      log.info("TODO");
+      //TODO отправка события расчета
     }
   }
 
@@ -168,7 +168,7 @@ public class BlockingProcessingService {
       throw new BusinessServiceException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> courtResp =
-        blockingService.suspensionCourtBankruptRequest(suspensionCourtBankruptDto, productInstance, COURT_VALID_BLOCK_TYPES);
+        blockingService.courtRequest(suspensionCourtBankruptDto, productInstance, COURT_VALID_BLOCK_TYPES);
     if (!productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
     }
@@ -187,7 +187,7 @@ public class BlockingProcessingService {
       throw new BusinessServiceException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> suspensionResp =
-        blockingService.suspensionCourtBankruptRequest(suspensionCourtBankruptDto, productInstance, SUSPENSION_VALID_BLOCK_TYPES);
+        blockingService.suspensionRequest(suspensionCourtBankruptDto, productInstance, SUSPENSION_VALID_BLOCK_TYPES);
     if (!productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
     }
@@ -206,7 +206,7 @@ public class BlockingProcessingService {
       throw new BusinessServiceException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> bankruptResp =
-        blockingService.suspensionCourtBankruptRequest(suspensionCourtBankruptDto, productInstance, BANKRUPT_VALID_BLOCK_TYPES);
+        blockingService.bankruptRequest(suspensionCourtBankruptDto, productInstance, BANKRUPT_VALID_BLOCK_TYPES);
     if (!productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
     }

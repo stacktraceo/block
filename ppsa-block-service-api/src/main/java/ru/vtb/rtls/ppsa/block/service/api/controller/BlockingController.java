@@ -15,9 +15,9 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequest
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
 import ru.vtb.ppsa.block.resource.BlockingResource;
-import ru.vtb.rtls.common.audit.annotation.SingleMessageAudit;
-import ru.vtb.rtls.common.audit.resolver.SingleMessageServletWebAdditionalParamResolver;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingServiceFacade;
+import ru.vtb.rtls.ppsa.observability.audit.annotation.SingleMessageAudit;
+import ru.vtb.rtls.ppsa.observability.audit.resolver.SingleMessageServletWebAdditionalParamResolver;
 import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.annotation.Metric;
 import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.processor.ControllerMetricProcessor;
 

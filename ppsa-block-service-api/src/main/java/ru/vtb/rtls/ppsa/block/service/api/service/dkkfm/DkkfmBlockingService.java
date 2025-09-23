@@ -53,7 +53,7 @@ import static org.apache.commons.lang3.ObjectUtils.defaultIfNull;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType.BLOCK_SUM_DT;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1600;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1601;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1629;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E905;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E918;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E919;
@@ -266,7 +266,7 @@ public class DkkfmBlockingService {
     // 2. Проверка не закрыт ли ЭП
     if (productInstance.getStatus() == InstanceStatus.CLOSED) {
       setProductDtoResponseData(result, productInstance, requestDetails);
-      setError(requestDetails, result, E1601.message());
+      setError(requestDetails, result, E1629.message());
       dkkfmData.setProductDto(result);
       return dkkfmData;
     }
@@ -375,7 +375,8 @@ public class DkkfmBlockingService {
 
   private void validateRequest(DkkfmRequestDto requestDto) {
     List<ProductDto> products = requestDto.getProducts();
-
+    String requestId = requestDto.getRequest().getRequestId();
+    log.info("## Валидация DKKFM, requestId={}", requestId);
     if (products == null || products.isEmpty()) {
       String mdmId = "";
       if (requestDto.getRequest() != null) {
@@ -422,6 +423,7 @@ public class DkkfmBlockingService {
       }
 
     }
+    log.info("## Валидация DKKFM окончена, requestId={}", requestId);
   }
 
   private ResponseDetailsDto createResponseDetailsDto(RequestDetailsDto requestDetails) {

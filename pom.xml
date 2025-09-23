@@ -23,7 +23,7 @@
     <properties>
         <ppsa-logic-model.version>2.0.11</ppsa-logic-model.version>
         <ppsa-common.version>3.0.57</ppsa-common.version>
-        <ppsa-observability-starter.version>3.0.4</ppsa-observability-starter.version>
+        <ppsa-observability-starter.version>3.0.8</ppsa-observability-starter.version>
         <ppsa-db-master-model-starter.version>3.0.77</ppsa-db-master-model-starter.version>
         <jackson-annotations.version>2.15.3</jackson-annotations.version>
         <instancio-junit.version>5.4.0</instancio-junit.version>
