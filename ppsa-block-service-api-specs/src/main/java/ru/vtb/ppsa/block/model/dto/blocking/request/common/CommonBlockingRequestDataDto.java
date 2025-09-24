@@ -2,6 +2,7 @@ package ru.vtb.ppsa.block.model.dto.blocking.request.common;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -27,6 +28,7 @@ public class CommonBlockingRequestDataDto {
 
   @JsonProperty("productOwner")
   @NotNull
+  @Valid
   private ProductOwnerDto productOwner;
 
   @JsonProperty("productInstanceBlock")
