@@ -249,3 +249,45 @@ audit-events:
         messageTemplate: |
           Ошибка:${error.message}. <#if additionalParams.kafkaKey??>kafkaKey: ${additionalParams.kafkaKey}.</#if> St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
 
+smart-replication:
+  enabled: ${SMART_REPLICATION_ENABLED:false}
+  etcd:
+    enabled: ${SMART_REPLICATION_ETCD_ENABLED:false}
+    connectTimeoutMs: ${SMART_REPLICATION_ETCD_CONNECTION_TIMEOUT:30000}
+    endpoints: ${SMART_REPLICATION_ETCD_URL}
+    pem:
+      ca-cert-path: ${SMART_REPLICATION_ETCD_CERT}
+      private-key-path: ${SMART_REPLICATION_ETCD_CLIENT_KEY}
+      cert-chain-path: ${SMART_REPLICATION_ETCD_CLIENT_CERT}
+  producer:
+    query-replacer: ${SMART_REPLICATION_QUERY_REPLACER:true}
+    kafkaProperties:
+      autoconfiguration: false
+      securityProtocol: ${SMART_REPLICATION_KAFKA_SECURITY_PROTOCOL:SSL}
+      truststoreLocation: ${TRUSTSTORE_PATH}
+      truststorePassword: ${TRUSTSTORE_PASSWORD}
+      truststoreType: ${TRUSTSTORE_TYPE:PKCS12}
+      keystoreLocation: ${KEYSTORE_PATH}
+      keystorePassword: ${KEYSTORE_PASSWORD}
+      keystoreType: ${KEYSTORE_TYPE:PKCS12}
+      keyPassword: ${KEYSTORE_PASSWORD}
+    mainDatasourceProperties:
+      url: ${DB_URL}?ApplicationName=${spring.application.name}
+      username: ${DB_USERNAME}
+      password: ${DB_PASSWORD}
+      schema: ${DB_SCHEMA:ppsa_master}
+    standinDatasourceProperties:
+      url: ${STANDIN_DB_URL}?ApplicationName=${spring.application.name}
+      username: ${STANDIN_DB_USERNAME}
+      password: ${STANDIN_DB_PASSWORD}
+      schema: ${STANDIN_SCHEMA:ppsa_master}
+    kafkaConnectionString: ${SMART_REPLICATION_KAFKA_BOOTSTRAP_SERVER}
+    owner: ${SMART_REPLICATION_OWNER:ppsa_admin}
+    shouldStopReplication: ${SMART_REPLICATION_STOP_REPLICATION:false}
+    replicationEnabled: ${SMART_REPLICATION_ENABLED:true}
+    maxReplicationErrors: ${SMART_REPLICATION_MAX_ERRORS:100}
+    errorPeriodInSeconds: ${SMART_REPLICATION_ERROR_PERIOD:120}
+    packagesToScan: ${SMART_REPLICATION_PACKAGES_TO_SCAN:ru.vtb.rtls.ppsa.dispatcherstarter.model}
+    partitioningStrategy: ${SMART_REPLICATION_PARTITIONING_STRATEGY:RANDOM_UUID}
+    excludedTables: ${SMART_REPLICATION_EXCLUDED_TABLES:shedlock}
+    changeProvideMode: ${SMART_REPLICATION_CHANGE_PROVIDE_MODE:auto}
