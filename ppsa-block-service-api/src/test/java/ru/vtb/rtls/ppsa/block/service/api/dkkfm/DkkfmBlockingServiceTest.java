@@ -312,7 +312,8 @@ public class DkkfmBlockingServiceTest {
 
       serviceFacade.processRequest(requestDto);
 
-      verify(blockRepository, times(2)).save(blockArgumentCaptor.capture());
+      verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
+      verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
 
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
@@ -375,7 +376,8 @@ public class DkkfmBlockingServiceTest {
 
       serviceFacade.processRequest(requestDto);
 
-      verify(blockRepository, times(2)).save(blockArgumentCaptor.capture());
+      verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
+      verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(2)).save(productInstancesFlagCaptor.capture());
 
@@ -484,7 +486,8 @@ public class DkkfmBlockingServiceTest {
 
         serviceFacade.processRequest(requestDto);
 
-        verify(blockRepository, times(2)).save(blockArgumentCaptor.capture());
+        verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
+        verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
         verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
         verify(blockFlagsRepository, times(2)).save(productInstancesFlagCaptor.capture());
         verify(dkkfmBlockingService, times(1)).handleBlockChange(requestDto);
@@ -579,7 +582,7 @@ public class DkkfmBlockingServiceTest {
 
       serviceFacade.processRequest(requestDto);
 
-      verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
+      verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(1)).save(productInstancesFlagCaptor.capture());
 
@@ -635,7 +638,7 @@ public class DkkfmBlockingServiceTest {
 
       serviceFacade.processRequest(requestDto);
 
-      verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
+      verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(0)).save(productInstancesFlagCaptor.capture());
 
@@ -778,7 +781,7 @@ public class DkkfmBlockingServiceTest {
 
       serviceFacade.processRequest(requestDto);
 
-      verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
+      verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(1)).save(productInstancesFlagCaptor.capture());
 
@@ -850,7 +853,7 @@ public class DkkfmBlockingServiceTest {
 
       ProductDto firstProduct = responseDto.getProducts().get(0);
       assertThat(firstProduct.getBlockResult()).isEqualTo(ResponseResultType.ERROR);
-      assertThat(firstProduct.getErrorDescription()).isEqualTo("blockId: не должно быть пустым");
+      assertThat(firstProduct.getErrorDescription()).isEqualTo("Экземпляр продукта не найден.");
       assertThat(firstProduct.getBlockDate()).isEqualTo(timeService.getCurrentInstant());
 
       ProductDto secondProduct = responseDto.getProducts().get(1);

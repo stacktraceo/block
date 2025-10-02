@@ -202,7 +202,7 @@ public class BlockingRequestValidator {
 
   private void checkDictCurrency(String currency, String dictCurrencyCode) {
     if (!dictCurrencyCode.equalsIgnoreCase(currency)) {
-      throw new BusinessServiceException(E800);
+      throw new BusinessServiceException(E800, ", валюта не в рублях");
     }
   }
 
@@ -231,7 +231,7 @@ public class BlockingRequestValidator {
 
   private void checkAmountValueEqZero(BigDecimal amountValue) {
     if (equalsToZero(amountValue)) {
-      throw new BusinessServiceException(E800);
+      throw new BusinessServiceException(E800, "поле Amount = 0");
     }
   }
 

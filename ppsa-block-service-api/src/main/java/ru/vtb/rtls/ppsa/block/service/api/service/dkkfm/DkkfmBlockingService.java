@@ -176,7 +176,7 @@ public class DkkfmBlockingService {
         block.setStatus(CLOSED.getName());
         block.setChangeDate(requestDate);
         block.setEndDate(timeService.getCurrentInstant());
-        blockRepository.save(block);
+        blockRepository.update(block);
       }
     }
 
@@ -291,14 +291,14 @@ public class DkkfmBlockingService {
           block.setStatus(CLOSED.getName());
           block.setChangeDate(requestDate);
           block.setEndDate(timeService.getCurrentInstant());
-          blockRepository.save(block);
+          blockRepository.update(block);
           dkkfmData.setPrpStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
 
           createBlock(requestDetails, productInstance, blockId, true);
         } else {
           block.setStatus(BlockingStatus.ACTIVATED.getName());
           block.setChangeDate(requestDate);
-          blockRepository.save(block);
+          blockRepository.update(block);
         }
       }
     }

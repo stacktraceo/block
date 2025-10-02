@@ -251,7 +251,7 @@ class BlockingRequestValidatorTest {
     BusinessServiceException thrown =
         Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
     assertEquals(800, thrown.getBusinessCode());
-    assertEquals("Не пройден форматно-логический контроль (ФЛК)", thrown.getMessage());
+    assertEquals("Не пройден форматно-логический контроль (ФЛК), валюта не в рублях", thrown.getMessage());
   }
 
   @Test
@@ -271,7 +271,7 @@ class BlockingRequestValidatorTest {
     BusinessServiceException thrown =
         Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
     assertEquals(800, thrown.getBusinessCode());
-    assertEquals("Не пройден форматно-логический контроль (ФЛК)", thrown.getMessage());
+    assertEquals("Не пройден форматно-логический контроль (ФЛК), валюта не в рублях", thrown.getMessage());
   }
 
   @Test

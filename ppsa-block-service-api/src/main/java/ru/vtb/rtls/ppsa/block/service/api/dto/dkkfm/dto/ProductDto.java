@@ -2,7 +2,6 @@ package ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,7 +16,6 @@ import java.util.UUID;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ProductDto {
 
-  @NotEmpty
   private String blockId;
 
   @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
@@ -26,8 +24,10 @@ public class ProductDto {
   @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
   private String systemName;
 
+  @NotNull
   private String systemCode;
 
+  @NotNull
   private String productType;
 
   private Instant productDate;
@@ -50,6 +50,7 @@ public class ProductDto {
   @NotNull
   private UUID productId;
 
+  @NotNull
   private String productNumber;
 
   private Instant blockDate;

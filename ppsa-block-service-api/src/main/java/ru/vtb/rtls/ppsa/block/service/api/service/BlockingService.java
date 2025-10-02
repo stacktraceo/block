@@ -69,6 +69,7 @@ public class BlockingService {
   private static final String CREATE_ARREST = "[createArrest]";
   private static final String CANCEL = "[cancel]";
   private static final String CHANGE = "[change]";
+  private static final String UPDATE = "UPDATE";
   private static final String CREATE_SUSPENSION_COURT_BANKRUPT = "[createSuspensionCourtBankrupt]";
 
   private final BlockingRequestValidator blockingRequestValidator;
@@ -84,7 +85,7 @@ public class BlockingService {
     ArrestRequestDataDto data = createArrestReqData.getData();
     if (data.getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0
         || data.getProductInstanceBlock().getLwf()) {
-      throw new BusinessServiceException(E800);
+      throw new BusinessServiceException(E800, ", поле Amount меньше 0 или поле Lwf = true");
     }
     UUID prodInstId = UUID.fromString(data.getId());
     blockingRequestValidator.validateArrest(createArrestReqData, productInstance);
@@ -107,7 +108,7 @@ public class BlockingService {
     TechArrestRequestDataDto data = createTechArrestReqData.getData();
     if (data.getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0
         || data.getProductInstanceBlock().getLwf()) {
-      throw new BusinessServiceException(E800);
+      throw new BusinessServiceException(E800, ", поле Amount меньше 0 или поле Lwf = true");
     }
     UUID prodInstId = UUID.fromString(data.getId());
     blockingRequestValidator.validateTechArrest(createTechArrestReqData, productInstance);
@@ -225,7 +226,8 @@ public class BlockingService {
         blockAmount = blockAmount.subtract(reqProdInstBlock.getAmount().getValue());
 
         if (blockAmount.compareTo(zeroBigDecimal) <= 0) {
-          throw new BusinessServiceException(E907);
+          //TODO добавить текущую сумму в ошибку
+          throw new BusinessServiceException(E907, "текущее значение суммы: " + blockAmount);
         } else {
           fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
           fetchedProdInstBlock.setStatus(CLOSED.getName());
@@ -251,7 +253,7 @@ public class BlockingService {
         updateBlocks(fetchedProdInstBlock);
         return clonedBlock;
         //Activated+empty+amount=0
-      } else if (reqProdInstBlock.getDirection() == null) {
+      } else if (reqProdInstBlock.getDirection() == null || UPDATE.equalsIgnoreCase(reqProdInstBlock.getDirection())) {
         fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
         fetchedProdInstBlock.setStatus(CLOSED.getName());
         ProductInstanceBlocksEntity clonedBlock =

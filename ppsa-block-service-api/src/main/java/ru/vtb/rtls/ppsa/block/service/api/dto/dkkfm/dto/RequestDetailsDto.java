@@ -13,6 +13,8 @@ import java.time.Instant;
 @Getter
 @Setter
 public class RequestDetailsDto {
+
+  @NotNull
   private String requestId;
 
   @NotNull
@@ -23,7 +25,7 @@ public class RequestDetailsDto {
   private String clientId;
 
   @JsonProperty("clientINN")
-  private String clientInn;
+  private Integer clientInn;
 
   private String employeeName;
 
