@@ -48,7 +48,6 @@ import java.util.UUID;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E2112;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E800;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E903;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E907;
@@ -310,7 +309,7 @@ public class BlockingService {
         //productInstanceFlagService.initByProductInstanceIdAndBlockType(prodInstId, BlockType.LOCK));
       } else {
         log.error("Не найден productInstanceFlag для продукта: {}", prodInstId);
-        throw new BusinessServiceException(E2112);
+        //TODO BusinessServiceException(E2112) (Кидать ошибку когда подключим библиотеку расчетов)
       }
     } else {
       Integer hasBlock = productInstancesFlag.getHasBlock();

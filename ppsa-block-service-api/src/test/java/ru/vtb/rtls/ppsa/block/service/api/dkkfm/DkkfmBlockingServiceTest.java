@@ -379,7 +379,7 @@ public class DkkfmBlockingServiceTest {
       verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-      verify(blockFlagsRepository, times(2)).save(productInstancesFlagCaptor.capture());
+      verify(blockFlagsRepository, times(2)).update(productInstancesFlagCaptor.capture());
 
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
 
@@ -489,7 +489,7 @@ public class DkkfmBlockingServiceTest {
         verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
         verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
         verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-        verify(blockFlagsRepository, times(2)).save(productInstancesFlagCaptor.capture());
+        verify(blockFlagsRepository, times(2)).update(productInstancesFlagCaptor.capture());
         verify(dkkfmBlockingService, times(1)).handleBlockChange(requestDto);
 
         List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
@@ -584,7 +584,7 @@ public class DkkfmBlockingServiceTest {
 
       verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-      verify(blockFlagsRepository, times(1)).save(productInstancesFlagCaptor.capture());
+      verify(blockFlagsRepository, times(1)).update(productInstancesFlagCaptor.capture());
 
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
       ProductInstanceBlocksEntity existingBlock = allValues.get(0);
@@ -640,7 +640,7 @@ public class DkkfmBlockingServiceTest {
 
       verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-      verify(blockFlagsRepository, times(0)).save(productInstancesFlagCaptor.capture());
+      verify(blockFlagsRepository, times(0)).update(productInstancesFlagCaptor.capture());
 
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
       ProductInstanceBlocksEntity existingBlock = allValues.get(0);
@@ -726,7 +726,7 @@ public class DkkfmBlockingServiceTest {
 
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-      verify(blockFlagsRepository, times(0)).save(productInstancesFlagCaptor.capture());
+      verify(blockFlagsRepository, times(0)).update(productInstancesFlagCaptor.capture());
 
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
       ProductInstanceBlocksEntity newBlock = allValues.get(0);
@@ -783,7 +783,7 @@ public class DkkfmBlockingServiceTest {
 
       verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-      verify(blockFlagsRepository, times(1)).save(productInstancesFlagCaptor.capture());
+      verify(blockFlagsRepository, times(1)).update(productInstancesFlagCaptor.capture());
 
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
       ProductInstanceBlocksEntity existingBlock = allValues.get(0);

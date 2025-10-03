@@ -204,7 +204,7 @@ public class DkkfmBlockingService {
       prodInstFlag = blockingService.getProdInstFlagWithIncrHasLock(productInstance.getId(), true);
     }
     if (prodInstFlag != null) {
-      productInstancesFlagRepository.save(prodInstFlag);
+      productInstancesFlagRepository.update(prodInstFlag);
     }
     return postProcessingAndStreaming(productInstance, blockId, requestDetails.getRequestType());
   }
@@ -221,7 +221,7 @@ public class DkkfmBlockingService {
       prodInstFlag = blockingService.getProdInstFlagWithDecrHasLock(productInstance.getId(), true);
     }
     if (prodInstFlag != null) {
-      productInstancesFlagRepository.save(prodInstFlag);
+      productInstancesFlagRepository.update(prodInstFlag);
     }
     return postProcessingAndStreaming(productInstance, blockId, requestDetails.getRequestType());
   }
