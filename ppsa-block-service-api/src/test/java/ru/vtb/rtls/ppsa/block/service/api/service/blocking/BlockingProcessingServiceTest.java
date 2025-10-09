@@ -39,6 +39,7 @@ import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceBlocksRepository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 
 import java.io.File;
@@ -70,6 +71,7 @@ public class BlockingProcessingServiceTest {
   private static final UUID SOME_PRODUCT_INSTANCE_ID = UUID.fromString("18316645-8913-43bc-b930-fad22480dde4");
   private static final ProductInstanceEntity PRODUCT_INSTANCE = new ProductInstanceEntity();
   private static final ProductInstanceBlocksEntity PRODUCT_INSTANCE_BLOCK = new ProductInstanceBlocksEntity();
+  private static final ProductInstanceFlagsEntity PRODUCT_INSTANCE_FLAGS = new ProductInstanceFlagsEntity();
   private static final ObjectMapper mapper = new ObjectMapper();
   private static final RegistersEntity accGlobalIdProjection = new RegistersEntity();
 
@@ -102,6 +104,8 @@ public class BlockingProcessingServiceTest {
     PRODUCT_INSTANCE.setMdmIdOwner("111222333");
     PRODUCT_INSTANCE.setStatus(InstanceStatus.ACTIVATED);
     PRODUCT_INSTANCE_BLOCK.setStartDate(timeService.getCurrentInstant());
+    PRODUCT_INSTANCE_FLAGS.setHasBlock(0);
+    PRODUCT_INSTANCE_FLAGS.setHasLock(0);
     accGlobalIdProjection.setId(UUID.randomUUID());
     accGlobalIdProjection.setAccGlobalId(UUID.randomUUID());
   }
@@ -113,6 +117,7 @@ public class BlockingProcessingServiceTest {
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
     when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
+    when(jooqProductInstanceFlagsRepository.getByProductInstanceId(any())).thenReturn(PRODUCT_INSTANCE_FLAGS);
     BlockingResponseDto createArrestResp = blockingServiceFacade.createArrest(arrestRequestDataDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
@@ -143,6 +148,7 @@ public class BlockingProcessingServiceTest {
         mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
     when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
+    when(jooqProductInstanceFlagsRepository.getByProductInstanceId(any())).thenReturn(PRODUCT_INSTANCE_FLAGS);
     BlockingResponseDto techArrestResp = blockingServiceFacade.createTechArrest(techArrestRequestDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
@@ -158,6 +164,7 @@ public class BlockingProcessingServiceTest {
         mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
     when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
+    when(jooqProductInstanceFlagsRepository.getByProductInstanceId(any())).thenReturn(PRODUCT_INSTANCE_FLAGS);
     BlockingResponseDto suspensionCourtBankruptResp = blockingServiceFacade.suspension(suspensionCourtBankruptDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
@@ -186,6 +193,7 @@ public class BlockingProcessingServiceTest {
         mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
     when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
+    when(jooqProductInstanceFlagsRepository.getByProductInstanceId(any())).thenReturn(PRODUCT_INSTANCE_FLAGS);
     BlockingResponseDto suspensionCourtBankruptResp = blockingServiceFacade.court(suspensionCourtBankruptDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
@@ -214,6 +222,7 @@ public class BlockingProcessingServiceTest {
         mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
     when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
+    when(jooqProductInstanceFlagsRepository.getByProductInstanceId(any())).thenReturn(PRODUCT_INSTANCE_FLAGS);
     BlockingResponseDto suspensionCourtBankruptResp = blockingServiceFacade.bankrupt(suspensionCourtBankruptDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
@@ -314,11 +323,12 @@ public class BlockingProcessingServiceTest {
         mapper.readValue(new File("src/test/resources/data/BlockingTest/CancelRequestDto.json"), CancelRequestDto.class);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
     when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
+    when(jooqProductInstanceFlagsRepository.getByProductInstanceId(any())).thenReturn(PRODUCT_INSTANCE_FLAGS);
     when(blockingEventMapper.mapProdInstBlock(any())).thenReturn(new ProductInstanceBlocksEntity());
 
     when(blockingRequestValidator.validateCancelRequest(any())).thenReturn(getActivatedBlock(cancelRequestDto));
     BlockingResponseDto cancelResp = blockingServiceFacade.cancel(cancelRequestDto);
-    verify(jooqProductInstanceBlockRepository, times(1)).updateById(any(), any(), any());
+    verify(jooqProductInstanceBlockRepository, times(1)).save(any());
 
     assertNotNull(cancelResp);
   }
@@ -333,12 +343,13 @@ public class BlockingProcessingServiceTest {
     productInstance.setMdmIdOwner("111222333");
     productInstance.setStatus(InstanceStatus.CLOSED);
     when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
+    when(jooqProductInstanceFlagsRepository.getByProductInstanceId(any())).thenReturn(PRODUCT_INSTANCE_FLAGS);
     when(blockingEventMapper.mapProdInstBlock(any())).thenReturn(new ProductInstanceBlocksEntity());
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
 
     when(blockingRequestValidator.validateCancelRequest(any())).thenReturn(getActivatedBlock(cancelRequestDto));
     BlockingResponseDto cancelResp = blockingServiceFacade.cancel(cancelRequestDto);
-    verify(jooqProductInstanceBlockRepository, times(1)).updateById(any(), any(), any());
+    verify(jooqProductInstanceBlockRepository, times(1)).save(any());
 
     assertNotNull(cancelResp);
   }

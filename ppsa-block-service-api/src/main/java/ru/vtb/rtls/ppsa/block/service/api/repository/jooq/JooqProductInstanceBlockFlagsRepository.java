@@ -36,4 +36,11 @@ public class JooqProductInstanceBlockFlagsRepository
             .where(PRODUCT_INSTANCE_FLAGS.PRODUCT_INSTANCE_ID
             .eq(productInstanceId)).fetchOneInto(ProductInstanceFlagsEntity.class);
   }
+
+  public void incrementHasLockById(UUID instancesFlagId) {
+    dsl.update(PRODUCT_INSTANCE_FLAGS)
+            .set(PRODUCT_INSTANCE_FLAGS.HAS_LOCK, PRODUCT_INSTANCE_FLAGS.HAS_LOCK.add(1))
+            .where(PRODUCT_INSTANCE_FLAGS.ID.eq(instancesFlagId))
+            .execute();
+  }
 }

@@ -18,10 +18,12 @@ import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
 import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 
 import java.time.Instant;
@@ -46,6 +48,7 @@ public class CreateProductDbService {
   private static final List<String> VALID_BLOCK_TYPES = List.of(DB_FULL_CODE, DB_CLIENT_CODE);
   private final JooqProductInstanceBlockRepository productInstanceBlockRepository;
   private final JooqRegistersRepository registersRepository;
+  private final JooqProductInstanceBlockFlagsRepository flagsRepository;
   private final TimeService timeService;
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -64,8 +67,9 @@ public class CreateProductDbService {
             blockTypeToClose, BlockingStatus.ACTIVATED.getName());
 
     //5.1 Закрываем блокировку если нашли
-    //TODO добавить счетчик
+    boolean isAnyBlockClosed = false;
     if (!existingDbClientBlocksList.isEmpty()) {
+      isAnyBlockClosed = true;
       for (ProductInstanceBlocksEntity productInstanceBlock : existingDbClientBlocksList) {
         Instant now = timeService.getCurrentInstant();
         log.debug("Метод {} - закрытие блокировки в product_instance_blocks с id = {}, типом = {}, новым end_date = {}",
@@ -82,11 +86,26 @@ public class CreateProductDbService {
 
     //TODO 6 Поиск основного регистра
     RegistersEntity register = registersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(productInstanceId);
-    //TODO 7 Работа со счетчиком блокировок
+
+    if (!isAnyBlockClosed) {
+      incrementLockCounterOrInitializeFlags(productInstanceId);
+    }
 
     OffsetDateTime executeDate = timeService.toOffsetDateTime(createdInstanceBlock.getStartDate());
     return new BlockingResultsDto<>(productInstance, createResponse(productInstanceId, register.getId(),
         createdInstanceBlock.getBlockGuid(), register.getAccGlobalId(), executeDate));
+  }
+
+  private void incrementLockCounterOrInitializeFlags(UUID productInstanceId) {
+    ProductInstanceFlagsEntity productInstanceFlag = flagsRepository.getByProductInstanceId(productInstanceId);
+    if (productInstanceFlag == null) {
+      log.error("Не найден productInstanceFlag для продукта: {}", productInstanceId);
+      //TODO Добавить ошибку когда будет либа расчета new ErrorCode(2112, "229F, не задан обязательный параметр %s");
+    } else {
+      log.debug("Метод {} - увеличение счетчика приостановлений (has_lock) в pprs_product_instances_flags "
+              + "для productInstanceId = {} с типом = {} ", METHOD_NAME, productInstanceId, "LOCK");
+      flagsRepository.incrementHasLockById(productInstanceFlag.getId());
+    }
   }
 
   private void validateCreateDb(CreateDbRequestDataDto requestDto) {

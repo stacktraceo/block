@@ -43,6 +43,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
@@ -69,6 +70,8 @@ public class BlockingService {
   private static final String CANCEL = "[cancel]";
   private static final String CHANGE = "[change]";
   private static final String UPDATE = "UPDATE";
+  private static final String TECHARREST = "techarrest";
+  private static final String ARREST = "arrest_id";
   private static final String CREATE_SUSPENSION_COURT_BANKRUPT = "[createSuspensionCourtBankrupt]";
 
   private final BlockingRequestValidator blockingRequestValidator;
@@ -90,8 +93,12 @@ public class BlockingService {
     blockingRequestValidator.validateArrest(createArrestReqData, productInstance);
     ArrestProductInstanceBlockDto requestProductInstanceBlock = data.getProductInstanceBlock();
     ProductInstanceBlocksEntity productInstanceBlock = createProdInstBlockArrest(productInstance, requestProductInstanceBlock);
-    //TODO ProductInstancesFlag тут идет создание, нужно ли нам
-    saveBlock(productInstanceBlock);
+    ProductInstanceFlagsEntity productInstancesFlag = getProdInstFlagWithIncrHasBlock(prodInstId, false);
+    if (productInstancesFlag != null) {
+      saveBlockWithFlag(productInstanceBlock, productInstancesFlag);
+    } else {
+      saveBlock(productInstanceBlock);
+    }
     ProductInstanceAccountDto productInstanceAccountDto = getProdInstAccount(prodInstId);
     //TODO что за метод
     // BigDecimal heldAmount = getHeldAmount(prodInstId, requestProductInstanceBlock.getId());
@@ -113,8 +120,12 @@ public class BlockingService {
     blockingRequestValidator.validateTechArrest(createTechArrestReqData, productInstance);
     TechArrestProductInstanceBlockDto requestProductInstanceBlock = data.getProductInstanceBlock();
     ProductInstanceBlocksEntity productInstanceBlock = createProdInstBlockTechArrest(productInstance, requestProductInstanceBlock);
-    //TODO ProductInstancesFlag тут идет создание, нужно ли нам
-    saveBlock(productInstanceBlock);
+    ProductInstanceFlagsEntity productInstancesFlag = getProdInstFlagWithIncrHasBlock(prodInstId, false);
+    if (productInstancesFlag != null) {
+      saveBlockWithFlag(productInstanceBlock, productInstancesFlag);
+    } else {
+      saveBlock(productInstanceBlock);
+    }
     ProductInstanceAccountDto productInstanceAccountDto = getProdInstAccount(prodInstId);
     //TODO что за метод
     // BigDecimal heldAmount = getHeldAmount(prodInstId, requestProductInstanceBlock.getId());
@@ -148,7 +159,7 @@ public class BlockingService {
     CommonBlockingRequestDataDto data = requestData.getData();
     UUID prodInstId = UUID.fromString(data.getId());
     ProductInstanceBlocksEntity fetchedProdInstBlock = blockingRequestValidator.validateCancelRequest(requestData);
-    ProductInstanceBlocksEntity savedBlock = createAndSaveProdInstBlockCancel(fetchedProdInstBlock);
+    ProductInstanceBlocksEntity savedBlock = createAndSaveProdInstBlockCancel(fetchedProdInstBlock, productInstance);
     ProductInstanceAccountDto respAccountDto = getProdInstAccount(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(savedBlock.getEndDate());
     return new BlockingResultsDto<>(productInstance,
@@ -188,6 +199,11 @@ public class BlockingService {
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 
+  public void saveBlockWithFlag(ProductInstanceBlocksEntity productInstanceBlock, ProductInstanceFlagsEntity productInstancesFlag) {
+    jooqProductInstanceBlockRepository.save(productInstanceBlock);
+    jooqProductInstanceFlagsRepository.update(productInstancesFlag);
+  }
+
   private BlockingResultsDto<BlockingResponseDto> createAndSaveCourtSuspensionBankrupt(
       SuspensionCourtBankruptDto requestData,
       ProductInstanceEntity productInstance
@@ -200,8 +216,12 @@ public class BlockingService {
     ProductInstanceBlocksEntity productInstanceBlock =
         createProdInstBlockSuspensionCourtBankrupt(productInstance, reqBlock);
 
-    //TODO ProductInstancesFlag тут идет создание
-    saveBlock(productInstanceBlock);
+    ProductInstanceFlagsEntity productInstancesFlag = getProdInstFlagWithIncrHasLock(prodInstId, false);
+    if (productInstancesFlag != null) {
+      saveBlockWithFlag(productInstanceBlock, productInstancesFlag);
+    } else {
+      saveBlock(productInstanceBlock);
+    }
 
     ProductInstanceAccountDto respAccountDto = getProdInstAccount(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(productInstanceBlock.getStartDate());
@@ -298,6 +318,25 @@ public class BlockingService {
 
   public ProductInstanceFlagsEntity getFlagByProductInstanceId(UUID prodInstId) {
     return jooqProductInstanceFlagsRepository.getByProductInstanceId(prodInstId);
+  }
+
+  private void saveBlockAndDecrementFlag(ProductInstanceBlocksEntity fetchedProdInstBlock, ProductInstanceEntity productInstance) {
+    ProductInstanceFlagsEntity productInstancesFlag;
+    if (isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType(), ARREST)
+            || isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType(), TECHARREST)) {
+      productInstancesFlag = getProdInstFlagWithDecrHasBlock(productInstance.getId(), false);
+    } else {
+      productInstancesFlag = getProdInstFlagWithDecrHasLock(productInstance.getId(), false);
+    }
+    if (productInstancesFlag != null) {
+      saveBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
+    } else {
+      saveBlock(fetchedProdInstBlock);
+    }
+  }
+
+  private boolean isBlockTypeBelongsToParentType(String blockType, String parentType) {
+    return blockType.toLowerCase(Locale.ROOT).startsWith(parentType);
   }
 
   private ProductInstanceFlagsEntity getProdInstFlag(UUID prodInstId, String direction, boolean initNewFlag) {
@@ -455,13 +494,15 @@ public class BlockingService {
     return blockingResponseDataDto;
   }
 
-  public ProductInstanceBlocksEntity createAndSaveProdInstBlockCancel(ProductInstanceBlocksEntity fetchedProdInstBlock) {
+  public ProductInstanceBlocksEntity createAndSaveProdInstBlockCancel(
+          ProductInstanceBlocksEntity fetchedProdInstBlock,
+          ProductInstanceEntity productInstance
+  ) {
     //Status Activated
     if (BlockingStatus.ACTIVATED.getName().equals(fetchedProdInstBlock.getStatus())) {
       fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
       fetchedProdInstBlock.setStatus(CLOSED.getName());
-      updateBlocks(fetchedProdInstBlock);
-      //TODO переделать когда появится flag
+      saveBlockAndDecrementFlag(fetchedProdInstBlock, productInstance);
     }
     return fetchedProdInstBlock;
   }

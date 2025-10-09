@@ -152,6 +152,7 @@ class CreateProductDbServiceTest {
   public void whenCreateBankruptWithNoProductInstance_thenThrowE1600() {
     CreateDbRequestDto request = getRequest(DB_FULL_CODE);
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.CLOSED);
+
     when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(productInstanceEntity));
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
@@ -213,11 +214,15 @@ class CreateProductDbServiceTest {
 
     @Bean
     CreateProductDbService createProductDbService(
-        JooqProductInstanceBlockRepository productInstanceBlockRepository,
-        JooqRegistersRepository registersRepository,
-        TimeService timeService) {
-      return new CreateProductDbService(productInstanceBlockRepository, registersRepository,
-          timeService);
+            JooqProductInstanceBlockRepository productInstanceBlockRepository,
+            JooqRegistersRepository registersRepository,
+            JooqProductInstanceBlockFlagsRepository jooqProductInstanceBlockRepository,
+            TimeService timeService) {
+      return new CreateProductDbService(
+              productInstanceBlockRepository,
+              registersRepository,
+              jooqProductInstanceBlockRepository,
+              timeService);
     }
 
     @Bean
