@@ -233,7 +233,7 @@ public class DkkfmBlockingService {
       return null;
     }
 //    TODO Постпроцессинг
-//    TODO создание или обновление etag
+    blockingService.createSubRegister(productInstance.getId());
     return new PrpStreamingDto(productInstance);
   }
 
@@ -448,7 +448,7 @@ public class DkkfmBlockingService {
       result.setCurrencyAmount(amount);
     }
 
-    RegistersEntity prodInstRegister = registerRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(prodInstId);
+    RegistersEntity prodInstRegister = registerRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(prodInstId, true);
     if (prodInstRegister != null) {
       result.setAccountId(String.valueOf(prodInstRegister.getAccGlobalId()));
       result.setAccountNumber(prodInstRegister.getAccNumber());

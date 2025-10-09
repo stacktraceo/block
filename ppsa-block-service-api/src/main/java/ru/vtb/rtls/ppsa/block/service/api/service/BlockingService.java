@@ -34,13 +34,19 @@ import ru.vtb.rtls.ppsa.block.service.api.mapper.BlockingEventMapper;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
+import ru.vtb.rtls.ppsa.dbmodel.enums.RecordStatus;
+import ru.vtb.rtls.ppsa.dbmodel.enums.SubAccountTypeValues;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegisterValuesEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -78,6 +84,7 @@ public class BlockingService {
   private final JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository;
   private final JooqRegistersRepository jooqRegistersRepository;
   private final JooqProductInstanceBlockFlagsRepository jooqProductInstanceFlagsRepository;
+  private final JooqRegistersValueRepository jooqRegistersValueRepository;
   private final BlockingEventMapper mapper;
   private final TimeService timeService;
 
@@ -103,6 +110,7 @@ public class BlockingService {
     //TODO что за метод
     // BigDecimal heldAmount = getHeldAmount(prodInstId, requestProductInstanceBlock.getId());
     //TODO что за апдейт
+    createSubRegister(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(productInstanceBlock.getStartDate());
     return new BlockingResultsDto<>(productInstance, (getProdInstBlockRespDtoWithHeldAmt(data, null,
         null, executeDate, productInstanceAccountDto)));
@@ -130,6 +138,7 @@ public class BlockingService {
     //TODO что за метод
     // BigDecimal heldAmount = getHeldAmount(prodInstId, requestProductInstanceBlock.getId());
     //TODO что за апдейт
+    createSubRegister(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(productInstanceBlock.getStartDate());
     return new BlockingResultsDto<>(productInstance,
         getProdInstBlockRespDto(
@@ -147,6 +156,7 @@ public class BlockingService {
     ProductInstanceBlocksEntity productInstanceBlockGet = blockingRequestValidator.validateChangeRequest(changeReqDto, productInstance);
     ProductInstanceBlocksEntity savedBlock = createAndSaveProdInstBlockChange(
         productInstance, productInstanceBlock, productInstanceBlockGet);
+    createSubRegister(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(savedBlock.getStartDate());
     ProductInstanceAccountDto respAccountDto = getProdInstAccount(prodInstId);
 
@@ -161,6 +171,7 @@ public class BlockingService {
     ProductInstanceBlocksEntity fetchedProdInstBlock = blockingRequestValidator.validateCancelRequest(requestData);
     ProductInstanceBlocksEntity savedBlock = createAndSaveProdInstBlockCancel(fetchedProdInstBlock, productInstance);
     ProductInstanceAccountDto respAccountDto = getProdInstAccount(prodInstId);
+    createSubRegister(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(savedBlock.getEndDate());
     return new BlockingResultsDto<>(productInstance,
         getProdInstBlockRespDto(
@@ -176,6 +187,7 @@ public class BlockingService {
       List<ProductInstanceBlockType> types
   ) {
     blockingRequestValidator.validateSuspension(requestData, types);
+    createSubRegister(productInstance.getId());
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 
@@ -186,6 +198,7 @@ public class BlockingService {
       List<ProductInstanceBlockType> types
   ) {
     blockingRequestValidator.validateBankrupt(requestData, types);
+    createSubRegister(productInstance.getId());
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 
@@ -196,7 +209,54 @@ public class BlockingService {
       List<ProductInstanceBlockType> types
   ) {
     blockingRequestValidator.validateCourt(requestData, types);
+    createSubRegister(productInstance.getId());
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
+  }
+
+  public void createSubRegister(UUID productInstanceId) {
+    BigDecimal heldAmount = jooqProductInstanceFlagsRepository.getHeldBalance(productInstanceId);
+    RegistersEntity subRegister = jooqRegistersRepository
+            .findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productInstanceId, false);
+    if (subRegister == null) {
+      RegistersEntity mainRegister = jooqRegistersRepository
+              .findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productInstanceId, true);
+      subRegister = generateSubRegisterFromRegister(mainRegister);
+      jooqRegistersRepository.save(subRegister);
+    }
+    createSubRegisterValue(subRegister, heldAmount);
+  }
+
+  private void createSubRegisterValue(RegistersEntity subRegister, BigDecimal heldAmount) {
+    RegisterValuesEntity subRegisterValue = jooqRegistersValueRepository.findByRegisterIdAndBusinessDayNow(subRegister.getId());
+    if (subRegisterValue == null) {
+      subRegisterValue = new RegisterValuesEntity()
+              .setId(UUID.randomUUID())
+              .setRegisterId(subRegister.getId())
+              .setValue(heldAmount)
+              .setProductInstanceId(subRegister.getProductInstanceId())
+              .setRecordStatus(RecordStatus.CREATED)
+              .setType(BalanceTypeValues.AVAILABLE)
+              .setBusinessDay(LocalDate.now())
+              .setCalculationTime(timeService.getCurrentInstant());
+    } else {
+      subRegisterValue.setValue(heldAmount)
+              .setCalculationTime(timeService.getCurrentInstant());
+    }
+    jooqRegistersValueRepository.save(subRegisterValue);
+  }
+
+  private RegistersEntity generateSubRegisterFromRegister(RegistersEntity register) {
+    return new RegistersEntity().setId(UUID.randomUUID())
+            .setProductInstanceId(register.getProductInstanceId())
+            .setSubRegisterType(SubAccountTypeValues.BLOCKED_SUMM)
+            .setMainRegisterId(register.getId())
+            .setStatus(register.getStatus())
+            .setAccGlobalId(register.getAccGlobalId())
+            .setAccNumber(register.getAccNumber())
+            .setDictCurrency(register.getDictCurrency())
+            .setDictGsRegtypes(register.getDictGsRegtypes())
+            .setEndDate(register.getEndDate())
+            .setStartDate(register.getStartDate());
   }
 
   public void saveBlockWithFlag(ProductInstanceBlocksEntity productInstanceBlock, ProductInstanceFlagsEntity productInstancesFlag) {
@@ -508,7 +568,8 @@ public class BlockingService {
   }
 
   public ProductInstanceAccountDto getProdInstAccount(UUID productInstanceId) {
-    RegistersEntity register = jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(productInstanceId);
+    RegistersEntity register = jooqRegistersRepository
+            .findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productInstanceId, true);
     ProductInstanceAccountDto productInstanceAccountDto = new ProductInstanceAccountDto();
     AccountDto accountDto = new AccountDto();
     accountDto.setSystem(OCBA);

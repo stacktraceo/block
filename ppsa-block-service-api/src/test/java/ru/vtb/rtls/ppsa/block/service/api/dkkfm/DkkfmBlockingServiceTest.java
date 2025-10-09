@@ -218,7 +218,7 @@ public class DkkfmBlockingServiceTest {
 
       when(blockFlagsRepository.getByProductInstanceId(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
-      when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(productId)).thenReturn(register);
+      when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
       when(blockRepository.findMostRecentBlockByBlockGuid(expectedProductDto.getBlockId())).thenReturn(block);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
 
@@ -304,7 +304,7 @@ public class DkkfmBlockingServiceTest {
       mockedFlag.setHasLock(0);
 
       when(blockFlagsRepository.getByProductInstanceId(any())).thenReturn(mockedFlag);
-      when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(productId)).thenReturn(register);
+      when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
 
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
@@ -368,7 +368,7 @@ public class DkkfmBlockingServiceTest {
         return flag;
       });
 
-      when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(productId)).thenReturn(register);
+      when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
 
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
@@ -475,7 +475,7 @@ public class DkkfmBlockingServiceTest {
 
         BalanceProjection balanceProjection = new BalanceProjection(null, productId, BigDecimal.valueOf(1000));
 
-        when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(productId)).thenReturn(register);
+        when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
         when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
         when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
         when(balanceDao.findLatestMainRegisterBalanceByType(productId, BalanceType.CURRENT.name())).thenReturn(Optional.of(balanceProjection));

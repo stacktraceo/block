@@ -58,11 +58,12 @@ public class CreateProductDbServiceTestUtils {
     when(productInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(closedBlockTypeCode),
         eq(BlockingStatus.ACTIVATED.getName())))
         .thenReturn(Collections.emptyList());
-    doAnswer(invocationOnMock -> {
-      ProductInstanceBlocksEntity ProductInstanceBlocksEntity = (ProductInstanceBlocksEntity) invocationOnMock.getArguments()[0];
-      ProductInstanceBlocksEntity.setStartDate(Instant.now());
-      return ProductInstanceBlocksEntity;
-    }).when(productInstanceBlockRepository).save(any(ProductInstanceBlocksEntity.class));
+    when(productInstanceBlockRepository.save(any(ProductInstanceBlocksEntity.class)))
+            .thenAnswer(invocationOnMock -> {
+              ProductInstanceBlocksEntity entity = (ProductInstanceBlocksEntity) invocationOnMock.getArguments()[0];
+              entity.setStartDate(Instant.now());
+              return entity;
+            });
   }
 
   static void verifyBlockIsClosed(JooqProductInstanceBlockRepository productInstanceBlockRepository, UUID id) {
@@ -70,7 +71,7 @@ public class CreateProductDbServiceTestUtils {
   }
 
   static void verifyMainRegisterIsReceived(JooqRegistersRepository registersRepository) {
-    verify(registersRepository).findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(eq(SOME_PRODUCT_INSTANCE_ID));
+    verify(registersRepository).findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(eq(SOME_PRODUCT_INSTANCE_ID), eq(true));
   }
 
   static void verifyNewBlockIsCreated(JooqProductInstanceBlockRepository productInstanceBlockRepository, String createdBlockTypeCode) {

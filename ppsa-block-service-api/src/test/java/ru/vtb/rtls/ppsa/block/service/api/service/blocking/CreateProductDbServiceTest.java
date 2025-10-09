@@ -23,6 +23,7 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlo
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingProcessingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingServiceFacade;
@@ -43,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.ACTIVATED;
@@ -86,7 +88,8 @@ class CreateProductDbServiceTest {
   private JooqProductInstanceBlockFlagsRepository jooqProductInstanceFlagsRepository;
   @MockBean
   private JooqRegistersRepository jooqRegistersRepository;
-
+  @MockBean
+  private JooqRegistersValueRepository jooqRegistersValueRepository;
   @Autowired
   private BlockingServiceFacade blockingServiceFacade;
   @Autowired
@@ -154,7 +157,7 @@ class CreateProductDbServiceTest {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.CLOSED);
 
     when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(productInstanceEntity));
-    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
+    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(false))).thenReturn(accGlobalIdProjection);
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
         () -> blockingServiceFacade.createDb(request));
     assertEquals(1629, businessServiceException.getBusinessCode());
@@ -165,7 +168,7 @@ class CreateProductDbServiceTest {
   @DisplayName("Неуспешное создание ареста, не найден экземпляр продукта")
   public void whenCreateBankruptWithNoProductInstance_thenThrowE1629() {
     CreateDbRequestDto request = getRequest(DB_FULL_CODE);
-    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
+    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(false))).thenReturn(accGlobalIdProjection);
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
         () -> blockingServiceFacade.createDb(request));
     assertEquals(1600, businessServiceException.getBusinessCode());
@@ -180,7 +183,7 @@ class CreateProductDbServiceTest {
     when(jooqProductInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(DB_CLIENT_CODE),
         eq(ACTIVATED.getName())))
         .thenReturn(List.of(getProductInstanceBlockEntity(SOME_CLIENT_BLOCK_ID)));
-    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
+    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
 
     CreateDbResponseDto responseDataDto = blockingServiceFacade.createDb(getRequest(DB_FULL_CODE));
 
@@ -198,7 +201,7 @@ class CreateProductDbServiceTest {
     when(jooqProductInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(DB_FULL_CODE),
         eq(ACTIVATED.getName())))
         .thenReturn(List.of(getProductInstanceBlockEntity(SOME_FULL_BLOCK_ID)));
-    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(any())).thenReturn(accGlobalIdProjection);
+    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
 
     CreateDbResponseDto responseDataDto = blockingServiceFacade.createDb(getRequest(DB_CLIENT_CODE));
 
@@ -237,12 +240,14 @@ class CreateProductDbServiceTest {
                                     JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository,
                                     JooqRegistersRepository jooqRegistersRepository,
                                     JooqProductInstanceBlockFlagsRepository jooqProductInstanceFlagsRepository,
+                                    JooqRegistersValueRepository jooqRegistersValueRepository,
                                     BlockingEventMapper mapper,
                                     TimeService timeService) {
       return new BlockingService(blockingRequestValidator,
           jooqProductInstanceBlockRepository,
           jooqRegistersRepository,
           jooqProductInstanceFlagsRepository,
+          jooqRegistersValueRepository,
           mapper,
           timeService
       );

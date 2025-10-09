@@ -131,7 +131,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     UUID productInstanceId = registers.getProductInstanceId();
 
     RegistersEntity saved = registerRepository.save(registers);
-    RegistersEntity fetchedRegisters = registerRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(productInstanceId);
+    RegistersEntity fetchedRegisters = registerRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productInstanceId, true);
 
     assertNotNull(saved);
     assertEquals(registers, fetchedRegisters);

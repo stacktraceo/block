@@ -10,6 +10,7 @@ import ru.vtb.rtls.ppsa.dbmodel.config.JooqMasterProperties;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.records.ProductInstanceFlagsRecord;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import static ru.vtb.rtls.ppsa.generated.jooq.Tables.PRODUCT_INSTANCE_FLAGS;
@@ -42,5 +43,14 @@ public class JooqProductInstanceBlockFlagsRepository
             .set(PRODUCT_INSTANCE_FLAGS.HAS_LOCK, PRODUCT_INSTANCE_FLAGS.HAS_LOCK.add(1))
             .where(PRODUCT_INSTANCE_FLAGS.ID.eq(instancesFlagId))
             .execute();
+  }
+
+  public BigDecimal getHeldBalance(UUID productInstanceId) {
+    if (productInstanceId == null) {
+      return null;
+    }
+    return dsl.selectFrom(PRODUCT_INSTANCE_FLAGS)
+            .where(PRODUCT_INSTANCE_FLAGS.PRODUCT_INSTANCE_ID
+                    .eq(productInstanceId)).fetchOne(PRODUCT_INSTANCE_FLAGS.HELD_BALANCE);
   }
 }

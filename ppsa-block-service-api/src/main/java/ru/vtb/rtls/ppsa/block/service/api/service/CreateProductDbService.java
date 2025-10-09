@@ -85,7 +85,7 @@ public class CreateProductDbService {
         productInstance, blockType));
 
     //TODO 6 Поиск основного регистра
-    RegistersEntity register = registersRepository.findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(productInstanceId);
+    RegistersEntity register = registersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productInstanceId, true);
 
     if (!isAnyBlockClosed) {
       incrementLockCounterOrInitializeFlags(productInstanceId);

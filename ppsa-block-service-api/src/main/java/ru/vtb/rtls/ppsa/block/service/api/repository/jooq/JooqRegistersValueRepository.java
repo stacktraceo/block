@@ -8,9 +8,11 @@ import ru.vtb.rtls.ppsa.api.generator.repository.AbstractBaseRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.RegistersValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjection;
 import ru.vtb.rtls.ppsa.dbmodel.config.JooqMasterProperties;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegisterValuesEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.records.RegisterValuesRecord;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -51,5 +53,16 @@ public class JooqRegistersValueRepository
   public Optional<BalanceProjection> findLatestMainRegisterBalanceByType(UUID prodInstId, String balanceType) {
     return dsl.fetchOptional(READ_LATEST_MAIN_REG_BALANCE_SQL, prodInstId, balanceType, prodInstId)
         .map(record -> record.into(BalanceProjection.class));
+  }
+
+  public RegisterValuesEntity findByRegisterIdAndBusinessDayNow(UUID registerId) {
+    if (registerId == null) {
+      return null;
+    }
+    return dsl.selectFrom(REGISTER_VALUES)
+            .where(REGISTER_VALUES.REGISTER_ID.eq(registerId))
+            .and(REGISTER_VALUES.BUSINESS_DAY.eq(LocalDate.now()))
+            .and(REGISTER_VALUES.TYPE.eq(BalanceTypeValues.AVAILABLE))
+            .fetchOneInto(RegisterValuesEntity.class);
   }
 }

@@ -37,13 +37,13 @@ public class JooqRegistersRepository
         .fetchOne();
   }
 
-  public RegistersEntity findByProductInstanceIdAndIsMainIsTrueAndEndDateIsNull(UUID productInstanceId) {
+  public RegistersEntity findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(UUID productInstanceId, boolean isMain) {
     if (productInstanceId == null) {
       return null;
     }
     return dsl.selectFrom(REGISTERS)
         .where(REGISTERS.PRODUCT_INSTANCE_ID.eq(productInstanceId))
-        .and(REGISTERS.MAIN_REGISTER_ID.isNull())
+        .and(isMain ? REGISTERS.MAIN_REGISTER_ID.isNull() : REGISTERS.MAIN_REGISTER_ID.isNotNull())
         .and(REGISTERS.END_DATE.isNull())
         .fetchOneInto(RegistersEntity.class);
   }
