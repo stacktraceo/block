@@ -332,7 +332,7 @@ public class BlockingProcessingServiceTest {
 
     when(blockingRequestValidator.validateCancelRequest(any())).thenReturn(getActivatedBlock(cancelRequestDto));
     BlockingResponseDto cancelResp = blockingServiceFacade.cancel(cancelRequestDto);
-    verify(jooqProductInstanceBlockRepository, times(1)).save(any());
+    verify(jooqProductInstanceBlockRepository, times(1)).update(any());
 
     assertNotNull(cancelResp);
   }
@@ -353,7 +353,7 @@ public class BlockingProcessingServiceTest {
 
     when(blockingRequestValidator.validateCancelRequest(any())).thenReturn(getActivatedBlock(cancelRequestDto));
     BlockingResponseDto cancelResp = blockingServiceFacade.cancel(cancelRequestDto);
-    verify(jooqProductInstanceBlockRepository, times(1)).save(any());
+    verify(jooqProductInstanceBlockRepository, times(1)).update(any());
 
     assertNotNull(cancelResp);
   }

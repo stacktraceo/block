@@ -56,7 +56,6 @@ import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E800;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E903;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E907;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.CREATE_TECH_ARREST;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes.RUB;
@@ -238,11 +237,12 @@ public class BlockingService {
               .setType(BalanceTypeValues.AVAILABLE)
               .setBusinessDay(LocalDate.now())
               .setCalculationTime(timeService.getCurrentInstant());
+      jooqRegistersValueRepository.save(subRegisterValue);
     } else {
       subRegisterValue.setValue(heldAmount)
               .setCalculationTime(timeService.getCurrentInstant());
+      jooqRegistersValueRepository.update(subRegisterValue);
     }
-    jooqRegistersValueRepository.save(subRegisterValue);
   }
 
   private RegistersEntity generateSubRegisterFromRegister(RegistersEntity register) {
@@ -261,6 +261,11 @@ public class BlockingService {
 
   public void saveBlockWithFlag(ProductInstanceBlocksEntity productInstanceBlock, ProductInstanceFlagsEntity productInstancesFlag) {
     jooqProductInstanceBlockRepository.save(productInstanceBlock);
+    jooqProductInstanceFlagsRepository.update(productInstancesFlag);
+  }
+
+  public void updateBlockWithFlag(ProductInstanceBlocksEntity productInstanceBlock, ProductInstanceFlagsEntity productInstancesFlag) {
+    jooqProductInstanceBlockRepository.update(productInstanceBlock);
     jooqProductInstanceFlagsRepository.update(productInstancesFlag);
   }
 
@@ -389,9 +394,9 @@ public class BlockingService {
       productInstancesFlag = getProdInstFlagWithDecrHasLock(productInstance.getId(), false);
     }
     if (productInstancesFlag != null) {
-      saveBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
+      updateBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
     } else {
-      saveBlock(fetchedProdInstBlock);
+      updateBlocks(fetchedProdInstBlock);
     }
   }
 
@@ -465,9 +470,6 @@ public class BlockingService {
   }
 
   public void saveBlock(ProductInstanceBlocksEntity productInstanceBlock) {
-    if (jooqProductInstanceBlockRepository.findById(productInstanceBlock.getId()).isPresent()) {
-      throw new BusinessServiceException(E903, productInstanceBlock.getId());
-    }
     jooqProductInstanceBlockRepository.save(productInstanceBlock);
   }
 
