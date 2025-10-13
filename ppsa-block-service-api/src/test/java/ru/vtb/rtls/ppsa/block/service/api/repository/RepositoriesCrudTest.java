@@ -216,7 +216,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
 
   @Test
   public void testBlockFindByBlockGuid() {
-    UUID blockGuid = UUID.randomUUID();
+    String blockGuid = String.valueOf(UUID.randomUUID());
     for (int i = 0; i < 10; i++) {
       ProductInstanceBlocksEntity productInstanceBlocksEntity = getProductInstanceBlocksEntityWithBlockGuid(blockGuid);
       productInstanceBlockRepository.save(productInstanceBlocksEntity);
@@ -229,7 +229,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
 
   @Test
   public void testBlockFindMostRecentBlockByBlockGuid() {
-    UUID blockGuid = UUID.randomUUID();
+    String blockGuid = String.valueOf(UUID.randomUUID());
     ProductInstanceBlocksEntity one = getProductInstanceBlocksEntityWithBlockGuid(blockGuid);
     productInstanceBlockRepository.save(one);
 
@@ -237,7 +237,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     two.setStartDate(one.getStartDate().plus(Duration.ofHours(1)));
     productInstanceBlockRepository.save(two);
 
-    ProductInstanceBlocksEntity found = productInstanceBlockRepository.findMostRecentBlockByBlockGuid(String.valueOf(two.getBlockGuid()));
+    ProductInstanceBlocksEntity found = productInstanceBlockRepository.findMostRecentBlockByBlockGuid(two.getBlockGuid());
 
     assertEquals(two.getId(), found.getId());
   }

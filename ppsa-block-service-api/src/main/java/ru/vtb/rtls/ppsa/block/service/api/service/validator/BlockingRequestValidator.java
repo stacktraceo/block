@@ -223,8 +223,8 @@ public class BlockingRequestValidator {
     }
   }
 
-  private void checkNotExistingProdInstBlock(String id) {
-    if (productInstanceBlockRepository.existsByBlockGuid(UUID.fromString(id))) {
+  private void checkNotExistingProdInstBlock(String blockGuid) {
+    if (productInstanceBlockRepository.existsByBlockGuid((blockGuid))) {
       throw new BusinessServiceException(E903);
     }
   }

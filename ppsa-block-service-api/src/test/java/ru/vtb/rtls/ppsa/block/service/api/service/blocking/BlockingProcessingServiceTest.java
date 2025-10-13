@@ -259,7 +259,7 @@ public class BlockingProcessingServiceTest {
     when(blockingRequestValidator.validateChangeRequest(any(), any())).thenReturn(new ProductInstanceBlocksEntity()
         .setStatus("Activated")
         .setStartDate(timeService.getCurrentInstant())
-        .setBlockGuid(UUID.fromString(changeReqDto.getData().getProductInstanceBlock().getId()))
+        .setBlockGuid(changeReqDto.getData().getProductInstanceBlock().getId())
         .setBlockAmount(BigDecimal.valueOf(15))
     );
     BlockingResponseDto changeResp = blockingServiceFacade.change(changeReqDto);
@@ -284,7 +284,7 @@ public class BlockingProcessingServiceTest {
     when(blockingRequestValidator.validateChangeRequest(any(), any())).thenReturn(new ProductInstanceBlocksEntity()
         .setStatus("Activated")
         .setStartDate(timeService.getCurrentInstant())
-        .setBlockGuid(UUID.fromString(changeReqDto.getData().getProductInstanceBlock().getId()))
+        .setBlockGuid(changeReqDto.getData().getProductInstanceBlock().getId())
         .setBlockAmount(BigDecimal.valueOf(15))
     );
     BlockingResponseDto changeResp = blockingServiceFacade.change(changeReqDto);
@@ -308,7 +308,7 @@ public class BlockingProcessingServiceTest {
     when(blockingRequestValidator.validateChangeRequest(any(), any())).thenReturn(new ProductInstanceBlocksEntity()
         .setStatus("Activated")
         .setStartDate(timeService.getCurrentInstant())
-        .setBlockGuid(UUID.fromString(changeReqDto.getData().getProductInstanceBlock().getId()))
+        .setBlockGuid(changeReqDto.getData().getProductInstanceBlock().getId())
         .setBlockAmount(BigDecimal.valueOf(15))
     );
     BlockingResponseDto changeResp = blockingServiceFacade.change(changeReqDto);
@@ -362,7 +362,7 @@ public class BlockingProcessingServiceTest {
     return new ProductInstanceBlocksEntity()
         .setStatus("Activated")
         .setStartDate(timeService.getCurrentInstant())
-        .setBlockGuid(UUID.fromString(cancelRequestDto.getData().getProductInstanceBlock().getId()))
+        .setBlockGuid(cancelRequestDto.getData().getProductInstanceBlock().getId())
         .setBlockType(TECHARREST_ID_1.name())
         .setBlockAmount(BigDecimal.valueOf(15));
   }

@@ -211,7 +211,7 @@ public class DkkfmBlockingServiceTest {
               blockType,
               requestDate.plusSeconds(60 * 60 * 2),
               BlockingStatus.ACTIVATED);
-      block.setBlockGuid(UUID.fromString(expectedProductDto.getBlockId()));
+      block.setBlockGuid(expectedProductDto.getBlockId());
 
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(0);

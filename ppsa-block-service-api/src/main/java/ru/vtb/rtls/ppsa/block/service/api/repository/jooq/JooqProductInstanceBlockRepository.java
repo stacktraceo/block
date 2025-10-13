@@ -30,7 +30,7 @@ public class JooqProductInstanceBlockRepository
     return PRODUCT_INSTANCE_BLOCKS.ID;
   }
 
-  public boolean existsByBlockGuid(UUID blockGuid) {
+  public boolean existsByBlockGuid(String blockGuid) {
     if (blockGuid == null) {
       return false;
     }
@@ -73,7 +73,7 @@ public class JooqProductInstanceBlockRepository
       return List.of();
     }
     return dsl.selectFrom(PRODUCT_INSTANCE_BLOCKS)
-        .where(PRODUCT_INSTANCE_BLOCKS.BLOCK_GUID.eq(UUID.fromString(blockGuid)))
+        .where(PRODUCT_INSTANCE_BLOCKS.BLOCK_GUID.eq(blockGuid))
         .fetchInto(ProductInstanceBlocksEntity.class);
   }
 
@@ -82,7 +82,7 @@ public class JooqProductInstanceBlockRepository
       return null;
     }
     return dsl.selectFrom(PRODUCT_INSTANCE_BLOCKS)
-        .where(PRODUCT_INSTANCE_BLOCKS.BLOCK_GUID.eq(UUID.fromString(blockGuid)))
+        .where(PRODUCT_INSTANCE_BLOCKS.BLOCK_GUID.eq((blockGuid)))
         .orderBy(PRODUCT_INSTANCE_BLOCKS.START_DATE.desc()).limit(1).fetchOneInto(ProductInstanceBlocksEntity.class);
   }
 }

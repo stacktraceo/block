@@ -450,7 +450,7 @@ public class BlockingService {
   ) {
     ProductInstanceBlocksEntity clonedBlock = mapper.mapProdInstBlock(fetchedProdInstBlock);
     if (reqProdInstBlock != null) {
-      clonedBlock.setBlockGuid(UUID.fromString(reqProdInstBlock.getId()));
+      clonedBlock.setBlockGuid(reqProdInstBlock.getId());
     }
     clonedBlock.setProductInstanceId(productInstance.getId());
     clonedBlock.setStatus(BlockingStatus.ACTIVATED.getName());
@@ -601,7 +601,7 @@ public class BlockingService {
       String methodName) {
     ProductInstanceBlocksEntity productInstanceBlock = getProductInstanceBlockCommon(
         productInstance, methodName);
-    productInstanceBlock.setBlockGuid(UUID.fromString(requestProductInstanceBlock.getId()));
+    productInstanceBlock.setBlockGuid(requestProductInstanceBlock.getId());
     productInstanceBlock.setSystem(requestProductInstanceBlock.getSystem());
     productInstanceBlock.setK1(requestProductInstanceBlock.getK1());
     productInstanceBlock.setK2(requestProductInstanceBlock.getK2());
@@ -631,7 +631,7 @@ public class BlockingService {
                                                                                  SuspensionCourtBankruptProdInstBlockDto prodInstBlockDto) {
     ProductInstanceBlocksEntity productInstanceBlock =
         getProductInstanceBlockCommon(productInstance, CREATE_SUSPENSION_COURT_BANKRUPT);
-    productInstanceBlock.setBlockGuid(UUID.fromString(prodInstBlockDto.getId()));
+    productInstanceBlock.setBlockGuid(prodInstBlockDto.getId());
     productInstanceBlock.setSystem(prodInstBlockDto.getSystem());
     productInstanceBlock.setBlockType(prodInstBlockDto.getType());
     return productInstanceBlock;

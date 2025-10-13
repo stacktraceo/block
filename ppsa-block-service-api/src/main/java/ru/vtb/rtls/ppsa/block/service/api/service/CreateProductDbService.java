@@ -118,7 +118,7 @@ public class CreateProductDbService {
     }
 
     UUID productInstanceId = UUID.fromString(requestDto.getId());
-    UUID blockGuid = UUID.fromString(blockReq.getId());
+    String blockGuid = blockReq.getId();
 
     checkForExistingBlock(productInstanceId, blockReq.getType());
 
@@ -144,10 +144,9 @@ public class CreateProductDbService {
                                                               ProductInstanceEntity productInstanceId,
                                                               String blockType) {
     ProductInstanceDbBlockRequestDto productInstanceBlock = requestDto.getProductInstanceBlock();
-    UUID blockGuid = UUID.fromString(productInstanceBlock.getId());
     return new ProductInstanceBlocksEntity()
         .setProductInstanceId(productInstanceId.getId())
-        .setBlockGuid(blockGuid)
+        .setBlockGuid(productInstanceBlock.getId())
         .setBlockType(blockType)
         .setStatus(BlockingStatus.ACTIVATED.getName())
         .setStartDate(timeService.getCurrentInstant())
@@ -158,7 +157,7 @@ public class CreateProductDbService {
 
   private CreateDbResponseDto createResponse(UUID productInstanceId,
                                             UUID registerId,
-                                            UUID blockGuidId,
+                                            String blockGuidId,
                                             UUID registerAccGlobalId,
                                             OffsetDateTime executeDate) {
     AccountDto account = new AccountDto();
@@ -171,7 +170,7 @@ public class CreateProductDbService {
     productInstanceAccount.setAccountDto(account);
 
     ProductInstanceBlockResponseDto productInstanceBlockResponseDto = new ProductInstanceBlockResponseDto();
-    productInstanceBlockResponseDto.setId(blockGuidId != null ? blockGuidId.toString() : null);
+    productInstanceBlockResponseDto.setId(blockGuidId);
     productInstanceBlockResponseDto.setSystem(ASAF);
 
     return CreateDbResponseDto.builder()

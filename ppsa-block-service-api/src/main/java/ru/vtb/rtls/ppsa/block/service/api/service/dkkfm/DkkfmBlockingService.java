@@ -357,7 +357,7 @@ public class DkkfmBlockingService {
     newBlock.setStatus(status);
     newBlock.setStartDate(now);
     newBlock.setFirstBlock(now);
-    newBlock.setBlockGuid(UUID.fromString(blockId));
+    newBlock.setBlockGuid((blockId));
     newBlock.setSystem(FMBS);
     newBlock.setLwf(false);
     newBlock.setChangeDate(requestDetails.getRequestDate());

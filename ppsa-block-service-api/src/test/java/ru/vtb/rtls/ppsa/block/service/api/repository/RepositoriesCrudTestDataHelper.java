@@ -79,7 +79,7 @@ public class RepositoriesCrudTestDataHelper {
     return productInstanceBlocksEntity;
   }
 
-  public static ProductInstanceBlocksEntity getProductInstanceBlocksEntityWithBlockGuid(UUID blockGuid) {
+  public static ProductInstanceBlocksEntity getProductInstanceBlocksEntityWithBlockGuid(String blockGuid) {
     ProductInstanceBlocksEntity productInstanceBlocksEntity = PRODUCT_INSTANCE_BLOCK_ENTITY.get();
     productInstanceBlocksEntity.setBlockGuid(blockGuid);
     return productInstanceBlocksEntity;

@@ -25,7 +25,6 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.ASAF;
@@ -39,7 +38,7 @@ public class CreateProductDbServiceTestUtils {
   static final UUID SOME_MAIN_REGISTER_ACC_GLOBAL_ID = UUID.randomUUID();
   static final UUID SOME_PRODUCT_INSTANCE_ID = UUID.randomUUID();
   static final String SOME_PRODUCT_OWNER_MDM_ID = "1234567890";
-  static final UUID SOME_REQUEST_BLOCK_GUID = UUID.randomUUID();
+  static final String SOME_REQUEST_BLOCK_GUID = String.valueOf(UUID.randomUUID());
   static final UUID SOME_CLIENT_BLOCK_ID = UUID.randomUUID();
   static final UUID SOME_FULL_BLOCK_ID = UUID.randomUUID();
 
@@ -54,7 +53,7 @@ public class CreateProductDbServiceTestUtils {
         .thenReturn(false);
 
     when(productInstanceBlockRepository.save(any(ProductInstanceBlocksEntity.class)))
-        .thenReturn(getProductInstanceBlockEntity(SOME_REQUEST_BLOCK_GUID));
+        .thenReturn(getProductInstanceBlockEntity(SOME_CLIENT_BLOCK_ID));
     when(productInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(closedBlockTypeCode),
         eq(BlockingStatus.ACTIVATED.getName())))
         .thenReturn(Collections.emptyList());
@@ -97,7 +96,7 @@ public class CreateProductDbServiceTestUtils {
     return getRequestData(blockType, SOME_PRODUCT_INSTANCE_ID, SOME_PRODUCT_OWNER_MDM_ID, SOME_REQUEST_BLOCK_GUID);
   }
 
-  static CreateDbRequestDto getRequestData(String blockType, UUID productInstanceId, String productOwnerMdmId, UUID blockGuid) {
+  static CreateDbRequestDto getRequestData(String blockType, UUID productInstanceId, String productOwnerMdmId, String blockGuid) {
     CreateDbRequestDto requestDto = new CreateDbRequestDto();
     CreateDbRequestDataDto data = new CreateDbRequestDataDto();
     data.setId(productInstanceId.toString());
