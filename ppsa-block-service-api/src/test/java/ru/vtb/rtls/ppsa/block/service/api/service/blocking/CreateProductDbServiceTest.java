@@ -108,7 +108,7 @@ class CreateProductDbServiceTest {
   @DisplayName("Получение E901 когда тип переданной блокировки отличается от 'DB_FULL' или 'DB_CLIENT'")
   void whenIncorrectBlockTypeIsPassed_thenReturnE901(String blockTypeCode) {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);
-    when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(productInstanceEntity));
+    when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
     CreateDbRequestDto request = getRequest(blockTypeCode);
     BusinessServiceException exception = assertThrows(BusinessServiceException.class,
         () -> blockingServiceFacade.createDb(request));
@@ -122,7 +122,7 @@ class CreateProductDbServiceTest {
   @DisplayName("Получение E917 когда существующая блокировка уже найдена")
   void whenExistingBlockIsAlreadyFound_thenReturnE917(String blockTypeCode) {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);
-    when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(productInstanceEntity));
+    when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
     when(jooqProductInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(blockTypeCode),
         eq(ACTIVATED.getName())))
         .thenReturn(true);
@@ -139,7 +139,7 @@ class CreateProductDbServiceTest {
   @DisplayName("Получение E903 когда существующая блокировка уже найдена")
   void whenBlockWithTheSameGuidIsAlreadyFound_thenReturnE903(String blockTypeCode) {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);
-    when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(productInstanceEntity));
+    when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
     when(jooqProductInstanceBlockRepository.existsByBlockGuid(eq(SOME_REQUEST_BLOCK_GUID)))
         .thenReturn(true);
 
@@ -156,7 +156,7 @@ class CreateProductDbServiceTest {
     CreateDbRequestDto request = getRequest(DB_FULL_CODE);
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.CLOSED);
 
-    when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(productInstanceEntity));
+    when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(false))).thenReturn(accGlobalIdProjection);
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
         () -> blockingServiceFacade.createDb(request));
@@ -179,7 +179,7 @@ class CreateProductDbServiceTest {
   @DisplayName("Закрытие активной блокировки типа DB_CLIENT если она найдена и создание новой типа DB_FULL")
   void whenBlockWithExistingDbClientTypeIsFound_thenShouldCloseIt() {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);
-    when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(productInstanceEntity));
+    when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
     when(jooqProductInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(DB_CLIENT_CODE),
         eq(ACTIVATED.getName())))
         .thenReturn(List.of(getProductInstanceBlockEntity(SOME_CLIENT_BLOCK_ID)));
@@ -197,7 +197,7 @@ class CreateProductDbServiceTest {
   @DisplayName("Закрытие активной блокировки типа DB_FULL если она найдена и создание новой типа DB_CLIENT")
   void whenBlockWithExistingDbFullTypeIsFound_thenShouldCloseIt() {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);
-    when(jooqProductInstanceRepository.findById(any())).thenReturn(Optional.of(productInstanceEntity));
+    when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
     when(jooqProductInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(DB_FULL_CODE),
         eq(ACTIVATED.getName())))
         .thenReturn(List.of(getProductInstanceBlockEntity(SOME_FULL_BLOCK_ID)));

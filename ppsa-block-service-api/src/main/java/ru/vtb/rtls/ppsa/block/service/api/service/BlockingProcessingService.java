@@ -65,7 +65,7 @@ public class BlockingProcessingService {
     ArrestRequestDataDto data = arrestRequestDto.getData();
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
-    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findById(productInstanceId)
+    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
             .orElseThrow(() -> new BusinessServiceException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       throw new BusinessServiceException(E1629);
@@ -81,7 +81,7 @@ public class BlockingProcessingService {
     TechArrestRequestDataDto data = techArrestRequestDto.getData();
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
-    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findById(productInstanceId)
+    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
         .orElseThrow(() -> new BusinessServiceException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       throw new BusinessServiceException(E1629);
@@ -97,7 +97,7 @@ public class BlockingProcessingService {
     CreateDbRequestDataDto data = createDbRequestDto.getData();
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
-    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findById(productInstanceId)
+    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
         .orElseThrow(() -> new BusinessServiceException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       throw new BusinessServiceException(E1629);
@@ -125,7 +125,7 @@ public class BlockingProcessingService {
     CommonBlockingRequestDataDto data = cancelRequestDto.getData();
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
-    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findById(productInstanceId)
+    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
         .orElseThrow(() -> new BusinessServiceException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       throw new BusinessServiceException(E1629);
@@ -146,7 +146,7 @@ public class BlockingProcessingService {
     if (changeReqDto.getData().getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) <= 0) {
       throw new BusinessServiceException(E800, ", поле Amount меньше 0");
     }
-    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findById(productInstanceId)
+    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
         .orElseThrow(() -> new BusinessServiceException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       throw new BusinessServiceException(E1629);
@@ -162,7 +162,7 @@ public class BlockingProcessingService {
     SuspensionCourtBankruptDataDto data = suspensionCourtBankruptDto.getData();
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
-    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findById(productInstanceId)
+    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
         .orElseThrow(() -> new BusinessServiceException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       throw new BusinessServiceException(E1629);
@@ -181,7 +181,7 @@ public class BlockingProcessingService {
     SuspensionCourtBankruptDataDto data = suspensionCourtBankruptDto.getData();
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
-    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findById(productInstanceId)
+    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
         .orElseThrow(() -> new BusinessServiceException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       throw new BusinessServiceException(E1629);
@@ -200,7 +200,7 @@ public class BlockingProcessingService {
     SuspensionCourtBankruptDataDto data = suspensionCourtBankruptDto.getData();
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
-    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findById(productInstanceId)
+    ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
         .orElseThrow(() -> new BusinessServiceException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       throw new BusinessServiceException(E1629);

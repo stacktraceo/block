@@ -10,6 +10,7 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.ProductInstanceRepository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.records.ProductInstanceRecord;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static ru.vtb.rtls.ppsa.generated.jooq.Tables.PRODUCT_INSTANCE;
@@ -26,5 +27,14 @@ public class JooqProductInstanceRepository
   @Override
   protected TableField<ProductInstanceRecord, UUID> getIdField() {
     return PRODUCT_INSTANCE.ID;
+  }
+
+  public Optional<ProductInstanceEntity> findByIdWithLock(UUID productId) {
+    return dsl.selectFrom(PRODUCT_INSTANCE)
+            .where(PRODUCT_INSTANCE.ID.eq(productId))
+            .forUpdate()
+            .of(PRODUCT_INSTANCE)
+            .wait(0)
+            .fetchOptionalInto(ProductInstanceEntity.class);
   }
 }

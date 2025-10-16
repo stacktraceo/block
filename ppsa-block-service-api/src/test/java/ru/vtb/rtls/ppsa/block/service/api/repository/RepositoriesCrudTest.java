@@ -1,10 +1,21 @@
 package ru.vtb.rtls.ppsa.block.service.api.repository;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockTimeoutException;
+import jakarta.transaction.Transaction;
+import jakarta.transaction.TransactionManager;
+import jakarta.transaction.Transactional;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.security.core.parameters.P;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import ru.vtb.omni.audit.core.properties.AuditMsProperties;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.BaseApplicationTest;
@@ -39,8 +50,20 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -75,6 +98,19 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
 
   @Autowired
   private JooqProductInstanceBlockFlagsRepository jooqProductInstanceBlockFlagsRepository;
+
+
+  @Autowired
+  private EntityManager entityManager;
+
+  @Autowired
+  private TransactionTemplate transactionTemplate;
+
+  @Autowired
+  private PlatformTransactionManager transactionManager;
+
+  @Autowired
+  private Clock clock;
 
   @Autowired
   private TimeService timeService;
@@ -275,4 +311,61 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
 
     assertEquals(timeService.toInstant(two.getOperationDate()), found);
   }
+
+  @Test
+  public void testPessimisticLockingWorking() throws Exception {
+    ProductInstanceEntity product = PRODUCT_INSTANCE_ENTITY.get();
+    UUID productId = product.getId();
+
+    transactionTemplate.execute(status -> {
+      productInstanceRepository.save(product);
+      entityManager.flush();
+      return null;
+    });
+
+    CountDownLatch lockAcquired = new CountDownLatch(1);
+    CountDownLatch releaseLock = new CountDownLatch(1);
+
+    CompletableFuture<Void> firstTx = CompletableFuture.runAsync(() -> {
+      transactionTemplate.execute(status -> {
+        Optional<ProductInstanceEntity> locked = productInstanceRepository.findByIdWithLock(productId);
+        assertFalse(locked.isPresent(), "First transaction should get the record with lock");
+        System.out.println("First transaction acquired lock");
+        lockAcquired.countDown();
+
+        try {
+          releaseLock.await(); // Держим блокировку
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+        }
+        return null;
+      });
+    });
+
+    assertTrue(lockAcquired.await(5, TimeUnit.SECONDS),
+            "First transaction should acquire lock within 5 seconds");
+
+    Thread.sleep(100);
+
+    CompletableFuture<Optional<ProductInstanceEntity>> secondTx = CompletableFuture.supplyAsync(() -> transactionTemplate.execute(status -> {
+      return productInstanceRepository.findByIdWithLock(productId);
+    }));
+
+    Optional<ProductInstanceEntity> secondResult = secondTx.get(3, TimeUnit.SECONDS);
+
+    assertTrue(secondResult.isEmpty(),
+            "With noWait(), second transaction should return Optional.empty() when lock is held by first transaction");
+
+    releaseLock.countDown();
+
+    firstTx.get(3, TimeUnit.SECONDS);
+    
+    Optional<ProductInstanceEntity> afterRelease = transactionTemplate.execute(status ->
+            productInstanceRepository.findByIdWithLock(productId)
+    );
+    assertNotNull(afterRelease);
+    assertTrue(afterRelease.isPresent(),
+            "Should be able to get record with lock after first transaction releases it");
+  }
+
 }
