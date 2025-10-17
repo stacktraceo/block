@@ -36,6 +36,9 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlo
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
+import ru.vtb.rtls.ppsa.calcbalance.model.dto.AvailableBalanceDto;
+import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
+import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalancePostBlockService;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
 import ru.vtb.rtls.ppsa.dbmodel.enums.RecordStatus;
 import ru.vtb.rtls.ppsa.dbmodel.enums.SubAccountTypeValues;
@@ -55,6 +58,7 @@ import java.util.UUID;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1630;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E800;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E907;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.CREATE_TECH_ARREST;
@@ -86,6 +90,8 @@ public class BlockingService {
   private final JooqRegistersValueRepository jooqRegistersValueRepository;
   private final BlockingEventMapper mapper;
   private final TimeService timeService;
+  private final CalcBalanceBalanceAvailableService calcBalanceAvailableService;
+  private final CalcBalancePostBlockService calcBalancePostBlockService;
 
   @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = RuntimeException.class)
   public BlockingResultsDto<BlockingResponseDto> createArrest(ArrestRequestDto createArrestReqData,
@@ -100,16 +106,10 @@ public class BlockingService {
     ArrestProductInstanceBlockDto requestProductInstanceBlock = data.getProductInstanceBlock();
     ProductInstanceBlocksEntity productInstanceBlock = createProdInstBlockArrest(productInstance, requestProductInstanceBlock);
     ProductInstanceFlagsEntity productInstancesFlag = getProdInstFlagWithIncrHasBlock(prodInstId, false);
-    if (productInstancesFlag != null) {
-      saveBlockWithFlag(productInstanceBlock, productInstancesFlag);
-    } else {
-      saveBlock(productInstanceBlock);
-    }
+
+    saveBlockWithFlag(productInstanceBlock, productInstancesFlag);
+
     ProductInstanceAccountDto productInstanceAccountDto = getProdInstAccount(prodInstId);
-    //TODO что за метод
-    // BigDecimal heldAmount = getHeldAmount(prodInstId, requestProductInstanceBlock.getId());
-    //TODO что за апдейт
-    createSubRegister(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(productInstanceBlock.getStartDate());
     return new BlockingResultsDto<>(productInstance, (getProdInstBlockRespDtoWithHeldAmt(data, null,
         null, executeDate, productInstanceAccountDto)));
@@ -128,16 +128,10 @@ public class BlockingService {
     TechArrestProductInstanceBlockDto requestProductInstanceBlock = data.getProductInstanceBlock();
     ProductInstanceBlocksEntity productInstanceBlock = createProdInstBlockTechArrest(productInstance, requestProductInstanceBlock);
     ProductInstanceFlagsEntity productInstancesFlag = getProdInstFlagWithIncrHasBlock(prodInstId, false);
-    if (productInstancesFlag != null) {
-      saveBlockWithFlag(productInstanceBlock, productInstancesFlag);
-    } else {
-      saveBlock(productInstanceBlock);
-    }
+
+    saveBlockWithFlag(productInstanceBlock, productInstancesFlag);
+
     ProductInstanceAccountDto productInstanceAccountDto = getProdInstAccount(prodInstId);
-    //TODO что за метод
-    // BigDecimal heldAmount = getHeldAmount(prodInstId, requestProductInstanceBlock.getId());
-    //TODO что за апдейт
-    createSubRegister(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(productInstanceBlock.getStartDate());
     return new BlockingResultsDto<>(productInstance,
         getProdInstBlockRespDto(
@@ -155,7 +149,6 @@ public class BlockingService {
     ProductInstanceBlocksEntity productInstanceBlockGet = blockingRequestValidator.validateChangeRequest(changeReqDto, productInstance);
     ProductInstanceBlocksEntity savedBlock = createAndSaveProdInstBlockChange(
         productInstance, productInstanceBlock, productInstanceBlockGet);
-    createSubRegister(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(savedBlock.getStartDate());
     ProductInstanceAccountDto respAccountDto = getProdInstAccount(prodInstId);
 
@@ -170,7 +163,6 @@ public class BlockingService {
     ProductInstanceBlocksEntity fetchedProdInstBlock = blockingRequestValidator.validateCancelRequest(requestData);
     ProductInstanceBlocksEntity savedBlock = createAndSaveProdInstBlockCancel(fetchedProdInstBlock, productInstance);
     ProductInstanceAccountDto respAccountDto = getProdInstAccount(prodInstId);
-    createSubRegister(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(savedBlock.getEndDate());
     return new BlockingResultsDto<>(productInstance,
         getProdInstBlockRespDto(
@@ -186,7 +178,6 @@ public class BlockingService {
       List<ProductInstanceBlockType> types
   ) {
     blockingRequestValidator.validateSuspension(requestData, types);
-    createSubRegister(productInstance.getId());
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 
@@ -197,7 +188,6 @@ public class BlockingService {
       List<ProductInstanceBlockType> types
   ) {
     blockingRequestValidator.validateBankrupt(requestData, types);
-    createSubRegister(productInstance.getId());
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 
@@ -208,7 +198,6 @@ public class BlockingService {
       List<ProductInstanceBlockType> types
   ) {
     blockingRequestValidator.validateCourt(requestData, types);
-    createSubRegister(productInstance.getId());
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 
@@ -269,6 +258,19 @@ public class BlockingService {
     jooqProductInstanceFlagsRepository.update(productInstancesFlag);
   }
 
+  public void updateAvailableBalance(UUID productInstanceId) {
+    AvailableBalanceDto.AvailableBalanceDtoBuilder builder = AvailableBalanceDto.builder();
+    AvailableBalanceDto balanceDto = builder.productInstanceId(productInstanceId).build();
+
+    BigDecimal available = calcBalanceAvailableService.calcBalanceAvailable(balanceDto);
+
+    updateAvailableAmountForRegister(productInstanceId, available);
+  }
+
+  private void updateAvailableAmountForRegister(UUID productInstanceId, BigDecimal availableAmount) {
+    jooqRegistersValueRepository.updateByProductInstanceId(productInstanceId, availableAmount);
+  }
+
   private BlockingResultsDto<BlockingResponseDto> createAndSaveCourtSuspensionBankrupt(
       SuspensionCourtBankruptDto requestData,
       ProductInstanceEntity productInstance
@@ -310,7 +312,6 @@ public class BlockingService {
         blockAmount = blockAmount.subtract(reqProdInstBlock.getAmount().getValue());
 
         if (blockAmount.compareTo(zeroBigDecimal) <= 0) {
-          //TODO добавить текущую сумму в ошибку
           throw new BusinessServiceException(E907, "текущее значение суммы: " + blockAmount);
         } else {
           fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
@@ -408,12 +409,8 @@ public class BlockingService {
     ProductInstanceFlagsEntity productInstancesFlag = getFlagByProductInstanceId(prodInstId);
     if (productInstancesFlag == null) {
       if (initNewFlag && INCR_HAS_BLOCK.equals(direction)) {
-        // productInstanceFlagService.initByProductInstanceIdAndBlockType(prodInstId, BlockType.BLOCK);
-      } else if (initNewFlag && INCR_HAS_LOCK.equals(direction)) {
-        //productInstanceFlagService.initByProductInstanceIdAndBlockType(prodInstId, BlockType.LOCK));
-      } else {
         log.error("Не найден productInstanceFlag для продукта: {}", prodInstId);
-        //TODO BusinessServiceException(E2112) (Кидать ошибку когда подключим библиотеку расчетов)
+        throw new BusinessServiceException(E1630);
       }
     } else {
       Integer hasBlock = productInstancesFlag.getHasBlock();
@@ -461,12 +458,11 @@ public class BlockingService {
     return clonedBlock;
   }
 
-  /**
-   * HELDRV - постобработка блокировок.
-   */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void performBlockPostProcessing(UUID productId, String taskId) {
-    // TODO
+    calcBalancePostBlockService.postBlockProcessing(productId, taskId);
+    createSubRegister(productId);
+    updateAvailableBalance(productId);
   }
 
   public void saveBlock(ProductInstanceBlocksEntity productInstanceBlock) {

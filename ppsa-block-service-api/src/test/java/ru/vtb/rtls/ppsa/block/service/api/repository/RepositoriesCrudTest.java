@@ -43,6 +43,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 import ru.vtb.rtls.ppsa.observability.audit.aspect.SingleMessageAuditAspect;
 import ru.vtb.rtls.ppsa.observability.audit.service.SingleMessageAuditService;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -63,6 +64,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -73,6 +75,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTest
 import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTestDataHelper.PRODUCT_INSTANCE_ENTITY;
 import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTestDataHelper.PRODUCT_INSTANCE_FLAGS_ENTITY;
 import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTestDataHelper.REGISTERS_ENTITY;
+import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTestDataHelper.REGISTER_VALUES_ENTITY;
 import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTestDataHelper.getOperationEntity;
 import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTestDataHelper.getProductInstanceBlocksEntity;
 import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTestDataHelper.getProductInstanceBlocksEntityWithBlockGuid;
@@ -313,6 +316,43 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
   }
 
   @Test
+  public void testUpdateAmountRegisterValue() {
+    RegistersEntity registersEntity = REGISTERS_ENTITY.get();
+    registersEntity.setMainRegisterId(null);
+
+    registerRepository.save(registersEntity);
+
+    RegistersEntity subRegistersEntity  = REGISTERS_ENTITY.get();
+    subRegistersEntity.setMainRegisterId(registersEntity.getId());
+    subRegistersEntity.setProductInstanceId(registersEntity.getProductInstanceId());
+
+    registerRepository.save(subRegistersEntity);
+
+    RegisterValuesEntity subRegisterValuesEntity = REGISTER_VALUES_ENTITY.get();
+    subRegisterValuesEntity.setType(BalanceTypeValues.AVAILABLE);
+    subRegisterValuesEntity.setRegisterId(subRegistersEntity.getId());
+    subRegisterValuesEntity.setProductInstanceId(registersEntity.getProductInstanceId());
+    registersValueRepository.save(subRegisterValuesEntity);
+
+    RegisterValuesEntity registerValuesEntity = REGISTER_VALUES_ENTITY.get();
+    registerValuesEntity.setType(BalanceTypeValues.AVAILABLE);
+    registerValuesEntity.setRegisterId(registersEntity.getId());
+    registerValuesEntity.setProductInstanceId(registersEntity.getProductInstanceId());
+    registersValueRepository.save(registerValuesEntity);
+
+    UUID productId = registerValuesEntity.getProductInstanceId();
+    BigDecimal updateAmount = BigDecimal.valueOf(100.00);
+
+    registersValueRepository.updateByProductInstanceId(productId, updateAmount);
+
+    Optional<RegisterValuesEntity> updateValue = registersValueRepository.findById(registerValuesEntity.getId());
+    assertTrue(updateValue.isPresent());
+
+    assertEquals(updateValue.get().getValue().setScale(2), updateAmount.setScale(2));
+    assertNotEquals(subRegisterValuesEntity.getValue(), updateAmount);
+  }
+
+  @Test
   public void testPessimisticLockingWorking() throws Exception {
     ProductInstanceEntity product = PRODUCT_INSTANCE_ENTITY.get();
     UUID productId = product.getId();
@@ -359,7 +399,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     releaseLock.countDown();
 
     firstTx.get(3, TimeUnit.SECONDS);
-    
+
     Optional<ProductInstanceEntity> afterRelease = transactionTemplate.execute(status ->
             productInstanceRepository.findByIdWithLock(productId)
     );

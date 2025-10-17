@@ -32,6 +32,7 @@ public final class CustomBusinessError {
   // 16xx
   public static final ErrorCode E1600 = new ErrorCode(1600, "Экземпляр продукта не найден.");
   public static final ErrorCode E1629 = new ErrorCode(1629, "Экземпляр продукта неактивен (находится в статусе close)");
+  public static final ErrorCode E1630 = new ErrorCode(1630, "Для экземпляра продукта не найдена запись в таблице product_instance_flags ");
 
   // 21xx
   public static final ErrorCode E2112 = new ErrorCode(2112, "229F, не задан обязательный параметр %s");

@@ -49,6 +49,10 @@
             <groupId>ru.vtb.rtls.ppsa</groupId>
             <artifactId>ppsa-observability-starter</artifactId>
         </dependency>
+        <dependency>
+            <groupId>ru.vtb.rtls.ppsa</groupId>
+            <artifactId>ppsa-calc-balance-starter</artifactId>
+        </dependency>
 
         <!-- Testcontainers + Liquibase для тестов -->
         <dependency>

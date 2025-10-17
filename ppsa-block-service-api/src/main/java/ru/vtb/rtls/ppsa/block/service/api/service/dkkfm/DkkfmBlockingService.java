@@ -203,9 +203,9 @@ public class DkkfmBlockingService {
     } else {
       prodInstFlag = blockingService.getProdInstFlagWithIncrHasLock(productInstance.getId(), true);
     }
-    if (prodInstFlag != null) {
-      productInstancesFlagRepository.update(prodInstFlag);
-    }
+
+    productInstancesFlagRepository.update(prodInstFlag);
+
     return postProcessingAndStreaming(productInstance, blockId, requestDetails.getRequestType());
   }
 
@@ -220,9 +220,9 @@ public class DkkfmBlockingService {
     } else {
       prodInstFlag = blockingService.getProdInstFlagWithDecrHasLock(productInstance.getId(), true);
     }
-    if (prodInstFlag != null) {
-      productInstancesFlagRepository.update(prodInstFlag);
-    }
+
+    productInstancesFlagRepository.update(prodInstFlag);
+
     return postProcessingAndStreaming(productInstance, blockId, requestDetails.getRequestType());
   }
 
@@ -232,8 +232,9 @@ public class DkkfmBlockingService {
       log.info("Пропускаем пост-процессинг и стримминг для закрытых продуктов. status={}", status);
       return null;
     }
-//    TODO Постпроцессинг
-    blockingService.createSubRegister(productInstance.getId());
+
+    blockingService.performBlockPostProcessing(productInstance.getId(), blockId);
+
     return new PrpStreamingDto(productInstance);
   }
 

@@ -36,6 +36,8 @@ import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.CreateProductDbService;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
+import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
+import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalancePostBlockService;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceBlocksRepository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
@@ -99,6 +101,10 @@ public class BlockingProcessingServiceTest {
   private JooqRegistersRepository jooqRegistersRepository;
   @MockBean
   private JooqRegistersValueRepository jooqRegistersValueRepository;
+  @MockBean
+  private CalcBalanceBalanceAvailableService calcBalanceBalanceAvailableService;
+  @MockBean
+  private CalcBalancePostBlockService calcBalancePostBlockService;
 
   @BeforeEach
   void before() {
@@ -457,14 +463,18 @@ public class BlockingProcessingServiceTest {
                                     JooqProductInstanceBlockFlagsRepository jooqProductInstanceFlagsRepository,
                                     JooqRegistersValueRepository  jooqRegistersValueRepository,
                                     BlockingEventMapper mapper,
-                                    TimeService timeService) {
+                                    TimeService timeService,
+                                    CalcBalanceBalanceAvailableService calcBalanceBalanceAvailableService,
+                                    CalcBalancePostBlockService calcBalancePostBlockService) {
       return new BlockingService(blockingRequestValidator,
           jooqProductInstanceBlockRepository,
           jooqRegistersRepository,
           jooqProductInstanceFlagsRepository,
           jooqRegistersValueRepository,
           mapper,
-          timeService
+          timeService,
+          calcBalanceBalanceAvailableService,
+          calcBalancePostBlockService
       );
     }
 

@@ -25,6 +25,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.ASAF;
@@ -70,7 +71,7 @@ public class CreateProductDbServiceTestUtils {
   }
 
   static void verifyMainRegisterIsReceived(JooqRegistersRepository registersRepository) {
-    verify(registersRepository).findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(eq(SOME_PRODUCT_INSTANCE_ID), eq(true));
+    verify(registersRepository, times(2)).findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(eq(SOME_PRODUCT_INSTANCE_ID), eq(true));
   }
 
   static void verifyNewBlockIsCreated(JooqProductInstanceBlockRepository productInstanceBlockRepository, String createdBlockTypeCode) {

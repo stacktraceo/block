@@ -12,10 +12,13 @@ import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegisterValuesEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.records.RegisterValuesRecord;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.jooq.impl.DSL.exists;
+import static ru.vtb.rtls.ppsa.generated.jooq.Tables.REGISTERS;
 import static ru.vtb.rtls.ppsa.generated.jooq.Tables.REGISTER_VALUES;
 
 @Repository
@@ -64,5 +67,19 @@ public class JooqRegistersValueRepository
             .and(REGISTER_VALUES.BUSINESS_DAY.eq(LocalDate.now()))
             .and(REGISTER_VALUES.TYPE.eq(BalanceTypeValues.AVAILABLE))
             .fetchOneInto(RegisterValuesEntity.class);
+  }
+
+  public void updateByProductInstanceId(UUID productInstanceId, BigDecimal amount) {
+    dsl.update(REGISTER_VALUES)
+            .set(REGISTER_VALUES.VALUE, amount)
+            .where(REGISTER_VALUES.PRODUCT_INSTANCE_ID.eq(productInstanceId))
+            .and(REGISTER_VALUES.TYPE.eq(BalanceTypeValues.AVAILABLE))
+            .and(exists(
+                    dsl.selectOne()
+                            .from(REGISTERS)
+                            .where(REGISTERS.ID.eq(REGISTER_VALUES.REGISTER_ID))
+                            .and(REGISTERS.MAIN_REGISTER_ID.isNull())
+            ))
+            .execute();
   }
 }
