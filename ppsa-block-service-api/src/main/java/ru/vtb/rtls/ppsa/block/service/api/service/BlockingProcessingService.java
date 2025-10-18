@@ -59,7 +59,7 @@ public class BlockingProcessingService {
   private final BlockingService blockingService;
   private final CreateProductDbService createProductDbService;
 
-  @Transactional(noRollbackFor = RuntimeException.class)
+  @Transactional(noRollbackFor = FasException.class)
   @Retryable(include = PessimisticLockingFailureException.class, maxAttempts = 5, backoff = @Backoff(delay = 1000))
   public BlockingResultsDto<BlockingResponseDto> createArrest(ArrestRequestDto arrestRequestDto) {
     ArrestRequestDataDto data = arrestRequestDto.getData();
@@ -75,7 +75,7 @@ public class BlockingProcessingService {
     return createArrestResp;
   }
 
-  @Transactional(noRollbackFor = RuntimeException.class)
+  @Transactional(noRollbackFor = FasException.class)
   @Retryable(include = PessimisticLockingFailureException.class, maxAttempts = 5, backoff = @Backoff(delay = 1000))
   public BlockingResultsDto<BlockingResponseDto> createTechArrest(TechArrestRequestDto techArrestRequestDto) {
     TechArrestRequestDataDto data = techArrestRequestDto.getData();

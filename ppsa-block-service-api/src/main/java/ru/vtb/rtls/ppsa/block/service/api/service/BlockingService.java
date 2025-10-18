@@ -29,7 +29,6 @@ import ru.vtb.ppsa.block.model.dto.blocking.response.ProductInstanceBlockRespons
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
 import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
-import ru.vtb.rtls.ppsa.block.service.api.exception.FasException;
 import ru.vtb.rtls.ppsa.block.service.api.mapper.BlockingEventMapper;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
@@ -93,7 +92,7 @@ public class BlockingService {
   private final CalcBalanceBalanceAvailableService calcBalanceAvailableService;
   private final CalcBalancePostBlockService calcBalancePostBlockService;
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = RuntimeException.class)
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public BlockingResultsDto<BlockingResponseDto> createArrest(ArrestRequestDto createArrestReqData,
                                                               ProductInstanceEntity productInstance) {
     ArrestRequestDataDto data = createArrestReqData.getData();
@@ -115,7 +114,7 @@ public class BlockingService {
         null, executeDate, productInstanceAccountDto)));
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = RuntimeException.class)
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public BlockingResultsDto<BlockingResponseDto> createTechArrest(TechArrestRequestDto createTechArrestReqData,
                                                                   ProductInstanceEntity productInstance) {
     TechArrestRequestDataDto data = createTechArrestReqData.getData();
@@ -140,7 +139,7 @@ public class BlockingService {
             productInstanceAccountDto));
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = FasException.class)
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public BlockingResultsDto<BlockingResponseDto> change(ChangeReqDto changeReqDto,
                                        ProductInstanceEntity productInstance) {
     ChangeReqDataDto requestData = changeReqDto.getData();
@@ -155,7 +154,7 @@ public class BlockingService {
     return new BlockingResultsDto<>(productInstance, getProdInstBlockRespDto(requestData, executeDate, respAccountDto));
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = FasException.class)
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public BlockingResultsDto<BlockingResponseDto> cancelRequest(CancelRequestDto requestData,
                                                                ProductInstanceEntity productInstance) {
     CommonBlockingRequestDataDto data = requestData.getData();
@@ -171,7 +170,7 @@ public class BlockingService {
             respAccountDto));
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = FasException.class)
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public BlockingResultsDto<BlockingResponseDto> suspensionRequest(
       SuspensionCourtBankruptDto requestData,
       ProductInstanceEntity productInstance,
@@ -181,7 +180,7 @@ public class BlockingService {
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = FasException.class)
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public BlockingResultsDto<BlockingResponseDto> bankruptRequest(
       SuspensionCourtBankruptDto requestData,
       ProductInstanceEntity productInstance,
@@ -191,7 +190,7 @@ public class BlockingService {
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = FasException.class)
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public BlockingResultsDto<BlockingResponseDto> courtRequest(
       SuspensionCourtBankruptDto requestData,
       ProductInstanceEntity productInstance,
@@ -284,11 +283,8 @@ public class BlockingService {
         createProdInstBlockSuspensionCourtBankrupt(productInstance, reqBlock);
 
     ProductInstanceFlagsEntity productInstancesFlag = getProdInstFlagWithIncrHasLock(prodInstId, false);
-    if (productInstancesFlag != null) {
-      saveBlockWithFlag(productInstanceBlock, productInstancesFlag);
-    } else {
-      saveBlock(productInstanceBlock);
-    }
+
+    saveBlockWithFlag(productInstanceBlock, productInstancesFlag);
 
     ProductInstanceAccountDto respAccountDto = getProdInstAccount(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(productInstanceBlock.getStartDate());
@@ -394,11 +390,8 @@ public class BlockingService {
     } else {
       productInstancesFlag = getProdInstFlagWithDecrHasLock(productInstance.getId(), false);
     }
-    if (productInstancesFlag != null) {
-      updateBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
-    } else {
-      updateBlocks(fetchedProdInstBlock);
-    }
+
+    updateBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
   }
 
   private boolean isBlockTypeBelongsToParentType(String blockType, String parentType) {
@@ -408,10 +401,8 @@ public class BlockingService {
   private ProductInstanceFlagsEntity getProdInstFlag(UUID prodInstId, String direction, boolean initNewFlag) {
     ProductInstanceFlagsEntity productInstancesFlag = getFlagByProductInstanceId(prodInstId);
     if (productInstancesFlag == null) {
-      if (initNewFlag && INCR_HAS_BLOCK.equals(direction)) {
-        log.error("Не найден productInstanceFlag для продукта: {}", prodInstId);
-        throw new BusinessServiceException(E1630);
-      }
+      log.error("Не найден productInstanceFlag для продукта: {}", prodInstId);
+      throw new BusinessServiceException(E1630);
     } else {
       Integer hasBlock = productInstancesFlag.getHasBlock();
       Integer hasLock = productInstancesFlag.getHasLock();
