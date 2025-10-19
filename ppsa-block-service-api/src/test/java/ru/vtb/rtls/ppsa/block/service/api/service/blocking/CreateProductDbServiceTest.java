@@ -28,6 +28,7 @@ import ru.vtb.rtls.ppsa.block.service.api.service.BlockingProcessingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.CreateProductDbService;
+import ru.vtb.rtls.ppsa.block.service.api.service.StreamingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalancePostBlockService;
@@ -46,7 +47,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.ACTIVATED;
@@ -100,6 +102,8 @@ class CreateProductDbServiceTest {
   private BlockingServiceFacade blockingServiceFacade;
   @Autowired
   private CreateProductDbService createProductDbService;
+  @MockBean
+  private StreamingService streamingService;
 
   @BeforeEach
   public void setUpSuccessfulScenario() {
@@ -120,7 +124,7 @@ class CreateProductDbServiceTest {
         () -> blockingServiceFacade.createDb(request));
 
     assertThat(exception.getBusinessCode(), equalTo(E901.code()));
-    verifyNoInteractions(productInstanceBlockRepository, jooqRegistersRepository);
+    verifyNoInteractions(productInstanceBlockRepository, jooqRegistersRepository, streamingService);
   }
 
   @ParameterizedTest(name = "Получение E917 когда существующая блокировка уже найдена. Передан blockType - {0}")
@@ -137,7 +141,7 @@ class CreateProductDbServiceTest {
         () -> blockingServiceFacade.createDb(getRequest(blockTypeCode)));
 
     assertThat(exception.getBusinessCode(), equalTo(E917.code()));
-    verifyNoInteractions(jooqRegistersRepository);
+    verifyNoInteractions(jooqRegistersRepository, streamingService);
   }
 
   @ParameterizedTest(name = "Получение E903 когда существующая блокировка уже найдена. Передан blockType - {0}")
@@ -153,7 +157,7 @@ class CreateProductDbServiceTest {
         () -> blockingServiceFacade.createDb(getRequest(blockTypeCode)));
 
     assertThat(exception.getBusinessCode(), equalTo(E903.code()));
-    verifyNoInteractions(jooqRegistersRepository);
+    verifyNoInteractions(jooqRegistersRepository, streamingService);
   }
 
   @Test
@@ -166,6 +170,7 @@ class CreateProductDbServiceTest {
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(false))).thenReturn(accGlobalIdProjection);
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
         () -> blockingServiceFacade.createDb(request));
+    verifyNoInteractions(streamingService);
     assertEquals(1629, businessServiceException.getBusinessCode());
     assertEquals("Экземпляр продукта неактивен (находится в статусе close)", businessServiceException.getMessage());
   }
@@ -177,6 +182,7 @@ class CreateProductDbServiceTest {
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(false))).thenReturn(accGlobalIdProjection);
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
         () -> blockingServiceFacade.createDb(request));
+    verifyNoInteractions(streamingService);
     assertEquals(1600, businessServiceException.getBusinessCode());
     assertEquals("Экземпляр продукта не найден.", businessServiceException.getMessage());
   }
@@ -196,6 +202,7 @@ class CreateProductDbServiceTest {
     verifyBlockIsClosed(jooqProductInstanceBlockRepository, SOME_CLIENT_BLOCK_ID);
     verifyNewBlockIsCreated(jooqProductInstanceBlockRepository, DB_FULL_CODE);
     verifyMainRegisterIsReceived(jooqRegistersRepository);
+    verify(streamingService, times(1)).streamDb(any());
     assertResponse(responseDataDto);
   }
 
@@ -214,6 +221,7 @@ class CreateProductDbServiceTest {
     verifyBlockIsClosed(jooqProductInstanceBlockRepository, SOME_FULL_BLOCK_ID);
     verifyNewBlockIsCreated(jooqProductInstanceBlockRepository, DB_CLIENT_CODE);
     verifyMainRegisterIsReceived(jooqRegistersRepository);
+    verify(streamingService, times(1)).streamDb(any());
     assertResponse(responseDataDto);
   }
 
@@ -264,8 +272,9 @@ class CreateProductDbServiceTest {
     }
 
     @Bean
-    BlockingServiceFacade blockingCommonFacade(BlockingProcessingService blockingProcessingService) {
-      return new BlockingServiceFacade(blockingProcessingService);
+    BlockingServiceFacade blockingCommonFacade(BlockingProcessingService blockingProcessingService,
+                                               StreamingService streamingService) {
+      return new BlockingServiceFacade(blockingProcessingService, streamingService);
     }
 
     @Bean

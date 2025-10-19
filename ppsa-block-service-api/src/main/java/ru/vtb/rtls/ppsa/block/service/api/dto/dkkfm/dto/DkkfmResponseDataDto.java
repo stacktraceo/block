@@ -7,5 +7,5 @@ import java.util.List;
 @Data
 public class DkkfmResponseDataDto {
   private DkkfmResponseDto dkkfmResponseDto;
-  private List<PrpStreamingDto> prpStreamingDtoList;
+  private List<EventStreamingDto> eventStreamingDtoList;
 }

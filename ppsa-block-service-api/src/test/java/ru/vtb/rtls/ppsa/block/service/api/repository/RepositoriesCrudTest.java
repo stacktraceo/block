@@ -1,20 +1,12 @@
 package ru.vtb.rtls.ppsa.block.service.api.repository;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockTimeoutException;
-import jakarta.transaction.Transaction;
-import jakarta.transaction.TransactionManager;
 import jakarta.transaction.Transactional;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.dao.CannotAcquireLockException;
-import org.springframework.dao.PessimisticLockingFailureException;
-import org.springframework.security.core.parameters.P;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import ru.vtb.omni.audit.core.properties.AuditMsProperties;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
@@ -29,9 +21,11 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjectio
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingProcessingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.CreateProductDbService;
+import ru.vtb.rtls.ppsa.block.service.api.service.EventBuilderService;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
+import ru.vtb.rtls.ppsa.dbmodel.collector.CommonEntityCollectorFactory;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
 import ru.vtb.rtls.ppsa.dbmodel.enums.OperationStatus;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.OperationsEntity;
@@ -55,17 +49,10 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -144,6 +131,12 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
 
   @MockBean
   private SingleMessageAuditService singleMessageAuditService;
+
+  @MockBean
+  private EventBuilderService eventBuilderService;
+
+  @MockBean
+  private CommonEntityCollectorFactory commonEntityCollectorFactory;
 
   private Instant currentInstant;
 

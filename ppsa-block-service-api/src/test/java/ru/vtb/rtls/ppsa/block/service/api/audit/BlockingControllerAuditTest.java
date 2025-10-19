@@ -18,6 +18,8 @@ import ru.vtb.omni.audit.lib.api.event.audit.ContextAuditEvent;
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.BaseApplicationTest;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingServiceFacade;
+import ru.vtb.rtls.ppsa.block.service.api.service.EventBuilderService;
+import ru.vtb.rtls.ppsa.dbmodel.collector.CommonEntityCollectorFactory;
 
 import java.util.UUID;
 
@@ -48,6 +50,11 @@ class BlockingControllerAuditTest extends BaseApplicationTest {
   @MockBean
   private BlockingServiceFacade blockingServiceFacade;
 
+  @MockBean
+  private EventBuilderService eventBuilderService;
+
+  @MockBean
+  private CommonEntityCollectorFactory commonEntityCollectorFactory;
 
   @Test
   @DisplayName("Аудит: SUCCESS при createTechArrest")

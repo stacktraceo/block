@@ -15,7 +15,7 @@ import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmRequestDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmResponseDataDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmResponseDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.ProductDto;
-import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.PrpStreamingDto;
+import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.EventStreamingDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.RequestDetailsDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.ResponseDetailsDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType;
@@ -110,11 +110,11 @@ public class DkkfmBlockingService {
           .toList();
       responseDto.setProducts(products);
 
-      List<PrpStreamingDto> prpStreamingDtoList = dkkfmDataList.stream()
-          .map(DkkfmData::getPrpStreamingDtoList)
+      List<EventStreamingDto> eventStreamingDtoList = dkkfmDataList.stream()
+          .map(DkkfmData::getEventStreamingDtoList)
           .filter(Objects::nonNull)
           .toList();
-      dkkfmResponseDataDto.setPrpStreamingDtoList(prpStreamingDtoList);
+      dkkfmResponseDataDto.setEventStreamingDtoList(eventStreamingDtoList);
     }
 
     List<AccountDto> accounts = requestDto.getAccounts();
@@ -182,7 +182,7 @@ public class DkkfmBlockingService {
 
     if (needToDecreaseLock) {
       // Декримент и сохранение флага HasLock
-      dkkfmData.setPrpStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
+      dkkfmData.setEventStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
     }
 
     // заполняем доп данные
@@ -192,7 +192,7 @@ public class DkkfmBlockingService {
     return dkkfmData;
   }
 
-  private PrpStreamingDto incrementFlagAndStreamData(
+  private EventStreamingDto incrementFlagAndStreamData(
           ProductInstanceEntity productInstance,
           String blockId,
           RequestDetailsDto requestDetails) {
@@ -209,7 +209,7 @@ public class DkkfmBlockingService {
     return postProcessingAndStreaming(productInstance, blockId, requestDetails.getRequestType());
   }
 
-  private PrpStreamingDto decrementFlagAndStreamData(
+  private EventStreamingDto decrementFlagAndStreamData(
           ProductInstanceEntity productInstance,
           String blockId,
           RequestDetailsDto requestDetails) {
@@ -226,7 +226,7 @@ public class DkkfmBlockingService {
     return postProcessingAndStreaming(productInstance, blockId, requestDetails.getRequestType());
   }
 
-  private PrpStreamingDto postProcessingAndStreaming(ProductInstanceEntity productInstance, String blockId, RequestType requestType) {
+  private EventStreamingDto postProcessingAndStreaming(ProductInstanceEntity productInstance, String blockId, RequestType requestType) {
     InstanceStatus status = productInstance.getStatus();
     if (requestType == RequestType.UNBLOCK && STATUSES_TO_PREVENT_STREAMING.contains(status)) {
       log.info("Пропускаем пост-процессинг и стримминг для закрытых продуктов. status={}", status);
@@ -235,7 +235,7 @@ public class DkkfmBlockingService {
 
     blockingService.performBlockPostProcessing(productInstance.getId(), blockId);
 
-    return new PrpStreamingDto(productInstance);
+    return new EventStreamingDto(productInstance, blockId);
   }
 
   private DkkfmData processBlockOnProduct(ProductDto productDto, RequestDetailsDto requestDetails) {
@@ -293,7 +293,7 @@ public class DkkfmBlockingService {
           block.setChangeDate(requestDate);
           block.setEndDate(timeService.getCurrentInstant());
           blockRepository.update(block);
-          dkkfmData.setPrpStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
+          dkkfmData.setEventStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
 
           createBlock(requestDetails, productInstance, blockId, true);
         } else {
@@ -305,7 +305,7 @@ public class DkkfmBlockingService {
     }
 
     // Инкримент и сохранение флага HasLock
-    dkkfmData.setPrpStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
+    dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
 
     // заполняем доп данные
     setProductDtoResponseData(result, productInstance, requestDetails);

@@ -56,10 +56,10 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepositor
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjection;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
+import ru.vtb.rtls.ppsa.block.service.api.service.StreamingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
-import ru.vtb.rtls.ppsa.block.service.api.streaming.PrpStreamService;
 import ru.vtb.rtls.ppsa.block.service.api.utils.ObjectUtils;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
@@ -142,11 +142,11 @@ public class DkkfmBlockingServiceTest {
   @MockBean
   private OutboxService outboxService;
   @MockBean
-  private PrpStreamService prpStreamService;
-  @MockBean
   private BlockingService blockingService;
   @MockBean
   private SingleMessageAuditService singleMessageAuditService;
+  @MockBean
+  private StreamingService streamingService;
 
 
   @Autowired
@@ -184,6 +184,7 @@ public class DkkfmBlockingServiceTest {
 
       DkkfmResponseDataDto responseDto = dkkfmBlockingService.handleBlockChange(requestDto);
       List<ProductDto> products = responseDto.getDkkfmResponseDto().getProducts();
+      verify(streamingService, times(0)).streamDkkfm(any());
       assertThat(products).hasSize(1);
 
       ProductDto invalidProduct = products.get(0);
@@ -226,7 +227,7 @@ public class DkkfmBlockingServiceTest {
 
       verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-
+      verify(streamingService, times(1)).streamDkkfm(any());
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
@@ -266,7 +267,6 @@ public class DkkfmBlockingServiceTest {
 
       verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-      verify(prpStreamService, times(0)).prpStreaming(any(), any(), any());
 
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
@@ -315,6 +315,7 @@ public class DkkfmBlockingServiceTest {
       verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
+      verify(streamingService, times(1)).streamDkkfm(any());
 
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
 
@@ -380,6 +381,7 @@ public class DkkfmBlockingServiceTest {
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(2)).update(productInstancesFlagCaptor.capture());
+      verify(streamingService, times(1)).streamDkkfm(any());
 
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
 
@@ -420,7 +422,7 @@ public class DkkfmBlockingServiceTest {
 
         verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
         verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-        verify(prpStreamService, times(0)).prpStreaming(any(), any(), any());
+        verify(streamingService, times(0)).streamDkkfm(any());
 
         String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
         DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
@@ -491,6 +493,7 @@ public class DkkfmBlockingServiceTest {
         verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
         verify(blockFlagsRepository, times(2)).update(productInstancesFlagCaptor.capture());
         verify(dkkfmBlockingService, times(1)).handleBlockChange(requestDto);
+        verify(streamingService, times(1)).streamDkkfm(any());
 
         List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
 
@@ -585,6 +588,7 @@ public class DkkfmBlockingServiceTest {
       verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(1)).update(productInstancesFlagCaptor.capture());
+      verify(streamingService, times(1)).streamDkkfm(any());
 
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
       ProductInstanceBlocksEntity existingBlock = allValues.get(0);
@@ -641,6 +645,7 @@ public class DkkfmBlockingServiceTest {
       verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(0)).update(productInstancesFlagCaptor.capture());
+      verify(streamingService, times(0)).streamDkkfm(any());
 
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
       ProductInstanceBlocksEntity existingBlock = allValues.get(0);
@@ -690,6 +695,7 @@ public class DkkfmBlockingServiceTest {
 
       verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
+      verify(streamingService, times(1)).streamDkkfm(any());
 
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
@@ -727,6 +733,7 @@ public class DkkfmBlockingServiceTest {
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(0)).update(productInstancesFlagCaptor.capture());
+      verify(streamingService, times(0)).streamDkkfm(any());
 
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
       ProductInstanceBlocksEntity newBlock = allValues.get(0);
@@ -784,6 +791,7 @@ public class DkkfmBlockingServiceTest {
       verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(1)).update(productInstancesFlagCaptor.capture());
+      verify(streamingService, times(0)).streamDkkfm(any());
 
       List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
       ProductInstanceBlocksEntity existingBlock = allValues.get(0);
@@ -844,7 +852,7 @@ public class DkkfmBlockingServiceTest {
 
       verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-      verify(prpStreamService, times(0)).prpStreaming(any(), any(), any());
+      verify(streamingService, times(0)).streamDkkfm(any());
 
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
@@ -946,19 +954,13 @@ public class DkkfmBlockingServiceTest {
     @Bean
     DkkfmBlockingServiceFacade dkkfmBlockingServiceFacade(
         DkkfmBlockingService blockingService,
-        PrpStreamService streamingPrpMapper,
-        TimeService timeService) {
-      return new DkkfmBlockingServiceFacade(blockingService, streamingPrpMapper, timeService);
+        StreamingService streamingService) {
+      return new DkkfmBlockingServiceFacade(blockingService, streamingService);
     }
 
     @Bean
     Validator defaultValidator() {
       return new LocalValidatorFactoryBean();
-    }
-
-    @Bean
-    PrpStreamService prpStreamService() {
-      return new PrpStreamService();
     }
 
     @Bean

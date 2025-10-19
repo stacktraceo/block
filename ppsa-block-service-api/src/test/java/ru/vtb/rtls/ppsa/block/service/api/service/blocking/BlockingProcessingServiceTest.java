@@ -35,6 +35,7 @@ import ru.vtb.rtls.ppsa.block.service.api.service.BlockingProcessingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.CreateProductDbService;
+import ru.vtb.rtls.ppsa.block.service.api.service.StreamingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalancePostBlockService;
@@ -105,6 +106,8 @@ public class BlockingProcessingServiceTest {
   private CalcBalanceBalanceAvailableService calcBalanceBalanceAvailableService;
   @MockBean
   private CalcBalancePostBlockService calcBalancePostBlockService;
+  @MockBean
+  private StreamingService streamingService;
 
   @BeforeEach
   void before() {
@@ -130,6 +133,7 @@ public class BlockingProcessingServiceTest {
     BlockingResponseDto createArrestResp = blockingServiceFacade.createArrest(arrestRequestDataDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
+    verify(streamingService, times(1)).streamBlocking(any());
     ProductInstanceBlocksEntity savedProductInstanceBlock = captor.getValue();
 
     assertEquals(savedProductInstanceBlock.getDictCurrencyValue(), RUB);
@@ -146,6 +150,7 @@ public class BlockingProcessingServiceTest {
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
         () -> blockingServiceFacade.createArrest(arrestRequestDataDto));
+    verify(streamingService, times(0)).streamBlocking(any());
     assertEquals(1600, businessServiceException.getBusinessCode());
     assertEquals("Экземпляр продукта не найден.", businessServiceException.getMessage());
   }
@@ -161,6 +166,7 @@ public class BlockingProcessingServiceTest {
     BlockingResponseDto techArrestResp = blockingServiceFacade.createTechArrest(techArrestRequestDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
+    verify(streamingService, times(1)).streamBlocking(any());
     ProductInstanceBlocksEntity savedProductInstanceBlock = captor.getValue();
     validateTechArrestSavedBlock(savedProductInstanceBlock, techArrestRequestDto.getData().getProductInstanceBlock());
     assertNotNull(techArrestResp);
@@ -177,6 +183,7 @@ public class BlockingProcessingServiceTest {
     BlockingResponseDto suspensionCourtBankruptResp = blockingServiceFacade.suspension(suspensionCourtBankruptDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
+    verify(streamingService, times(1)).streamBlocking(any());
     ProductInstanceBlocksEntity savedProductInstanceBlock = captor.getValue();
 
     validateSuspensionSavedBlock(savedProductInstanceBlock, suspensionCourtBankruptDto.getData().getProductInstanceBlock());
@@ -191,6 +198,7 @@ public class BlockingProcessingServiceTest {
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
         () -> blockingServiceFacade.suspension(suspensionCourtBankruptDto));
+    verify(streamingService, times(0)).streamBlocking(any());
     assertEquals(1600, businessServiceException.getBusinessCode());
     assertEquals("Экземпляр продукта не найден.", businessServiceException.getMessage());
   }
@@ -206,6 +214,7 @@ public class BlockingProcessingServiceTest {
     BlockingResponseDto suspensionCourtBankruptResp = blockingServiceFacade.court(suspensionCourtBankruptDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
+    verify(streamingService, times(1)).streamBlocking(any());
     ProductInstanceBlocksEntity savedProductInstanceBlock = captor.getValue();
 
     validateSuspensionSavedBlock(savedProductInstanceBlock, suspensionCourtBankruptDto.getData().getProductInstanceBlock());
@@ -220,6 +229,7 @@ public class BlockingProcessingServiceTest {
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
         () -> blockingServiceFacade.court(suspensionCourtBankruptDto));
+    verify(streamingService, times(0)).streamBlocking(any());
     assertEquals(1600, businessServiceException.getBusinessCode());
     assertEquals("Экземпляр продукта не найден.", businessServiceException.getMessage());
   }
@@ -235,6 +245,7 @@ public class BlockingProcessingServiceTest {
     BlockingResponseDto suspensionCourtBankruptResp = blockingServiceFacade.bankrupt(suspensionCourtBankruptDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
+    verify(streamingService, times(1)).streamBlocking(any());
     ProductInstanceBlocksEntity savedProductInstanceBlock = captor.getValue();
 
     validateSuspensionSavedBlock(savedProductInstanceBlock, suspensionCourtBankruptDto.getData().getProductInstanceBlock());
@@ -249,6 +260,7 @@ public class BlockingProcessingServiceTest {
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
     BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
         () -> blockingServiceFacade.bankrupt(suspensionCourtBankruptDto));
+    verify(streamingService, times(0)).streamBlocking(any());
     assertEquals(1600, businessServiceException.getBusinessCode());
     assertEquals("Экземпляр продукта не найден.", businessServiceException.getMessage());
   }
@@ -271,6 +283,7 @@ public class BlockingProcessingServiceTest {
     BlockingResponseDto changeResp = blockingServiceFacade.change(changeReqDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
+    verify(streamingService, times(1)).streamBlocking(any());
     ProductInstanceBlocksEntity block = captor.getValue();
     assertEquals("Activated", block.getStatus());
 
@@ -296,6 +309,7 @@ public class BlockingProcessingServiceTest {
     BlockingResponseDto changeResp = blockingServiceFacade.change(changeReqDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
+    verify(streamingService, times(1)).streamBlocking(any());
     ProductInstanceBlocksEntity block = captor.getValue();
     assertEquals("Activated", block.getStatus());
 
@@ -320,6 +334,7 @@ public class BlockingProcessingServiceTest {
     BlockingResponseDto changeResp = blockingServiceFacade.change(changeReqDto);
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(jooqProductInstanceBlockRepository).save(captor.capture());
+    verify(streamingService, times(1)).streamBlocking(any());
     ProductInstanceBlocksEntity block = captor.getValue();
     assertEquals("Activated", block.getStatus());
 
@@ -339,6 +354,7 @@ public class BlockingProcessingServiceTest {
     when(blockingRequestValidator.validateCancelRequest(any())).thenReturn(getActivatedBlock(cancelRequestDto));
     BlockingResponseDto cancelResp = blockingServiceFacade.cancel(cancelRequestDto);
     verify(jooqProductInstanceBlockRepository, times(1)).update(any());
+    verify(streamingService, times(1)).streamBlocking(any());
 
     assertNotNull(cancelResp);
   }
@@ -360,6 +376,7 @@ public class BlockingProcessingServiceTest {
     when(blockingRequestValidator.validateCancelRequest(any())).thenReturn(getActivatedBlock(cancelRequestDto));
     BlockingResponseDto cancelResp = blockingServiceFacade.cancel(cancelRequestDto);
     verify(jooqProductInstanceBlockRepository, times(1)).update(any());
+    verify(streamingService, times(1)).streamBlocking(any());
 
     assertNotNull(cancelResp);
   }
@@ -479,8 +496,9 @@ public class BlockingProcessingServiceTest {
     }
 
     @Bean
-    BlockingServiceFacade blockingCommonFacade(BlockingProcessingService blockingProcessingService) {
-      return new BlockingServiceFacade(blockingProcessingService);
+    BlockingServiceFacade blockingCommonFacade(BlockingProcessingService blockingProcessingService,
+                                               StreamingService streamingService) {
+      return new BlockingServiceFacade(blockingProcessingService, streamingService);
     }
 
     @Bean

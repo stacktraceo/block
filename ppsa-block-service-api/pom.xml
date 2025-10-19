@@ -23,6 +23,10 @@
         </dependency>
         <dependency>
             <groupId>ru.vtb.rtls.ppsa</groupId>
+            <artifactId>ppsa-db-dictionary-model-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ru.vtb.rtls.ppsa</groupId>
             <artifactId>ppsa-block-service-api-specs</artifactId>
         </dependency>
         <dependency>

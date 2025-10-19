@@ -25,21 +25,34 @@ spring:
       initialization-fail-timeout: ${HIKARI_INIT_FAIL_TIMEOUT:10000}
   main:
     allow-bean-definition-overriding: true
+  kafka:
+    security:
+      protocol: SSL
+    bootstrap-servers: ${KAFKA_2194_BOOTSTRAP_SERVER}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      retries: ${KAFKA_RETRIES:6}
+      properties:
+        transaction.id: ppsa-block-publisher-tx
+        retry.backoff.ms: ${KAFKA_BACKOFF:10000}
+        retry.backoff.max.ms: ${KAFKA_BACKOFF:10000}
+        max.block.ms: ${KAFKA_BLOCK:30000}
+    ssl:
+      trust-store-location: file:${TRUSTSTORE_PATH}
+      trust-store-password: ${TRUSTSTORE_PASSWORD}
+      trust-store-type: ${TRUSTSTORE_TYPE:PKCS12}
+      key-store-location: file:${KEYSTORE_PATH}
+      key-store-password: ${KEYSTORE_PASSWORD}
+      key-store-type: ${KEYSTORE_TYPE:PKCS12}
 
 app:
   ppsa:
     dictionary:
-      enabled: true
+      enabled: false
     master:
       enabled: true
-  observability:
-    metrics:
-      enabled: true
-      controller:
-        enabled: true
-        sla: ${CONTROLLER_SLA:3000}
-    logging:
-      enabled: true
+    topic: ${PPSA_INSTANCE_TOPIC:ppsa-instance}
 
 logging:
   level:
