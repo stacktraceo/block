@@ -41,6 +41,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -111,7 +112,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
   @MockBean
   private BlockingRequestValidator blockingRequestValidator;
 
-  @MockBean
+  @Autowired
   private BlockingService blockingService;
 
   @MockBean
@@ -331,18 +332,28 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     registerValuesEntity.setType(BalanceTypeValues.AVAILABLE);
     registerValuesEntity.setRegisterId(registersEntity.getId());
     registerValuesEntity.setProductInstanceId(registersEntity.getProductInstanceId());
+    registerValuesEntity.setBusinessDay(LocalDate.now());
     registersValueRepository.save(registerValuesEntity);
 
     UUID productId = registerValuesEntity.getProductInstanceId();
     BigDecimal updateAmount = BigDecimal.valueOf(100.00);
 
-    registersValueRepository.updateByProductInstanceId(productId, updateAmount);
+    blockingService.updateAvailableAmountForRegister(productId, updateAmount);
 
     Optional<RegisterValuesEntity> updateValue = registersValueRepository.findById(registerValuesEntity.getId());
     assertTrue(updateValue.isPresent());
 
     assertEquals(updateValue.get().getValue().setScale(2), updateAmount.setScale(2));
     assertNotEquals(subRegisterValuesEntity.getValue(), updateAmount);
+
+    registerValuesEntity.setBusinessDay(registerValuesEntity.getBusinessDay().minusDays(1));
+
+    blockingService.updateAvailableAmountForRegister(productId, updateAmount);
+
+    RegisterValuesEntity createNewValue = registersValueRepository.findByRegisterIdAndBusinessDayNow(registersEntity.getId());
+    assertNotNull(createNewValue);
+
+    assertEquals(createNewValue.getValue().setScale(2), updateAmount.setScale(2));
   }
 
   @Test

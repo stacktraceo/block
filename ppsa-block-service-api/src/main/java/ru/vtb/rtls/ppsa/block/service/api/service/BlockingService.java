@@ -210,26 +210,26 @@ public class BlockingService {
       subRegister = generateSubRegisterFromRegister(mainRegister);
       jooqRegistersRepository.save(subRegister);
     }
-    createSubRegisterValue(subRegister, heldAmount);
+    createRegisterValue(subRegister, heldAmount);
   }
 
-  private void createSubRegisterValue(RegistersEntity subRegister, BigDecimal heldAmount) {
-    RegisterValuesEntity subRegisterValue = jooqRegistersValueRepository.findByRegisterIdAndBusinessDayNow(subRegister.getId());
-    if (subRegisterValue == null) {
-      subRegisterValue = new RegisterValuesEntity()
+  private void createRegisterValue(RegistersEntity register, BigDecimal heldAmount) {
+    RegisterValuesEntity registerValue = jooqRegistersValueRepository.findByRegisterIdAndBusinessDayNow(register.getId());
+    if (registerValue == null) {
+      registerValue = new RegisterValuesEntity()
               .setId(UUID.randomUUID())
-              .setRegisterId(subRegister.getId())
+              .setRegisterId(register.getId())
               .setValue(heldAmount)
-              .setProductInstanceId(subRegister.getProductInstanceId())
+              .setProductInstanceId(register.getProductInstanceId())
               .setRecordStatus(RecordStatus.CREATED)
               .setType(BalanceTypeValues.AVAILABLE)
               .setBusinessDay(LocalDate.now())
               .setCalculationTime(timeService.getCurrentInstant());
-      jooqRegistersValueRepository.save(subRegisterValue);
+      jooqRegistersValueRepository.save(registerValue);
     } else {
-      subRegisterValue.setValue(heldAmount)
+      registerValue.setValue(heldAmount)
               .setCalculationTime(timeService.getCurrentInstant());
-      jooqRegistersValueRepository.update(subRegisterValue);
+      jooqRegistersValueRepository.update(registerValue);
     }
   }
 
@@ -266,8 +266,10 @@ public class BlockingService {
     updateAvailableAmountForRegister(productInstanceId, available);
   }
 
-  private void updateAvailableAmountForRegister(UUID productInstanceId, BigDecimal availableAmount) {
-    jooqRegistersValueRepository.updateByProductInstanceId(productInstanceId, availableAmount);
+  public void updateAvailableAmountForRegister(UUID productInstanceId, BigDecimal availableAmount) {
+    RegistersEntity mainRegister = jooqRegistersRepository
+            .findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productInstanceId, true);
+    createRegisterValue(mainRegister, availableAmount);
   }
 
   private BlockingResultsDto<BlockingResponseDto> createAndSaveCourtSuspensionBankrupt(

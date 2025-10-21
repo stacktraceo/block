@@ -71,7 +71,7 @@ public class CreateProductDbServiceTestUtils {
   }
 
   static void verifyMainRegisterIsReceived(JooqRegistersRepository registersRepository) {
-    verify(registersRepository, times(2)).findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(eq(SOME_PRODUCT_INSTANCE_ID), eq(true));
+    verify(registersRepository, times(3)).findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(eq(SOME_PRODUCT_INSTANCE_ID), eq(true));
   }
 
   static void verifyNewBlockIsCreated(JooqProductInstanceBlockRepository productInstanceBlockRepository, String createdBlockTypeCode) {
