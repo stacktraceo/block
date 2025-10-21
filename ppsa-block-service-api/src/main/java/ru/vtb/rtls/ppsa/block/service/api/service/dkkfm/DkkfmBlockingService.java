@@ -233,7 +233,7 @@ public class DkkfmBlockingService {
       return null;
     }
 
-    blockingService.performBlockPostProcessing(productInstance.getId(), blockId);
+    blockingService.blockPostProcessing(productInstance.getId(), blockId);
 
     return new EventStreamingDto(productInstance, blockId);
   }
@@ -281,6 +281,7 @@ public class DkkfmBlockingService {
     // 4.1.1 Если блокировка не нашлась, то создаем новую.
     if (block == null) {
       createBlock(requestDetails, productInstance, blockId, true);
+      dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
     } else {
       // 4.1.2 Если блокировку нашли, то сравниваем ее changeDate с requestDate
       // 4.1.2.1 Если changeDate > requestDate, то ничего не делаем
@@ -296,6 +297,7 @@ public class DkkfmBlockingService {
           dkkfmData.setEventStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
 
           createBlock(requestDetails, productInstance, blockId, true);
+          dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
         } else {
           block.setStatus(BlockingStatus.ACTIVATED.getName());
           block.setChangeDate(requestDate);
@@ -303,9 +305,6 @@ public class DkkfmBlockingService {
         }
       }
     }
-
-    // Инкримент и сохранение флага HasLock
-    dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
 
     // заполняем доп данные
     setProductDtoResponseData(result, productInstance, requestDetails);

@@ -227,7 +227,7 @@ public class DkkfmBlockingServiceTest {
 
       verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-      verify(streamingService, times(1)).streamDkkfm(any());
+      verify(streamingService, times(0)).streamDkkfm(any());
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 

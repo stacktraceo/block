@@ -453,13 +453,13 @@ public class BlockingService {
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void performBlockPostProcessing(UUID productId, String taskId) {
+    blockPostProcessing(productId, taskId);
+  }
+
+  public void blockPostProcessing(UUID productId, String taskId) {
     calcBalancePostBlockService.postBlockProcessing(productId, taskId);
     createSubRegister(productId);
     updateAvailableBalance(productId);
-  }
-
-  public void saveBlock(ProductInstanceBlocksEntity productInstanceBlock) {
-    jooqProductInstanceBlockRepository.save(productInstanceBlock);
   }
 
   public BlockingResponseDto getProdInstBlockRespDto(TechArrestRequestDataDto reqData,
