@@ -160,7 +160,7 @@ public class BlockingProcessingServiceTest {
   public void createTechArrestSuccess() throws IOException {
     TechArrestRequestDto techArrestRequestDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
-    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(),eq(true))).thenReturn(accGlobalIdProjection);
+    when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
     when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
     when(jooqProductInstanceFlagsRepository.getByProductInstanceId(any())).thenReturn(PRODUCT_INSTANCE_FLAGS);
     BlockingResponseDto techArrestResp = blockingServiceFacade.createTechArrest(techArrestRequestDto);
@@ -273,7 +273,7 @@ public class BlockingProcessingServiceTest {
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
     when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
     when(blockingEventMapper.mapProdInstBlock(any())).thenReturn(new ProductInstanceBlocksEntity());
-    
+
     when(blockingRequestValidator.validateChangeRequest(any(), any())).thenReturn(new ProductInstanceBlocksEntity()
         .setStatus("Activated")
         .setStartDate(timeService.getCurrentInstant())
@@ -299,7 +299,7 @@ public class BlockingProcessingServiceTest {
 
     when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
     when(blockingEventMapper.mapProdInstBlock(any())).thenReturn(new ProductInstanceBlocksEntity());
-    
+
     when(blockingRequestValidator.validateChangeRequest(any(), any())).thenReturn(new ProductInstanceBlocksEntity()
         .setStatus("Activated")
         .setStartDate(timeService.getCurrentInstant())
@@ -324,7 +324,7 @@ public class BlockingProcessingServiceTest {
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
     when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(PRODUCT_INSTANCE));
     when(blockingEventMapper.mapProdInstBlock(any())).thenReturn(new ProductInstanceBlocksEntity());
-    
+
     when(blockingRequestValidator.validateChangeRequest(any(), any())).thenReturn(new ProductInstanceBlocksEntity()
         .setStatus("Activated")
         .setStartDate(timeService.getCurrentInstant())
@@ -391,7 +391,7 @@ public class BlockingProcessingServiceTest {
   }
 
   private void validateArrestSavedBlock(ProductInstanceBlocksEntity savedBlock, ArrestProductInstanceBlockDto arrestProductInstanceBlockDto) {
-    assertEquals(savedBlock.getBlockGuid().toString(), arrestProductInstanceBlockDto.getId());
+    assertEquals(savedBlock.getBlockGuid(), arrestProductInstanceBlockDto.getId());
     assertEquals(savedBlock.getBlockType(), arrestProductInstanceBlockDto.getType());
     assertEquals(savedBlock.getBlockKind(), arrestProductInstanceBlockDto.getClassDto());
     assertEquals(savedBlock.getStatus(), "Activated");
@@ -406,12 +406,12 @@ public class BlockingProcessingServiceTest {
     assertEquals(savedBlock.getLwf(), arrestProductInstanceBlockDto.getLwf());
     assertEquals(savedBlock.getFirstBlock(), Instant.parse("2024-05-05T10:00:00Z"));
     assertEquals(savedBlock.getDictCurrencyValue(), arrestProductInstanceBlockDto.getAmount().getCurrency());
-    assertNull(savedBlock.getChangeDate());
+    assertEquals(savedBlock.getChangeDate(), Instant.parse("2024-05-05T10:00:00Z"));
     assertEquals(false, savedBlock.getIgnor229fz());
   }
 
   private void validateTechArrestSavedBlock(ProductInstanceBlocksEntity savedBlock, TechArrestProductInstanceBlockDto arrestProductInstanceBlockDto) {
-    assertEquals(savedBlock.getBlockGuid().toString(), arrestProductInstanceBlockDto.getId());
+    assertEquals(savedBlock.getBlockGuid(), arrestProductInstanceBlockDto.getId());
     assertEquals(savedBlock.getBlockType(), arrestProductInstanceBlockDto.getType());
     assertEquals(savedBlock.getStatus(), "Activated");
     assertEquals(savedBlock.getStartDate(), Instant.parse("2024-05-05T10:00:00Z"));
@@ -425,20 +425,20 @@ public class BlockingProcessingServiceTest {
     assertEquals(savedBlock.getLwf(), arrestProductInstanceBlockDto.getLwf());
     assertEquals(savedBlock.getFirstBlock(), Instant.parse("2024-05-05T10:00:00Z"));
     assertEquals(savedBlock.getDictCurrencyValue(), arrestProductInstanceBlockDto.getAmount().getCurrency());
-    assertNull(savedBlock.getChangeDate());
+    assertEquals(savedBlock.getChangeDate(), Instant.parse("2024-05-05T10:00:00Z"));
     assertEquals(savedBlock.getDictCurrencyValue(), "RUB");
     assertEquals(false, savedBlock.getIgnor229fz());
   }
 
   private void validateSuspensionSavedBlock(ProductInstanceBlocksEntity savedBlock, SuspensionCourtBankruptProdInstBlockDto suspensionCourtBankruptProdInstBlockDto) {
-    assertEquals(savedBlock.getBlockGuid().toString(), suspensionCourtBankruptProdInstBlockDto.getId());
+    assertEquals(savedBlock.getBlockGuid(), suspensionCourtBankruptProdInstBlockDto.getId());
     assertEquals(savedBlock.getBlockType(), suspensionCourtBankruptProdInstBlockDto.getType());
     assertEquals(savedBlock.getStatus(), "Activated");
     assertEquals(savedBlock.getStartDate(), Instant.parse("2024-05-05T10:00:00Z"));
     assertNull(savedBlock.getEndDate());
     assertEquals(savedBlock.getSystem(), suspensionCourtBankruptProdInstBlockDto.getSystem());
     assertEquals(savedBlock.getFirstBlock(), Instant.parse("2024-05-05T10:00:00Z"));
-    assertNull(savedBlock.getChangeDate());
+    assertEquals(savedBlock.getChangeDate(), Instant.parse("2024-05-05T10:00:00Z"));
     assertEquals(savedBlock.getDictCurrencyValue(), "RUB");
   }
 
@@ -478,7 +478,7 @@ public class BlockingProcessingServiceTest {
                                     JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository,
                                     JooqRegistersRepository jooqRegistersRepository,
                                     JooqProductInstanceBlockFlagsRepository jooqProductInstanceFlagsRepository,
-                                    JooqRegistersValueRepository  jooqRegistersValueRepository,
+                                    JooqRegistersValueRepository jooqRegistersValueRepository,
                                     BlockingEventMapper mapper,
                                     TimeService timeService,
                                     CalcBalanceBalanceAvailableService calcBalanceBalanceAvailableService,

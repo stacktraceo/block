@@ -60,7 +60,6 @@ import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1630;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E800;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E907;
-import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.CREATE_TECH_ARREST;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes.RUB;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.OCBA;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.PPSA;
@@ -74,13 +73,9 @@ public class BlockingService {
   private static final String DECR_HAS_BLOCK = "decrHasBlock";
   private static final String INCR_HAS_LOCK = "incrHasLock";
   private static final String DECR_HAS_LOCK = "decrHasLock";
-  private static final String CREATE_ARREST = "[createArrest]";
-  private static final String CANCEL = "[cancel]";
-  private static final String CHANGE = "[change]";
   private static final String UPDATE = "UPDATE";
   private static final String TECHARREST = "techarrest";
   private static final String ARREST = "arrest_id";
-  private static final String CREATE_SUSPENSION_COURT_BANKRUPT = "[createSuspensionCourtBankrupt]";
 
   private final BlockingRequestValidator blockingRequestValidator;
   private final JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository;
@@ -573,23 +568,21 @@ public class BlockingService {
 
   public ProductInstanceBlocksEntity createProdInstBlockArrest(ProductInstanceEntity productInstance,
                                                                ArrestProductInstanceBlockDto requestProductInstanceBlock) {
-    ProductInstanceBlocksEntity productInstanceBlock = getProductInstanceBlockArrestCommon(productInstance, requestProductInstanceBlock,
-        CREATE_ARREST);
+    ProductInstanceBlocksEntity productInstanceBlock = getProductInstanceBlockArrestCommon(productInstance, requestProductInstanceBlock);
     productInstanceBlock.setBlockKind(requestProductInstanceBlock.getClassDto());
     return productInstanceBlock;
   }
 
   public ProductInstanceBlocksEntity createProdInstBlockTechArrest(ProductInstanceEntity productInstance,
                                                                    TechArrestProductInstanceBlockDto requestProductInstanceBlock) {
-    return getProductInstanceBlockArrestCommon(productInstance, requestProductInstanceBlock, CREATE_TECH_ARREST);
+    return getProductInstanceBlockArrestCommon(productInstance, requestProductInstanceBlock);
   }
 
   private ProductInstanceBlocksEntity getProductInstanceBlockArrestCommon(
       ProductInstanceEntity productInstance,
-      CommonArrestDto requestProductInstanceBlock,
-      String methodName) {
+      CommonArrestDto requestProductInstanceBlock) {
     ProductInstanceBlocksEntity productInstanceBlock = getProductInstanceBlockCommon(
-        productInstance, methodName);
+        productInstance);
     productInstanceBlock.setBlockGuid(requestProductInstanceBlock.getId());
     productInstanceBlock.setSystem(requestProductInstanceBlock.getSystem());
     productInstanceBlock.setK1(requestProductInstanceBlock.getK1());
@@ -604,14 +597,13 @@ public class BlockingService {
     return productInstanceBlock;
   }
 
-  private ProductInstanceBlocksEntity getProductInstanceBlockCommon(ProductInstanceEntity productInstance,
-                                                                    String methodName) {
+  private ProductInstanceBlocksEntity getProductInstanceBlockCommon(ProductInstanceEntity productInstance) {
     ProductInstanceBlocksEntity productInstanceBlock = new ProductInstanceBlocksEntity();
     productInstanceBlock.setProductInstanceId(productInstance.getId());
     productInstanceBlock.setStatus(BlockingStatus.ACTIVATED.getName());
-    //TODO productInstance.getClassId() в 2193 нужно корректно поставить для 2194
     productInstanceBlock.setDictCurrencyValue(RUB);
     productInstanceBlock.setStartDate(timeService.getCurrentInstant());
+    productInstanceBlock.setChangeDate(timeService.getCurrentInstant());
     productInstanceBlock.setFirstBlock(timeService.getCurrentInstant());
     return productInstanceBlock;
   }
@@ -619,7 +611,7 @@ public class BlockingService {
   private ProductInstanceBlocksEntity createProdInstBlockSuspensionCourtBankrupt(ProductInstanceEntity productInstance,
                                                                                  SuspensionCourtBankruptProdInstBlockDto prodInstBlockDto) {
     ProductInstanceBlocksEntity productInstanceBlock =
-        getProductInstanceBlockCommon(productInstance, CREATE_SUSPENSION_COURT_BANKRUPT);
+        getProductInstanceBlockCommon(productInstance);
     productInstanceBlock.setBlockGuid(prodInstBlockDto.getId());
     productInstanceBlock.setSystem(prodInstBlockDto.getSystem());
     productInstanceBlock.setBlockType(prodInstBlockDto.getType());
