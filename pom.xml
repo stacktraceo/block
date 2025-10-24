@@ -31,7 +31,7 @@
         <instancio-junit.version>5.4.0</instancio-junit.version>
         <swagger-core.version>2.2.15</swagger-core.version>
         <jackson-databind-nullable.version>0.2.2</jackson-databind-nullable.version>
-        <ppsa-calc-balance-starter.version>3.0.4</ppsa-calc-balance-starter.version>
+        <ppsa-calc-balance-starter.version>3.0.6</ppsa-calc-balance-starter.version>
     </properties>
 
     <dependencyManagement>
