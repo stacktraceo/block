@@ -41,6 +41,7 @@ import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_DEATH;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_FNS_00;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_FNS_02;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1600;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1603;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1629;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E800;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E914;
@@ -99,6 +100,9 @@ public class BlockingProcessingService {
     String ownerId = data.getProductOwner().getId();
     ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
         .orElseThrow(() -> new BusinessServiceException(E1600));
+    if (!productInstance.getMdmIdOwner().equals(ownerId)) {
+      throw new BusinessServiceException(E1603);
+    }
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       throw new BusinessServiceException(E1629);
     }

@@ -31,6 +31,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1630;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E901;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E903;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
@@ -100,7 +101,7 @@ public class CreateProductDbService {
     ProductInstanceFlagsEntity productInstanceFlag = flagsRepository.getByProductInstanceId(productInstanceId);
     if (productInstanceFlag == null) {
       log.error("Не найден productInstanceFlag для продукта: {}", productInstanceId);
-      //TODO Добавить ошибку когда будет либа расчета new ErrorCode(2112, "229F, не задан обязательный параметр %s");
+      throw new BusinessServiceException(E1630);
     } else {
       log.debug("Метод {} - увеличение счетчика приостановлений (has_lock) в pprs_product_instances_flags "
               + "для productInstanceId = {} с типом = {} ", METHOD_NAME, productInstanceId, "LOCK");
@@ -150,6 +151,7 @@ public class CreateProductDbService {
         .setBlockType(blockType)
         .setStatus(BlockingStatus.ACTIVATED.getName())
         .setStartDate(timeService.getCurrentInstant())
+        .setChangeDate(timeService.getCurrentInstant())
         .setSystem(productInstanceBlock.getSystem())
         .setFirstBlock(timeService.getCurrentInstant())
         .setDictCurrencyValue(RUB);

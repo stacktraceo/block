@@ -20,9 +20,7 @@ public final class CustomBusinessError {
   public static final ErrorCode E906 = new ErrorCode(906, "Отсутствует изменение в сумме блокировки");
   public static final ErrorCode E907 = new ErrorCode(907, "Уменьшение суммы блокировки на указанное значение невозможно");
   public static final ErrorCode E909 = new ErrorCode(909, "Найдено более одной блокировки.");
-  public static final ErrorCode E912 = new ErrorCode(912, "Блокировка неактивна.");
   public static final ErrorCode E914 = new ErrorCode(914, "ФАС не рассчитан.");
-  public static final ErrorCode E915 = new ErrorCode(915, "Блокировки в йенах должны быть целым числом");
   public static final ErrorCode E916 = new ErrorCode(916, "Блокировки связана с другим экземпляром продукта");
   public static final ErrorCode E917 = new ErrorCode(917, "Блокировка такого типа уже установлена");
   public static final ErrorCode E918 = new ErrorCode(918, "Продукт не ведется в PPSA");
@@ -31,9 +29,8 @@ public final class CustomBusinessError {
 
   // 16xx
   public static final ErrorCode E1600 = new ErrorCode(1600, "Экземпляр продукта не найден.");
+  public static final ErrorCode E1603 = new ErrorCode(1603, "Экземпляр продукта принадлежит другому клиенту.");
   public static final ErrorCode E1629 = new ErrorCode(1629, "Экземпляр продукта неактивен (находится в статусе close)");
   public static final ErrorCode E1630 = new ErrorCode(1630, "Для экземпляра продукта не найдена запись в таблице product_instance_flags ");
 
-  // 21xx
-  public static final ErrorCode E2112 = new ErrorCode(2112, "229F, не задан обязательный параметр %s");
 }
