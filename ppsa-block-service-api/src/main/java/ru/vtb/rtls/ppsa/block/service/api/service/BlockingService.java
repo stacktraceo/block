@@ -303,7 +303,7 @@ public class BlockingService {
         blockAmount = blockAmount.subtract(reqProdInstBlock.getAmount().getValue());
 
         if (blockAmount.compareTo(zeroBigDecimal) <= 0) {
-          throw new BusinessServiceException(E907, "текущее значение суммы: " + blockAmount);
+          throw new BusinessServiceException(E907, ". Текущее значение суммы: " + fetchedProdInstBlock.getBlockAmount());
         } else {
           fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
           fetchedProdInstBlock.setStatus(CLOSED.getName());
