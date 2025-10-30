@@ -91,9 +91,8 @@ public class BlockingService {
   public BlockingResultsDto<BlockingResponseDto> createArrest(ArrestRequestDto createArrestReqData,
                                                               ProductInstanceEntity productInstance) {
     ArrestRequestDataDto data = createArrestReqData.getData();
-    if (data.getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0
-        || data.getProductInstanceBlock().getLwf()) {
-      throw new BusinessServiceException(E800, ", поле Amount меньше 0 или поле Lwf = true");
+    if (data.getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0) {
+      throw new BusinessServiceException(E800, ", поле Amount меньше 0");
     }
     UUID prodInstId = UUID.fromString(data.getId());
     blockingRequestValidator.validateArrest(createArrestReqData, productInstance);
@@ -113,9 +112,8 @@ public class BlockingService {
   public BlockingResultsDto<BlockingResponseDto> createTechArrest(TechArrestRequestDto createTechArrestReqData,
                                                                   ProductInstanceEntity productInstance) {
     TechArrestRequestDataDto data = createTechArrestReqData.getData();
-    if (data.getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0
-        || data.getProductInstanceBlock().getLwf()) {
-      throw new BusinessServiceException(E800, ", поле Amount меньше 0 или поле Lwf = true");
+    if (data.getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0) {
+      throw new BusinessServiceException(E800, ", поле Amount меньше 0");
     }
     UUID prodInstId = UUID.fromString(data.getId());
     blockingRequestValidator.validateTechArrest(createTechArrestReqData, productInstance);
