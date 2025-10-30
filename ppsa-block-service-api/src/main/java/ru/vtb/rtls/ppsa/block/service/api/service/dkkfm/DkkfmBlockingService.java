@@ -492,7 +492,7 @@ public class DkkfmBlockingService {
     productDto.setBlockDate(timeService.getCurrentInstant());
 
     String mdmId = requestDetails.getClientId();
-    log.error("{}\nДетали: mdmId = {}, productId = {}", error, mdmId, productDto.getProductId());
+    log.info("{}\nДетали: mdmId = {}, productId = {}", error, mdmId, productDto.getProductId());
   }
 
   private AccountDto processBlockOnAccount(AccountDto accountDto) {

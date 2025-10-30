@@ -100,7 +100,7 @@ public class CreateProductDbService {
   private void incrementLockCounterOrInitializeFlags(UUID productInstanceId) {
     ProductInstanceFlagsEntity productInstanceFlag = flagsRepository.getByProductInstanceId(productInstanceId);
     if (productInstanceFlag == null) {
-      log.error("Не найден productInstanceFlag для продукта: {}", productInstanceId);
+      log.info("Не найден productInstanceFlag для продукта: {}", productInstanceId);
       throw new BusinessServiceException(E1630);
     } else {
       log.debug("Метод {} - увеличение счетчика приостановлений (has_lock) в pprs_product_instances_flags "

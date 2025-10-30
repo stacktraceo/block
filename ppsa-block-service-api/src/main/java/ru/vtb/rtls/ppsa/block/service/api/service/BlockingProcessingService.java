@@ -116,7 +116,7 @@ public class BlockingProcessingService {
     try {
       blockingService.performBlockPostProcessing(productId, blockId);
     } catch (RuntimeException exception) {
-      log.error("Ошибка в библиотеке calc-balance-starter:", exception);
+      log.info("Ошибка в библиотеке calc-balance-starter:", exception);
       throw new FasException(E914);
     } finally {
       //TODO отправка события расчета

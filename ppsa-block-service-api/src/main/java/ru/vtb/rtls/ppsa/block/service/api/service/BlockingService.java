@@ -398,7 +398,7 @@ public class BlockingService {
   private ProductInstanceFlagsEntity getProdInstFlag(UUID prodInstId, String direction, boolean initNewFlag) {
     ProductInstanceFlagsEntity productInstancesFlag = getFlagByProductInstanceId(prodInstId);
     if (productInstancesFlag == null) {
-      log.error("Не найден productInstanceFlag для продукта: {}", prodInstId);
+      log.info("Не найден productInstanceFlag для продукта: {}", prodInstId);
       throw new BusinessServiceException(E1630);
     } else {
       Integer hasBlock = productInstancesFlag.getHasBlock();

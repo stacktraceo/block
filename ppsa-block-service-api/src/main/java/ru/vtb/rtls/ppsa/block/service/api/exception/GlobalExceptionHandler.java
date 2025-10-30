@@ -75,7 +75,7 @@ public class GlobalExceptionHandler {
 
   private BaseResponse<Void> buildError(BusinessServiceException ex) {
     String eid = generateEid();
-    log.error("Бизнес-исключение: код={}, сообщение={}, eid={}", ex.getBusinessCode(), ex.getMessage(), eid, ex);
+    log.info("Бизнес-исключение: код={}, сообщение={}, eid={}", ex.getBusinessCode(), ex.getMessage(), eid);
     return new BaseResponse<>(null, BaseResponse.Status.builder()
         .message(ex.getMessage())
         .bcode(String.valueOf(ex.getBusinessCode()))
