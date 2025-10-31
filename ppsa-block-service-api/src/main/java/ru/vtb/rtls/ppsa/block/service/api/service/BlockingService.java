@@ -57,6 +57,7 @@ import java.util.UUID;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
+import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.UPDATE;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1630;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E800;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E907;
@@ -73,7 +74,6 @@ public class BlockingService {
   private static final String DECR_HAS_BLOCK = "decrHasBlock";
   private static final String INCR_HAS_LOCK = "incrHasLock";
   private static final String DECR_HAS_LOCK = "decrHasLock";
-  private static final String UPDATE = "UPDATE";
   private static final String TECHARREST = "techarrest";
   private static final String ARREST = "arrest_id";
 
@@ -336,7 +336,7 @@ public class BlockingService {
         updateBlocks(fetchedProdInstBlock);
         return clonedBlock;
         //Activated+empty+amount=0
-      } else if (reqProdInstBlock.getDirection() == null || UPDATE.equalsIgnoreCase(reqProdInstBlock.getDirection())) {
+      } else if (reqProdInstBlock.getDirection() == null || UPDATE.getFullName().equalsIgnoreCase(reqProdInstBlock.getDirection())) {
         fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
         fetchedProdInstBlock.setStatus(CLOSED.getName());
         ProductInstanceBlocksEntity clonedBlock =

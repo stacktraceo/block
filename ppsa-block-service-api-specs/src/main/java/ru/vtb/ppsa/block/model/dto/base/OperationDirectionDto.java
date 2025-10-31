@@ -11,6 +11,7 @@ public enum OperationDirectionDto {
 
   INC("increase"),
   DEC("decrease"),
-  NOT("not");
+  NOT("not"),
+  UPDATE("update");
   private final String fullName;
 }
