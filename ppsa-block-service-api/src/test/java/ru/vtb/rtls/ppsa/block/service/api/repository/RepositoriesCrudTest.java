@@ -328,29 +328,36 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     subRegisterValuesEntity.setProductInstanceId(registersEntity.getProductInstanceId());
     registersValueRepository.save(subRegisterValuesEntity);
 
-    RegisterValuesEntity registerValuesEntity = REGISTER_VALUES_ENTITY.get();
-    registerValuesEntity.setType(BalanceTypeValues.AVAILABLE);
-    registerValuesEntity.setRegisterId(registersEntity.getId());
-    registerValuesEntity.setProductInstanceId(registersEntity.getProductInstanceId());
-    registerValuesEntity.setBusinessDay(LocalDate.now());
-    registersValueRepository.save(registerValuesEntity);
+    RegisterValuesEntity registerValuesEntityAvailable = REGISTER_VALUES_ENTITY.get();
+    registerValuesEntityAvailable.setType(BalanceTypeValues.AVAILABLE);
+    registerValuesEntityAvailable.setRegisterId(registersEntity.getId());
+    registerValuesEntityAvailable.setProductInstanceId(registersEntity.getProductInstanceId());
+    registerValuesEntityAvailable.setBusinessDay(LocalDate.now());
+    registersValueRepository.save(registerValuesEntityAvailable);
 
-    UUID productId = registerValuesEntity.getProductInstanceId();
+    RegisterValuesEntity registerValuesEntityCurrent = REGISTER_VALUES_ENTITY.get();
+    registerValuesEntityCurrent.setType(BalanceTypeValues.CURRENT);
+    registerValuesEntityCurrent.setRegisterId(registersEntity.getId());
+    registerValuesEntityCurrent.setProductInstanceId(registersEntity.getProductInstanceId());
+    registerValuesEntityCurrent.setBusinessDay(LocalDate.now());
+    registersValueRepository.save(registerValuesEntityCurrent);
+
+    UUID productId = registerValuesEntityAvailable.getProductInstanceId();
     BigDecimal updateAmount = BigDecimal.valueOf(100.00);
 
     blockingService.updateAvailableAmountForRegister(productId, updateAmount);
 
-    Optional<RegisterValuesEntity> updateValue = registersValueRepository.findById(registerValuesEntity.getId());
+    Optional<RegisterValuesEntity> updateValue = registersValueRepository.findById(registerValuesEntityAvailable.getId());
     assertTrue(updateValue.isPresent());
 
     assertEquals(updateValue.get().getValue().setScale(2), updateAmount.setScale(2));
     assertNotEquals(subRegisterValuesEntity.getValue(), updateAmount);
 
-    registerValuesEntity.setBusinessDay(registerValuesEntity.getBusinessDay().minusDays(1));
+    registerValuesEntityAvailable.setBusinessDay(registerValuesEntityAvailable.getBusinessDay().minusDays(1));
 
     blockingService.updateAvailableAmountForRegister(productId, updateAmount);
 
-    RegisterValuesEntity createNewValue = registersValueRepository.findByRegisterIdAndBusinessDayNow(registersEntity.getId());
+    RegisterValuesEntity createNewValue = registersValueRepository.findByRegisterIdAndBusinessDayNow(registersEntity.getId(), BalanceTypeValues.AVAILABLE);
     assertNotNull(createNewValue);
 
     assertEquals(createNewValue.getValue().setScale(2), updateAmount.setScale(2));

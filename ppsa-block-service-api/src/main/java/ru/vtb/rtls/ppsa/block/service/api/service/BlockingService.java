@@ -207,9 +207,10 @@ public class BlockingService {
   }
 
   private void createRegisterValue(RegistersEntity register, BigDecimal heldAmount) {
-    RegisterValuesEntity registerValue = jooqRegistersValueRepository.findByRegisterIdAndBusinessDayNow(register.getId());
-    if (registerValue == null) {
-      registerValue = new RegisterValuesEntity()
+    RegisterValuesEntity registerValueAvailable =
+        jooqRegistersValueRepository.findByRegisterIdAndBusinessDayNow(register.getId(), BalanceTypeValues.AVAILABLE);
+    if (registerValueAvailable == null) {
+      registerValueAvailable = new RegisterValuesEntity()
               .setId(UUID.randomUUID())
               .setRegisterId(register.getId())
               .setValue(heldAmount)
@@ -218,11 +219,17 @@ public class BlockingService {
               .setType(BalanceTypeValues.AVAILABLE)
               .setBusinessDay(LocalDate.now())
               .setCalculationTime(timeService.getCurrentInstant());
-      jooqRegistersValueRepository.save(registerValue);
+      jooqRegistersValueRepository.save(registerValueAvailable);
     } else {
-      registerValue.setValue(heldAmount)
-              .setCalculationTime(timeService.getCurrentInstant());
-      jooqRegistersValueRepository.update(registerValue);
+      RegisterValuesEntity registerValueCurrent =
+          jooqRegistersValueRepository.findByRegisterIdAndBusinessDayNow(register.getId(), BalanceTypeValues.CURRENT);
+      if (registerValueCurrent.getValue().compareTo(heldAmount) >= 0) {
+        registerValueAvailable.setValue(heldAmount);
+      } else {
+        registerValueAvailable.setValue(registerValueCurrent.getValue());
+      }
+      registerValueAvailable.setCalculationTime(timeService.getCurrentInstant());
+      jooqRegistersValueRepository.update(registerValueAvailable);
     }
   }
 

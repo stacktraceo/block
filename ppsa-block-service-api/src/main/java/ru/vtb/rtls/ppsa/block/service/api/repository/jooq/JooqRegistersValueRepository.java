@@ -55,14 +55,14 @@ public class JooqRegistersValueRepository
         .map(record -> record.into(BalanceProjection.class));
   }
 
-  public RegisterValuesEntity findByRegisterIdAndBusinessDayNow(UUID registerId) {
+  public RegisterValuesEntity findByRegisterIdAndBusinessDayNow(UUID registerId, BalanceTypeValues type) {
     if (registerId == null) {
       return null;
     }
     return dsl.selectFrom(REGISTER_VALUES)
-            .where(REGISTER_VALUES.REGISTER_ID.eq(registerId))
-            .and(REGISTER_VALUES.BUSINESS_DAY.eq(LocalDate.now()))
-            .and(REGISTER_VALUES.TYPE.eq(BalanceTypeValues.AVAILABLE))
-            .fetchOneInto(RegisterValuesEntity.class);
+        .where(REGISTER_VALUES.REGISTER_ID.eq(registerId))
+        .and(REGISTER_VALUES.BUSINESS_DAY.eq(LocalDate.now()))
+        .and(REGISTER_VALUES.TYPE.eq(type))
+        .fetchOneInto(RegisterValuesEntity.class);
   }
 }
