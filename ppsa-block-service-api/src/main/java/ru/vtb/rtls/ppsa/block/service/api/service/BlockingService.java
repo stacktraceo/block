@@ -52,6 +52,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
@@ -206,14 +207,14 @@ public class BlockingService {
     createRegisterValue(subRegister, heldAmount);
   }
 
-  private void createRegisterValue(RegistersEntity register, BigDecimal heldAmount) {
+  private void createRegisterValue(RegistersEntity register, BigDecimal amount) {
     RegisterValuesEntity registerValueAvailable =
         jooqRegistersValueRepository.findByRegisterIdAndBusinessDayNow(register.getId(), BalanceTypeValues.AVAILABLE);
     if (registerValueAvailable == null) {
       registerValueAvailable = new RegisterValuesEntity()
               .setId(UUID.randomUUID())
               .setRegisterId(register.getId())
-              .setValue(heldAmount)
+              .setValue(amount)
               .setProductInstanceId(register.getProductInstanceId())
               .setRecordStatus(RecordStatus.CREATED)
               .setType(BalanceTypeValues.AVAILABLE)
@@ -222,9 +223,10 @@ public class BlockingService {
       jooqRegistersValueRepository.save(registerValueAvailable);
     } else {
       RegisterValuesEntity registerValueCurrent =
-          jooqRegistersValueRepository.findByRegisterIdAndBusinessDayNow(register.getId(), BalanceTypeValues.CURRENT);
-      if (registerValueCurrent.getValue().compareTo(heldAmount) >= 0) {
-        registerValueAvailable.setValue(heldAmount);
+          jooqRegistersValueRepository.findByRegisterIdAndLastBusiness(
+                  Objects.requireNonNullElse(register.getMainRegisterId(), register.getId()));
+      if (registerValueCurrent.getValue().compareTo(amount) >= 0) {
+        registerValueAvailable.setValue(amount);
       } else {
         registerValueAvailable.setValue(registerValueCurrent.getValue());
       }
@@ -604,6 +606,8 @@ public class BlockingService {
 
   private ProductInstanceBlocksEntity getProductInstanceBlockCommon(ProductInstanceEntity productInstance) {
     ProductInstanceBlocksEntity productInstanceBlock = new ProductInstanceBlocksEntity();
+    productInstanceBlock.setId(UUID.randomUUID());
+    productInstanceBlock.setEntityVersion(1);
     productInstanceBlock.setProductInstanceId(productInstance.getId());
     productInstanceBlock.setStatus(BlockingStatus.ACTIVATED.getName());
     productInstanceBlock.setDictCurrencyValue(RUB);

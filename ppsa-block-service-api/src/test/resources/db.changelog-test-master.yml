@@ -1,0 +1,5 @@
+databaseChangeLog:
+  - include:
+      file: classpath:/db.changelog/db.changelog-init-jooq.yml
+  - include:
+      file: classpath:/db/dict_changelog/db.changelog-init-jooq.yml

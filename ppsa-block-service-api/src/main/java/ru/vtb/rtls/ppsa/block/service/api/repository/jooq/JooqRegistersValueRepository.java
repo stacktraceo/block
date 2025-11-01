@@ -65,4 +65,16 @@ public class JooqRegistersValueRepository
         .and(REGISTER_VALUES.TYPE.eq(type))
         .fetchOneInto(RegisterValuesEntity.class);
   }
+
+  public RegisterValuesEntity findByRegisterIdAndLastBusiness(UUID registerId) {
+    if (registerId == null) {
+      return null;
+    }
+    return dsl.selectFrom(REGISTER_VALUES)
+            .where(REGISTER_VALUES.REGISTER_ID.eq(registerId))
+            .and(REGISTER_VALUES.TYPE.eq(BalanceTypeValues.CURRENT))
+            .orderBy(REGISTER_VALUES.BUSINESS_DAY.desc(), REGISTER_VALUES.CALCULATION_TIME.desc())
+            .limit(1)
+            .fetchOneInto(RegisterValuesEntity.class);
+  }
 }

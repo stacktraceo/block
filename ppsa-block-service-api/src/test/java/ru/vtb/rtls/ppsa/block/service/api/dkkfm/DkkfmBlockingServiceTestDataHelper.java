@@ -11,6 +11,10 @@ import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.RequestDetailsDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.RequestType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
+import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.CsrbProductEntity;
+import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictBranchesEntity;
+import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictCurrenciesEntity;
+import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictGsRegtypesEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
@@ -74,6 +78,26 @@ public class DkkfmBlockingServiceTestDataHelper {
       Instancio.of(ProductInstanceBlocksEntity.class)
           .set(field("id"), UUID.randomUUID())
           .create();
+  public static Supplier<DictCurrenciesEntity> DICT_CURRENCIES_ENTITY = () ->
+          Instancio.of(DictCurrenciesEntity.class)
+                  .set(field("id"), UUID.randomUUID())
+                  .create();
+
+  public static Supplier<DictGsRegtypesEntity> DICT_GS_REGTYPES_ENTITY = () ->
+          Instancio.of(DictGsRegtypesEntity.class)
+                  .set(field("id"), UUID.randomUUID())
+                  .create();
+
+  public static Supplier<DictBranchesEntity> DICT_BRANCHES_ENTITY = () ->
+          Instancio.of(DictBranchesEntity.class)
+                  .set(field("id"), UUID.randomUUID())
+                  .create();
+
+  public static Supplier<CsrbProductEntity> CSRB_PRODUCT_ENTITY = () ->
+          Instancio.of(CsrbProductEntity.class)
+                  .set(field("id"), UUID.randomUUID())
+                  .create();
+
 
   public static DkkfmRequestDto getDkkfmRequestDto(List<ProductDto> products, RequestDetailsDto requestDetailsDto) {
     DkkfmRequestDto dkkfmRequestDto = DKKFM_REQUEST_DTO.get();

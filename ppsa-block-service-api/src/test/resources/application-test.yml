@@ -9,7 +9,7 @@ spring:
   liquibase:
     schemas:
       master:
-        change-log: classpath:/db.changelog/db.changelog-init-jooq.yml
+        change-log: classpath:/db.changelog-test-master.yml
         default-schema: ppsa_master
     enabled: false
   application:
@@ -29,6 +29,11 @@ spring:
         retry.backoff.ms: 10000
         max.block.ms: 30000
     bootstrap-servers: ${spring.embedded.kafka.brokers}
+    security:
+      protocol: PLAINTEXT
+    ssl:
+      keystore-location: ""
+      truststore-location: ""
 
 logging:
   config: classpath:logback-local.xml
