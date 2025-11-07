@@ -54,6 +54,7 @@ import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.ACTIVATED;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
+import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.UPDATE;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E404;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E415;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E800;
@@ -195,7 +196,8 @@ public class BlockingRequestValidator {
   }
 
   private void checkDirection(String direction) {
-    if (direction != null && !Set.of(DEC.getFullName(), INC.getFullName()).contains(direction.toLowerCase(Locale.ROOT))) {
+    if (direction != null && !Set.of(DEC.getFullName(), INC.getFullName(), UPDATE.getFullName())
+        .contains(direction.toLowerCase(Locale.ROOT))) {
       throw new BusinessServiceException(E415);
     }
   }
