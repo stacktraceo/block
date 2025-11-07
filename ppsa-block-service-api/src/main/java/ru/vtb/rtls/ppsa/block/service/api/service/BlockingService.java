@@ -246,7 +246,7 @@ public class BlockingService {
             .setDictCurrency(register.getDictCurrency())
             .setDictGsRegtypes(register.getDictGsRegtypes())
             .setEndDate(register.getEndDate())
-            .setStartDate(register.getStartDate());
+            .setStartDate(LocalDate.now());
   }
 
   public void saveBlockWithFlag(ProductInstanceBlocksEntity productInstanceBlock, ProductInstanceFlagsEntity productInstancesFlag) {

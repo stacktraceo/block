@@ -3,19 +3,21 @@ package ru.vtb.rtls.ppsa.block.service.api.integration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
-import jakarta.transaction.Transactional;
 import org.junit.Assert;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.annotation.Rollback;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.shaded.org.checkerframework.checker.units.qual.A;
 import ru.vtb.omni.audit.core.properties.AuditMsProperties;
 import ru.vtb.ppsa.block.BaseResponse;
+import ru.vtb.ppsa.block.model.dto.blocking.request.CommonRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.ppsa.block.resource.BlockingResource;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
@@ -41,8 +43,6 @@ import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
 import ru.vtb.rtls.ppsa.dbmodel.collector.CommonEntityCollectorFactory;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
-import ru.vtb.rtls.ppsa.dbmodel.repository.RegistersRepository;
-import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.DictCurrencies;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.CsrbProductEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictBranchesEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictCurrenciesEntity;
@@ -66,9 +66,8 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.CSRB_PRODUCT_ENTITY;
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.DICT_BRANCHES_ENTITY;
@@ -81,6 +80,8 @@ import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTest
 
 public class BlockingIntegrationTest extends BaseApplicationTest {
 
+  private static final String MDMDL = "test";
+  private static final String CALLID = "test";
   private static final ObjectMapper mapper = new ObjectMapper();
 
   @Autowired
@@ -177,26 +178,61 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
 
   @BeforeEach
   void before() {
+
     blockingController = new BlockingController(blockingServiceFacade, additionalParamResolver);
+
+    productInstanceBlockRepository.deleteAll();
+    registersValueRepository.deleteAll();
+    registerRepository.deleteAll();
+    jooqProductInstanceBlockFlagsRepository.deleteAll();
+    productInstanceRepository.deleteAll();
+    csrbProductRepository.deleteAll();
   }
 
   @Test
   public void createArrest() throws IOException {
     ArrestRequestDto arrestRequestDataDto =
             mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
+    executeBlockingTest(
+            (a, m, c) ->
+                    blockingController.createArrest(arrestRequestDataDto, "test", "test"),
+            arrestRequestDataDto,
+            UUID.fromString(arrestRequestDataDto.getData().getId()),
+            arrestRequestDataDto.getData().getProductInstanceBlock().getAmount().getValue()
+    );
+  }
+
+  @Test
+  public void createTechArrest() throws IOException {
+    TechArrestRequestDto techArrestRequestDto =
+            mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
+    executeBlockingTest(
+            (a, m, c) ->
+                    blockingController.createTechArrest(techArrestRequestDto, "test", "test"),
+            techArrestRequestDto,
+            UUID.fromString(techArrestRequestDto.getData().getId()),
+            techArrestRequestDto.getData().getProductInstanceBlock().getAmount().getValue()
+    );
+  }
+
+  public <T extends CommonRequestDto<?>> void executeBlockingTest(
+          BlockingOperation<T> blockingOperation,
+          T requestDto, UUID id, BigDecimal amountBlock) {
+
     Assert.assertThrows("Экземпляр продукта не найден.",
-            BusinessServiceException.class, () -> blockingController.createArrest(arrestRequestDataDto, "test", "test"));
+            BusinessServiceException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
+
     ProductInstanceEntity productInstanceEntity = PRODUCT_INSTANCE_ENTITY.get();
-    productInstanceEntity.setId(UUID.fromString(arrestRequestDataDto.getData().getId()));
+    productInstanceEntity.setId(id);
     productInstanceEntity.setStatus(InstanceStatus.CLOSED);
     productInstanceRepository.save(productInstanceEntity);
     Assert.assertThrows("Для экземпляра продукта не найдена запись в таблице product_instance_flags",
-            BusinessServiceException.class, () -> blockingController.createArrest(arrestRequestDataDto, "test", "test"));
+            BusinessServiceException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
     ProductInstanceFlagsEntity flagsEntity = PRODUCT_INSTANCE_FLAGS_ENTITY.get();
-    flagsEntity.setProductInstanceId(UUID.fromString(arrestRequestDataDto.getData().getId()));
+    flagsEntity.setProductInstanceId(id);
     jooqProductInstanceBlockFlagsRepository.save(flagsEntity);
     Assert.assertThrows("Экземпляр продукта неактивен (находится в статусе close)",
-            BusinessServiceException.class, () -> blockingController.createArrest(arrestRequestDataDto, "test", "test"));
+            BusinessServiceException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
     productInstanceEntity.setStatus(InstanceStatus.ACTIVATED);
     productInstanceRepository.update(productInstanceEntity);
     RegistersEntity registersEntity = REGISTERS_ENTITY.get();
@@ -232,11 +268,11 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
     csrbProductEntity.setCode("milm");
     csrbProductRepository.save(csrbProductEntity);
 
-    BaseResponse<BlockingResponseDto> response = blockingController.createArrest(arrestRequestDataDto, "test", "test");
+    BaseResponse<BlockingResponseDto> response = blockingOperation.execute(requestDto, "test", "test");
     Assertions.assertNotNull(response);
 
     ProductInstanceBlocksEntity blocksEntity = productInstanceBlockRepository.findAll().get(0);
-    Assertions.assertEquals(blocksEntity.getBlockAmount(), arrestRequestDataDto.getData().getProductInstanceBlock().getAmount().getValue());
+    Assertions.assertEquals(blocksEntity.getBlockAmount(), amountBlock);
 
     RegistersEntity subRegister = registerRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productInstanceEntity.getId(), false);
     Assertions.assertNotNull(subRegister);
@@ -256,6 +292,4 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
     Assertions.assertEquals(subRegisterValuesEntity.getValue(), flags.getHeldBalance());
     Assertions.assertEquals(flagsEntity.getHasBlock() + 1, flags.getHasBlock());
   }
-
-
 }
