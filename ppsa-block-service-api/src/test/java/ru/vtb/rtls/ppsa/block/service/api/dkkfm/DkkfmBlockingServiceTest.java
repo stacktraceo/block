@@ -67,6 +67,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 import ru.vtb.rtls.ppsa.observability.audit.service.SingleMessageAuditService;
+import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.util.BusinessErrorContext;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -147,6 +148,8 @@ public class DkkfmBlockingServiceTest {
   private SingleMessageAuditService singleMessageAuditService;
   @MockBean
   private StreamingService streamingService;
+  @MockBean
+  private BusinessErrorContext businessErrorContext;
 
 
   @Autowired
@@ -926,7 +929,8 @@ public class DkkfmBlockingServiceTest {
         BlockingService blockingService,
         JooqProductInstanceBlockFlagsRepository productInstancesFlagRepository,
         ValidationService validationService,
-        OutboxService outboxService) {
+        OutboxService outboxService,
+        BusinessErrorContext businessErrorContext) {
       return new DkkfmBlockingService(
           objectUtils,
           productInstanceRepository,
@@ -938,7 +942,8 @@ public class DkkfmBlockingServiceTest {
           blockingService,
           productInstancesFlagRepository,
           validationService,
-          outboxService);
+          outboxService,
+          businessErrorContext);
     }
 
     @Bean

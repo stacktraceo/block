@@ -17,7 +17,6 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.db.CreateDbRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
-import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
 import ru.vtb.rtls.ppsa.block.service.api.mapper.BlockingEventMapper;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
@@ -36,6 +35,7 @@ import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceBlocksRepository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
+import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.time.Clock;
 import java.util.List;

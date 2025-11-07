@@ -24,11 +24,11 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequest
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
-import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
 import ru.vtb.rtls.ppsa.block.service.api.exception.FasException;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
+import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.math.BigDecimal;
 import java.util.List;

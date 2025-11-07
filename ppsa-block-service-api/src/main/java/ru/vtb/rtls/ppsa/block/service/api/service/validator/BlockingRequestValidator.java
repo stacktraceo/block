@@ -16,10 +16,10 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBa
 import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBankruptProdInstBlockDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestProductInstanceBlockDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
-import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
+import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
@@ -67,10 +67,8 @@ import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E909;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E916;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E925;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.BlockingConstants.TECHARREST_FNS;
-import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.ProductTypes.PRODUCT_TYPE_NS;
-import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.ProductTypes.PRODUCT_TYPE_VKL;
+import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes.RUB;
 
 @Slf4j
 @Service
@@ -83,10 +81,6 @@ public class BlockingRequestValidator {
           TECHARREST_FNS_3, TECHARREST_FNS_4, TECHARREST_DEP_FNS_2, TECHARREST_DEP_FNS_3, TECHARREST_DEP_FNS_4, TECHARREST_ID_1,
           TECHARREST_ID_2, TECHARREST_ID_3, TECHARREST_ID_4, TECHARREST_ID_5, TECHARREST_ID_ARBTR_1, TECHARREST_ID_ARBTR_2,
       TECHARREST_ID_ARBTR_3, TECHARREST_ID_ARBTR_4, TECHARREST_ID_ARBTR_5);
-  private static final Set<ProductInstanceBlockType> TECHARREST_DEP_FNS = Set.of(TECHARREST_DEP_FNS_2, TECHARREST_DEP_FNS_3,
-          TECHARREST_DEP_FNS_4);
-  private static final Set<ProductInstanceBlockType> TECHARREST_FSSP = Set.of(TECHARREST_ID_1, TECHARREST_ID_2,
-          TECHARREST_ID_3, TECHARREST_ID_4, TECHARREST_ID_5);
 
   private final JooqProductInstanceBlockRepository productInstanceBlockRepository;
 
@@ -103,11 +97,8 @@ public class BlockingRequestValidator {
     log.info("## Валидация TechArrest");
     TechArrestProductInstanceBlockDto productInstanceBlock = requestData.getData().getProductInstanceBlock();
     validateArrestCommon(productInstanceBlock, productInstance, TECH_ARREST_VALID_BLOCK_TYPES);
-    //TODO заменить STUB_CLASS_ID на productInstance.getClassId()
-    String classId = "STUB_CLASS_ID";
     String blockType = productInstanceBlock.getType();
-    checkAmountValueGreaterThanZero(classId, blockType, productInstanceBlock.getAmount().getValue());
-    checkProductClass(classId, blockType);
+    checkAmountValueGreaterThanZero(blockType, productInstanceBlock.getAmount().getValue());
     log.info("## Валидация TechArrest окончена");
   }
 
@@ -156,17 +147,9 @@ public class BlockingRequestValidator {
     }
   }
 
-  private void checkAmountValueGreaterThanZero(String classId, String blockType, BigDecimal amountValue) {
-    if (PRODUCT_TYPE_NS.equals(classId) && blockTypeIsNotOneOf(blockType, TECHARREST_FNS) && equalsToZero(amountValue)) {
+  private void checkAmountValueGreaterThanZero(String blockType, BigDecimal amountValue) {
+    if (blockTypeIsNotOneOf(blockType, TECHARREST_FNS) && equalsToZero(amountValue)) {
       throw new BusinessServiceException(E905);
-    }
-  }
-
-  private void checkProductClass(String classId, String blockType) {
-    if ((PRODUCT_TYPE_NS.equals(classId) && blockTypeIsNotOneOf(blockType, TECHARREST_FNS)
-            || (PRODUCT_TYPE_VKL.equals(classId) && blockTypeIsNotOneOf(blockType, TECHARREST_DEP_FNS)))
-            && blockTypeIsNotOneOf(blockType, TECHARREST_FSSP)) {
-      throw new BusinessServiceException(E925);
     }
   }
 
@@ -178,8 +161,7 @@ public class BlockingRequestValidator {
     log.info("## Валидация изменения блокировки/ареста");
     ChangeReqProductInstanceBlockDto reqProdInstBlock = requestData.getData().getProductInstanceBlock();
     checkDirection(reqProdInstBlock.getDirection());
-    //TODO productInstance.getDictCurrencyCode())
-    checkDictCurrency(reqProdInstBlock.getAmount().getCurrency(), "RUB"); //TODO productInstance.getDictCurrencyCode()
+    checkDictCurrency(reqProdInstBlock.getAmount().getCurrency(), RUB);
     ProductInstanceBlocksEntity fetchedProdInstBlock = validateExistingProdInstBlockChangeReq(
             reqProdInstBlock.getId(),
             requestData.getData().getId());

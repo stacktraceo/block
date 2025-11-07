@@ -17,7 +17,6 @@ import ru.vtb.ppsa.block.model.dto.blocking.response.ProductInstanceBlockRespons
 import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
-import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
@@ -25,6 +24,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
+import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;

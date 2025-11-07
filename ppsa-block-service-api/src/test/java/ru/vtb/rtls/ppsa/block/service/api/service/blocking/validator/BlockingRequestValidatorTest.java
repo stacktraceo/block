@@ -21,11 +21,11 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
-import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
+import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.io.File;
 import java.io.IOException;

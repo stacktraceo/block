@@ -38,6 +38,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
+import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.util.BusinessErrorContext;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -66,7 +67,6 @@ public class DkkfmBlockingService {
   private static final Set<InstanceStatus> STATUSES_TO_PREVENT_STREAMING = Set.of(InstanceStatus.CLOSED, InstanceStatus.DEACTIVATED);
 
   private static final String NOT_UNIQUE_PRODUCT_NUMBER_ERROR = "В списке продуктов есть экземпляры с одинаковыми productNumber";
-  private static final String UASP_STREAMING_ERROR = "Ошибка при создании события изменения статуса блокировки '{}' с типом = {}, mdmId={}";
   private static final String MESSAGE_ID_HEADER = "uip-message-id";
 
   private final ObjectUtils objectUtils;
@@ -80,6 +80,7 @@ public class DkkfmBlockingService {
   private final JooqProductInstanceBlockFlagsRepository productInstancesFlagRepository;
   private final ValidationService validationService;
   private final OutboxService outboxService;
+  private final BusinessErrorContext businessErrorContext;
 
   @SneakyThrows
   @Transactional
@@ -151,6 +152,7 @@ public class DkkfmBlockingService {
     ProductInstanceEntity productInstance = productInstanceRepository.findById(productId).orElse(null);
     if (productInstance == null) {
       setError(requestDetails, result, E1600.message());
+      businessErrorContext.mark(E1600.code());
       dkkfmData.setProductDto(result);
       return dkkfmData;
     }
@@ -250,6 +252,7 @@ public class DkkfmBlockingService {
     // Проверка blockAmount
     if (!isBlockAmountValid(requestDetails)) {
       setError(requestDetails, result, E905.message());
+      businessErrorContext.mark(E905.code());
       dkkfmData.setProductDto(result);
       return dkkfmData;
     }
@@ -260,6 +263,7 @@ public class DkkfmBlockingService {
     ProductInstanceEntity productInstance = productInstanceRepository.findById(productId).orElse(null);
     if (productInstance == null) {
       setError(requestDetails, result, E1600.message());
+      businessErrorContext.mark(E1600.code());
       dkkfmData.setProductDto(result);
       return dkkfmData;
     }
@@ -268,6 +272,7 @@ public class DkkfmBlockingService {
     if (productInstance.getStatus() == InstanceStatus.CLOSED) {
       setProductDtoResponseData(result, productInstance, requestDetails);
       setError(requestDetails, result, E1629.message());
+      businessErrorContext.mark(E1629.code());
       dkkfmData.setProductDto(result);
       return dkkfmData;
     }
@@ -499,6 +504,7 @@ public class DkkfmBlockingService {
     AccountDto result = objectUtils.clone(accountDto);
     result.setBlockResult(ResponseResultType.ERROR);
     result.setErrorDescription(E918.message());
+    businessErrorContext.mark(E918.code());
     return result;
   }
 
@@ -506,6 +512,7 @@ public class DkkfmBlockingService {
     CardDto result = objectUtils.clone(cardDto);
     result.setBlockResult(ResponseResultType.ERROR);
     result.setErrorDescription(E918.message());
+    businessErrorContext.mark(E918.code());
     return result;
   }
 }

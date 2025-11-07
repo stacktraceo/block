@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import ru.vtb.ppsa.block.BaseResponse;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
+import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.util.UUID;
 import java.util.stream.Collectors;

@@ -1,6 +1,6 @@
 package ru.vtb.rtls.ppsa.block.service.api.exception;
 
-import ru.vtb.rtls.ppsa.block.service.api.utils.ErrorCode;
+import ru.vtb.rtls.ppsa.observability.exception.ErrorCode;
 
 public final class CustomBusinessError {
 
@@ -25,7 +25,6 @@ public final class CustomBusinessError {
   public static final ErrorCode E917 = new ErrorCode(917, "Блокировка такого типа уже установлена");
   public static final ErrorCode E918 = new ErrorCode(918, "Продукт не ведется в PPSA");
   public static final ErrorCode E919 = new ErrorCode(919, "Тип блокировки 3 (ЗСК) не обрабатывается в PPSA");
-  public static final ErrorCode E925 = new ErrorCode(925, "Класс продукта не соответствует типу техареста");
 
   // 16xx
   public static final ErrorCode E1600 = new ErrorCode(1600, "Экземпляр продукта не найден.");

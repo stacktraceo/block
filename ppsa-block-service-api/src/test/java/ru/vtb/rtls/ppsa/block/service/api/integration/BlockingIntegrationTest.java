@@ -23,7 +23,6 @@ import ru.vtb.ppsa.block.resource.BlockingResource;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.BaseApplicationTest;
 import ru.vtb.rtls.ppsa.block.service.api.controller.BlockingController;
-import ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqOperationsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
@@ -59,6 +58,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 import ru.vtb.rtls.ppsa.observability.audit.aspect.SingleMessageAuditAspect;
 import ru.vtb.rtls.ppsa.observability.audit.resolver.SingleMessageServletWebAdditionalParamResolver;
 import ru.vtb.rtls.ppsa.observability.audit.service.SingleMessageAuditService;
+import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.io.File;
 import java.io.IOException;

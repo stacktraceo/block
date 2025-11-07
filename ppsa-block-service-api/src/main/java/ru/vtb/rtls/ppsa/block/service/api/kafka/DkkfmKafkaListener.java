@@ -17,6 +17,8 @@ import ru.vtb.rtls.ppsa.block.service.api.exception.KafkaJsonParseException;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
 import ru.vtb.rtls.ppsa.observability.audit.service.SingleMessageAuditService;
+import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.annotation.Metric;
+import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.processor.MethodMetricProcessor;
 
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -36,6 +38,7 @@ public class DkkfmKafkaListener {
   private final ValidationService validationService;
   private final SingleMessageAuditService auditService;
 
+  @Metric(processor = MethodMetricProcessor.class)
   @KafkaListener(
       topics = "${dkkfm.request-topic}",
       groupId = "${dkkfm.kafka.consumer.group-id}-request"

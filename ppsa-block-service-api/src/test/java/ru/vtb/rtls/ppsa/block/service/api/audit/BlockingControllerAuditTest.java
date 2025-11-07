@@ -20,6 +20,7 @@ import ru.vtb.rtls.ppsa.block.service.api.configuration.BaseApplicationTest;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.EventBuilderService;
 import ru.vtb.rtls.ppsa.dbmodel.collector.CommonEntityCollectorFactory;
+import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.util.UUID;
 
@@ -87,7 +88,7 @@ class BlockingControllerAuditTest extends BaseApplicationTest {
     String requestJson = loadJson("data/BlockingTest/TechArrestRequestDto.json");
 
     when(blockingServiceFacade.createTechArrest(any()))
-        .thenThrow(new ru.vtb.rtls.ppsa.block.service.api.exception.BusinessServiceException(
+        .thenThrow(new BusinessServiceException(
             800, "Имитация бизнес-ошибки"));
 
     HttpHeaders headers = createHeader(UUID.randomUUID().toString());
