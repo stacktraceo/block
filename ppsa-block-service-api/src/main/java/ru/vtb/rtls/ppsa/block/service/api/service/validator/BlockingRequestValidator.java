@@ -52,6 +52,7 @@ import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_ARBTR_4;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_ARBTR_5;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.ACTIVATED;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
+import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.SLEEP;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.UPDATE;
@@ -65,6 +66,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E905;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E906;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E909;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E912;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E916;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.BlockingConstants.TECHARREST_FNS;
@@ -165,7 +167,16 @@ public class BlockingRequestValidator {
     ProductInstanceBlocksEntity fetchedProdInstBlock = validateExistingProdInstBlockChangeReq(
             reqProdInstBlock.getId(),
             requestData.getData().getId());
-
+    //status Sleep
+    if (SLEEP.getName().equals(fetchedProdInstBlock.getStatus())) {
+      if (DEC.getFullName().equalsIgnoreCase(reqProdInstBlock.getDirection())
+              || (reqProdInstBlock.getDirection() == null && equalsToZero(reqProdInstBlock.getAmount().getValue()))) {
+        throw new BusinessServiceException(E912);
+      }
+      if (INC.getFullName().equalsIgnoreCase(reqProdInstBlock.getDirection())) {
+        checkAmountValueEqZero(reqProdInstBlock.getAmount().getValue());
+      }
+    }
     //status Activated
     if (ACTIVATED.getName().equals(fetchedProdInstBlock.getStatus())) {
       if (reqProdInstBlock.getDirection() == null

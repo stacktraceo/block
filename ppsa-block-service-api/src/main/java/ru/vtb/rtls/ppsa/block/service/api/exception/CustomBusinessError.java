@@ -20,6 +20,7 @@ public final class CustomBusinessError {
   public static final ErrorCode E906 = new ErrorCode(906, "Отсутствует изменение в сумме блокировки");
   public static final ErrorCode E907 = new ErrorCode(907, "Уменьшение суммы блокировки на указанное значение невозможно");
   public static final ErrorCode E909 = new ErrorCode(909, "Найдено более одной блокировки.");
+  public static final ErrorCode E912 = new ErrorCode(912, "Блокировка неактивна.");
   public static final ErrorCode E914 = new ErrorCode(914, "ФАС не рассчитан.");
   public static final ErrorCode E916 = new ErrorCode(916, "Блокировки связана с другим экземпляром продукта");
   public static final ErrorCode E917 = new ErrorCode(917, "Блокировка такого типа уже установлена");
