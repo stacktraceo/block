@@ -52,9 +52,9 @@ public class BlockMetricNames implements MetricNamesInterface {
   public static final String METHOD_CREATE_ARREST = "createArrest";
   public static final String METHOD_CREATE_TECH_ARREST = "createTechArrest";
   public static final String METHOD_CREATE_DB = "createDb";
-  public static final String METHOD_COURT = "court";
-  public static final String METHOD_SUSPENSION = "suspension";
-  public static final String METHOD_BANKRUPT = "bankrupt";
+  public static final String METHOD_COURT = "createCourt";
+  public static final String METHOD_SUSPENSION = "createSuspension";
+  public static final String METHOD_BANKRUPT = "createBankrupt";
   public static final String METHOD_CANCEL = "cancel";
   public static final String METHOD_CHANGE = "change";
   public static final String METHOD_DKKFM = "listenRequestTopic";

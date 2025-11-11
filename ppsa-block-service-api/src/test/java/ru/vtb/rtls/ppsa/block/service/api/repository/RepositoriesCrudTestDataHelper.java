@@ -4,6 +4,7 @@ import org.instancio.Instancio;
 import org.mockito.internal.util.Supplier;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
 import ru.vtb.rtls.ppsa.dbmodel.enums.OperationStatus;
+import ru.vtb.rtls.ppsa.dbmodel.enums.RegisterStatus;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.OperationsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
@@ -64,6 +65,7 @@ public class RepositoriesCrudTestDataHelper {
                   .set(field("subRegisterType"), null)
                   .set(field("mainRegisterId"), null)
                   .set(field("endDate"), null)
+                  .set(field("status"), RegisterStatus.ACTIVE)
                   .create();
 
   public static OperationsEntity getOperationEntity(UUID productInstanceId, LocalDate date) {
