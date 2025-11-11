@@ -13,12 +13,10 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlMergeMode;
 import ru.vtb.rtls.ppsa.dbmodel.config.JooqMasterProperties;
-import ru.vtb.rtls.ppsa.dbmodel.repository.BlockTypeRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.EventRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.OperationsRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstance229fzBasketHistoryRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstance229fzBasketRepository;
-import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceBlocksRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceFlagRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceOperStatusHistPartitionRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceOperations229fAllocationHoldRepository;
@@ -27,16 +25,12 @@ import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.RegisterValuesRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.RegistersRepository;
 import ru.vtb.rtls.ppsa.dictionary.model.configuration.JooqDictionaryProperties;
-import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictGsRegtypesEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.CsrbProductRepository;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.DictBranchesRepository;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.DictCurrenciesRepository;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.DictGsRegtypesRepository;
 
 import javax.sql.DataSource;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneId;
 
 @Profile("test")
 @Configuration
@@ -112,11 +106,6 @@ public class TestLiquibaseConfig {
   @Bean
   public ProductInstanceOperStatusHistPartitionRepository productInstanceOperStatusHistPartitionRepository(JooqMasterProperties properties, DSLContext dsl) {
     return new ProductInstanceOperStatusHistPartitionRepository(properties, dsl);
-  }
-
-  @Bean
-  public BlockTypeRepository blockTypeRepository(JooqMasterProperties properties, DSLContext dsl) {
-    return new BlockTypeRepository(properties, dsl);
   }
 
   @Bean

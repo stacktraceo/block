@@ -24,7 +24,7 @@
         <ppsa-logic-model.version>3.0.25</ppsa-logic-model.version>
         <ppsa-common.version>3.0.59</ppsa-common.version>
         <ppsa-observability-starter.version>3.0.19</ppsa-observability-starter.version>
-        <ppsa-db-master-model-starter.version>3.0.122</ppsa-db-master-model-starter.version>
+        <ppsa-db-master-model-starter.version>3.0.128</ppsa-db-master-model-starter.version>
         <ppsa-db-dictionary-model-starter.version>3.0.45</ppsa-db-dictionary-model-starter.version>
         <pprs-sr-producer-starter.version>3.0.103</pprs-sr-producer-starter.version>
         <jackson-annotations.version>2.15.3</jackson-annotations.version>
