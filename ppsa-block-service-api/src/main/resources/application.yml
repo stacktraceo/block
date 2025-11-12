@@ -58,6 +58,8 @@ logging:
   level:
     root: ${LOGGING_LEVEL_ROOT:INFO}
     ru.vtb.rtls.ppsa: ${LOGGING_LEVEL:INFO}
+    ru.vtb.rtls.pprs.smartreplication: ${SMART_REPLICATION_LOGGING_LEVEL:INFO}
+    ru.vtb.smartreplication: ${SMART_REPLICATION_LOGGING_LEVEL:INFO}
 
 dkkfm:
   enabled: ${DKKFM_ENABLED:false}
