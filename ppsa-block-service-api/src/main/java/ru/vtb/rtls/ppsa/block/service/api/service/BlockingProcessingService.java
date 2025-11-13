@@ -147,7 +147,7 @@ public class BlockingProcessingService {
     ChangeReqDataDto data = changeReqDto.getData();
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
-    if (changeReqDto.getData().getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) <= 0) {
+    if (changeReqDto.getData().getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0) {
       throw new BusinessServiceException(E800, ", поле Amount меньше 0");
     }
     ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)

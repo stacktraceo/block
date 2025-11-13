@@ -9,7 +9,6 @@ public interface BlockingEventMapper {
 
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "entityVersion", ignore = true)
-  @Mapping(target = "dictCurrencyValue", ignore = true)
   ProductInstanceBlocksEntity mapProdInstBlock(ProductInstanceBlocksEntity source);
 
 }

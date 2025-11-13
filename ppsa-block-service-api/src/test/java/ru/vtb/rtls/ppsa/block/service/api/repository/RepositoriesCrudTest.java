@@ -234,7 +234,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
 
     assertNotNull(updated);
     assertEquals("UPDATED_STATUS", updated.getStatus());
-    assertEquals(currentInstant.plus(Duration.ofHours(3)), updated.getEndDate());
+    assertEquals(currentInstant, updated.getEndDate());
   }
 
   @Test

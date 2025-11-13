@@ -48,6 +48,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -303,73 +304,73 @@ public class BlockingService {
                                                                       ChangeReqProductInstanceBlockDto reqProdInstBlock,
                                                                       ProductInstanceBlocksEntity fetchedProdInstBlock) {
     BigDecimal zeroBigDecimal = BigDecimal.ZERO;
+    Instant nowTime = timeService.getCurrentInstant();
+
     if (BlockingStatus.SLEEP.getName().equals(fetchedProdInstBlock.getStatus())) {
-      ProductInstanceBlocksEntity clonedBlock =
-              cloneActiveProductInstanceBlock(
-                      fetchedProdInstBlock, null, productInstance,
-                      reqProdInstBlock.getAmount().getValue()
-              );
+      ProductInstanceBlocksEntity clonedBlock = cloneActiveProductInstanceBlock(
+          fetchedProdInstBlock, null, productInstance, reqProdInstBlock.getAmount().getValue()
+      );
+      clonedBlock.setSentFas(zeroBigDecimal);
 
+      closeBlock(fetchedProdInstBlock, nowTime);
       ProductInstanceFlagsEntity productInstancesFlag = getProdInstFlagWithIncrHasBlock(productInstance.getId(), false);
+
+      updateBlocks(fetchedProdInstBlock);
       saveBlockWithFlag(clonedBlock, productInstancesFlag);
-    } else if (BlockingStatus.ACTIVATED.getName().equals(fetchedProdInstBlock.getStatus())) {
-      BigDecimal blockAmount = fetchedProdInstBlock.getBlockAmount();
+      return clonedBlock;
+    }
 
-      // Activated+decrease+amount>0
-      if (DEC.getFullName().equalsIgnoreCase(reqProdInstBlock.getDirection())) {
-        blockAmount = blockAmount.subtract(reqProdInstBlock.getAmount().getValue());
+    if (BlockingStatus.ACTIVATED.getName().equals(fetchedProdInstBlock.getStatus())) {
+      BigDecimal blockAmount = Objects.requireNonNullElse(fetchedProdInstBlock.getBlockAmount(), zeroBigDecimal);
+      String direction = reqProdInstBlock.getDirection();
 
-        if (blockAmount.compareTo(zeroBigDecimal) <= 0) {
-          fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
-          fetchedProdInstBlock.setStatus(BlockingStatus.SLEEP.getName());
-          ProductInstanceFlagsEntity productInstancesFlag = getProdInstFlagWithDecrHasBlock(productInstance.getId(), false);
-          saveBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
+      if (DEC.getFullName().equalsIgnoreCase(direction)) {
+        BigDecimal newAmount = blockAmount.subtract(reqProdInstBlock.getAmount().getValue());
+        if (newAmount.compareTo(zeroBigDecimal) <= 0) {
+          toSleepWithFlag(fetchedProdInstBlock, nowTime, productInstance.getId());
         } else {
-          fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
-          fetchedProdInstBlock.setStatus(CLOSED.getName());
-          ProductInstanceBlocksEntity clonedBlock =
-              cloneActiveProductInstanceBlock(
-                  fetchedProdInstBlock, reqProdInstBlock, productInstance, blockAmount
-              );
-          saveBlocks(clonedBlock);
-          updateBlocks(fetchedProdInstBlock);
-          return clonedBlock;
+          return replaceWithAmount(fetchedProdInstBlock, reqProdInstBlock, productInstance, newAmount, nowTime);
         }
-
-        //Activated+increase+amount>0
-      } else if (INC.getFullName().equalsIgnoreCase(reqProdInstBlock.getDirection())) {
-        blockAmount = blockAmount.add(reqProdInstBlock.getAmount().getValue());
-        fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
-        fetchedProdInstBlock.setStatus(CLOSED.getName());
-        ProductInstanceBlocksEntity clonedBlock =
-            cloneActiveProductInstanceBlock(
-                fetchedProdInstBlock, reqProdInstBlock, productInstance, blockAmount
-            );
-        saveBlocks(clonedBlock);
-        updateBlocks(fetchedProdInstBlock);
-        return clonedBlock;
-        //Activated+empty+amount=0
-      } else if (reqProdInstBlock.getDirection() == null || UPDATE.getFullName().equalsIgnoreCase(reqProdInstBlock.getDirection())) {
+      } else if (INC.getFullName().equalsIgnoreCase(direction)) {
+        BigDecimal newAmount = blockAmount.add(reqProdInstBlock.getAmount().getValue());
+        return replaceWithAmount(fetchedProdInstBlock, reqProdInstBlock, productInstance, newAmount, nowTime);
+      } else if (direction == null || UPDATE.getFullName().equalsIgnoreCase(direction)) {
         if (reqProdInstBlock.getAmount().getValue().compareTo(zeroBigDecimal) == 0) {
-          fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
-          fetchedProdInstBlock.setStatus(BlockingStatus.SLEEP.getName());
-          ProductInstanceFlagsEntity productInstancesFlag = getProdInstFlagWithDecrHasBlock(productInstance.getId(), false);
-          saveBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
+          toSleepWithFlag(fetchedProdInstBlock, nowTime, productInstance.getId());
         } else {
-          fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
-          fetchedProdInstBlock.setStatus(CLOSED.getName());
-          ProductInstanceBlocksEntity clonedBlock =
-                  cloneActiveProductInstanceBlock(
-                          fetchedProdInstBlock, reqProdInstBlock, productInstance,
-                          reqProdInstBlock.getAmount().getValue()
-                  );
-          saveBlocks(clonedBlock);
-          updateBlocks(fetchedProdInstBlock);
-          return clonedBlock;
+          return replaceWithAmount(fetchedProdInstBlock, reqProdInstBlock, productInstance,
+              reqProdInstBlock.getAmount().getValue(), nowTime);
         }
       }
     }
+
     return fetchedProdInstBlock;
+  }
+
+  private void closeBlock(ProductInstanceBlocksEntity block, Instant now) {
+    block.setEndDate(now);
+    block.setStatus(CLOSED.getName());
+    block.setChangeDate(now);
+  }
+
+  private void toSleepWithFlag(ProductInstanceBlocksEntity block, Instant now, UUID productInstanceId) {
+    block.setEndDate(now);
+    block.setStatus(BlockingStatus.SLEEP.getName());
+    block.setChangeDate(now);
+    ProductInstanceFlagsEntity productInstancesFlag = getProdInstFlagWithDecrHasBlock(productInstanceId, false);
+    updateBlockWithFlag(block, productInstancesFlag);
+  }
+
+  private ProductInstanceBlocksEntity replaceWithAmount(ProductInstanceBlocksEntity current,
+                                                        ChangeReqProductInstanceBlockDto req,
+                                                        ProductInstanceEntity productInstance,
+                                                        BigDecimal newAmount,
+                                                        Instant now) {
+    closeBlock(current, now);
+    ProductInstanceBlocksEntity clonedBlock = cloneActiveProductInstanceBlock(current, req, productInstance, newAmount);
+    saveBlocks(clonedBlock);
+    updateBlocks(current);
+    return clonedBlock;
   }
 
   public void saveBlocks(ProductInstanceBlocksEntity productInstanceBlocks) {
@@ -410,15 +411,17 @@ public class BlockingService {
           BlockingStatus status
   ) {
     ProductInstanceFlagsEntity productInstancesFlag;
-    if (isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType(), ARREST)
-            || isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType(), TECHARREST)
+    if ((isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType(), ARREST)
+            || isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType(), TECHARREST))
             && !BlockingStatus.SLEEP.equals(status)) {
       productInstancesFlag = getProdInstFlagWithDecrHasBlock(productInstance.getId(), false);
     } else {
       productInstancesFlag = getProdInstFlagWithDecrHasLock(productInstance.getId(), false);
     }
-
-    updateBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
+    if (!BlockingStatus.SLEEP.equals(status)) {
+      updateBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
+    }
+    saveBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
   }
 
   private boolean isBlockTypeBelongsToParentType(String blockType, String parentType) {
@@ -471,8 +474,8 @@ public class BlockingService {
     clonedBlock.setStatus(BlockingStatus.ACTIVATED.getName());
     clonedBlock.setStartDate(timeService.getCurrentInstant());
     clonedBlock.setEndDate(null);
+    clonedBlock.setChangeDate(timeService.getCurrentInstant());
     clonedBlock.setBlockAmount(blockAmount);
-    clonedBlock.setDictCurrencyValue(RUB);
     return clonedBlock;
   }
 
@@ -574,19 +577,18 @@ public class BlockingService {
           ProductInstanceBlocksEntity fetchedProdInstBlock,
           ProductInstanceEntity productInstance
   ) {
+    Instant nowTime = timeService.getCurrentInstant();
     if (BlockingStatus.SLEEP.getName().equals(fetchedProdInstBlock.getStatus())) {
       ProductInstanceBlocksEntity clonedBlock = mapper.mapProdInstBlock(fetchedProdInstBlock);
-      clonedBlock.setProductInstanceId(productInstance.getId());
-      clonedBlock.setStatus(CLOSED.getName());
-      clonedBlock.setStartDate(timeService.getCurrentInstant());
-      clonedBlock.setEndDate(timeService.getCurrentInstant());
-      clonedBlock.setDictCurrencyValue(fetchedProdInstBlock.getDictCurrencyValue());
+      clonedBlock.setStartDate(nowTime);
+      closeBlock(clonedBlock, nowTime);
+      closeBlock(fetchedProdInstBlock, nowTime);
+      updateBlocks(fetchedProdInstBlock);
       saveBlockAndDecrementFlag(clonedBlock, productInstance, BlockingStatus.SLEEP);
       return clonedBlock;
       //Status Activated
     } else if (BlockingStatus.ACTIVATED.getName().equals(fetchedProdInstBlock.getStatus())) {
-      fetchedProdInstBlock.setEndDate(timeService.getCurrentInstant());
-      fetchedProdInstBlock.setStatus(CLOSED.getName());
+      closeBlock(fetchedProdInstBlock, nowTime);
       saveBlockAndDecrementFlag(fetchedProdInstBlock, productInstance, BlockingStatus.ACTIVATED);
     }
     return fetchedProdInstBlock;
