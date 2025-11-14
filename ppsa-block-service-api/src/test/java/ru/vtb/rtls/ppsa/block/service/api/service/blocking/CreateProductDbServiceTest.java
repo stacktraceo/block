@@ -30,6 +30,7 @@ import ru.vtb.rtls.ppsa.block.service.api.service.CreateProductDbService;
 import ru.vtb.rtls.ppsa.block.service.api.service.StreamingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
+import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceHeldAmountService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalancePostBlockService;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceBlocksRepository;
@@ -104,6 +105,8 @@ class CreateProductDbServiceTest {
   private CreateProductDbService createProductDbService;
   @MockBean
   private StreamingService streamingService;
+  @MockBean
+  private CalcBalanceHeldAmountService calcBalanceHeldAmountService;
 
   @BeforeEach
   public void setUpSuccessfulScenario() {
@@ -258,7 +261,8 @@ class CreateProductDbServiceTest {
                                     BlockingEventMapper mapper,
                                     TimeService timeService,
                                     CalcBalanceBalanceAvailableService calcBalanceBalanceAvailableService,
-                                    CalcBalancePostBlockService calcBalancePostBlockService) {
+                                    CalcBalancePostBlockService calcBalancePostBlockService,
+                                    CalcBalanceHeldAmountService calcBalanceHeldAmountService) {
       return new BlockingService(blockingRequestValidator,
           jooqProductInstanceBlockRepository,
           jooqRegistersRepository,
@@ -267,7 +271,8 @@ class CreateProductDbServiceTest {
           mapper,
           timeService,
           calcBalanceBalanceAvailableService,
-          calcBalancePostBlockService
+          calcBalancePostBlockService,
+          calcBalanceHeldAmountService
       );
     }
 

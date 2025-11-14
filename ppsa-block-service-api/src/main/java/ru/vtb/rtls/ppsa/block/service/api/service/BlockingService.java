@@ -23,11 +23,13 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBa
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestProductInstanceBlockDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDataDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.response.AmountResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.ProductInstanceAccountDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.ProductInstanceBlockResponseDto;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
+import ru.vtb.rtls.ppsa.block.service.api.exception.FasException;
 import ru.vtb.rtls.ppsa.block.service.api.mapper.BlockingEventMapper;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
@@ -36,6 +38,7 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersValueRepo
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
 import ru.vtb.rtls.ppsa.calcbalance.model.dto.AvailableBalanceDto;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
+import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceHeldAmountService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalancePostBlockService;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
 import ru.vtb.rtls.ppsa.dbmodel.enums.RecordStatus;
@@ -61,7 +64,7 @@ import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.UPDATE;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1630;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E800;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E914;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes.RUB;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.OCBA;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.PPSA;
@@ -87,14 +90,12 @@ public class BlockingService {
   private final TimeService timeService;
   private final CalcBalanceBalanceAvailableService calcBalanceAvailableService;
   private final CalcBalancePostBlockService calcBalancePostBlockService;
+  private final CalcBalanceHeldAmountService calcBalanceHeldAmountService;
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public BlockingResultsDto<BlockingResponseDto> createArrest(ArrestRequestDto createArrestReqData,
                                                               ProductInstanceEntity productInstance) {
     ArrestRequestDataDto data = createArrestReqData.getData();
-    if (data.getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0) {
-      throw new BusinessServiceException(E800, ", поле Amount меньше 0");
-    }
     UUID prodInstId = UUID.fromString(data.getId());
     blockingRequestValidator.validateArrest(createArrestReqData, productInstance);
     ArrestProductInstanceBlockDto requestProductInstanceBlock = data.getProductInstanceBlock();
@@ -105,17 +106,17 @@ public class BlockingService {
 
     ProductInstanceAccountDto productInstanceAccountDto = getProdInstAccount(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(productInstanceBlock.getStartDate());
-    return new BlockingResultsDto<>(productInstance, (getProdInstBlockRespDtoWithHeldAmt(data, null,
-        null, executeDate, productInstanceAccountDto)));
+    BigDecimal heldAmount = getHeldAmount(prodInstId, requestProductInstanceBlock.getId());
+    return new BlockingResultsDto<>(productInstance, (getProdInstBlockRespDtoWithHeldAmt(
+        data.getId(), requestProductInstanceBlock.getId(),
+        requestProductInstanceBlock.getSystem(), heldAmount, RUB, executeDate, productInstanceAccountDto))
+    );
   }
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public BlockingResultsDto<BlockingResponseDto> createTechArrest(TechArrestRequestDto createTechArrestReqData,
                                                                   ProductInstanceEntity productInstance) {
     TechArrestRequestDataDto data = createTechArrestReqData.getData();
-    if (data.getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0) {
-      throw new BusinessServiceException(E800, ", поле Amount меньше 0");
-    }
     UUID prodInstId = UUID.fromString(data.getId());
     blockingRequestValidator.validateTechArrest(createTechArrestReqData, productInstance);
     TechArrestProductInstanceBlockDto requestProductInstanceBlock = data.getProductInstanceBlock();
@@ -126,12 +127,11 @@ public class BlockingService {
 
     ProductInstanceAccountDto productInstanceAccountDto = getProdInstAccount(prodInstId);
     OffsetDateTime executeDate = timeService.toOffsetDateTime(productInstanceBlock.getStartDate());
-
-    return new BlockingResultsDto<>(productInstance,
-        getProdInstBlockRespDto(
-            data,
-            executeDate,
-            productInstanceAccountDto));
+    BigDecimal heldAmount = getHeldAmount(prodInstId, requestProductInstanceBlock.getId());
+    return new BlockingResultsDto<>(productInstance, (getProdInstBlockRespDtoWithHeldAmt(
+        data.getId(), requestProductInstanceBlock.getId(),
+        requestProductInstanceBlock.getSystem(), heldAmount, RUB, executeDate, productInstanceAccountDto))
+    );
   }
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -411,17 +411,18 @@ public class BlockingService {
           BlockingStatus status
   ) {
     ProductInstanceFlagsEntity productInstancesFlag;
-    if ((isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType(), ARREST)
-            || isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType(), TECHARREST))
-            && !BlockingStatus.SLEEP.equals(status)) {
-      productInstancesFlag = getProdInstFlagWithDecrHasBlock(productInstance.getId(), false);
+    if (isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType(), ARREST)
+        || isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType(), TECHARREST)) {
+      if (BlockingStatus.SLEEP.equals(status)) {
+        updateBlocks(fetchedProdInstBlock);
+        return;
+      } else {
+        productInstancesFlag = getProdInstFlagWithDecrHasBlock(productInstance.getId(), false);
+      }
     } else {
       productInstancesFlag = getProdInstFlagWithDecrHasLock(productInstance.getId(), false);
     }
-    if (!BlockingStatus.SLEEP.equals(status)) {
-      updateBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
-    }
-    saveBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
+    updateBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
   }
 
   private boolean isBlockTypeBelongsToParentType(String blockType, String parentType) {
@@ -558,17 +559,25 @@ public class BlockingService {
     );
   }
 
-  public BlockingResponseDto getProdInstBlockRespDtoWithHeldAmt(ArrestRequestDataDto createArrestReqData,
+  public BlockingResponseDto getProdInstBlockRespDtoWithHeldAmt(String id,
+                                                                String blockId,
+                                                                String blockSystem,
                                                                 BigDecimal heldAmount, String curr, OffsetDateTime executeDate,
                                                                 ProductInstanceAccountDto accountDto) {
     BlockingResponseDto blockingResponseDataDto = new BlockingResponseDto();
-    blockingResponseDataDto.setId(createArrestReqData.getId());
+    blockingResponseDataDto.setId(id);
     blockingResponseDataDto.setSystem(PPSA);
     blockingResponseDataDto.setExecuteDate(executeDate);
     blockingResponseDataDto.setProductInstanceAccountDto(accountDto);
     ProductInstanceBlockResponseDto productInstanceBlockDto = new ProductInstanceBlockResponseDto();
-    productInstanceBlockDto.setId(createArrestReqData.getProductInstanceBlock().getId());
-    productInstanceBlockDto.setSystem(createArrestReqData.getProductInstanceBlock().getSystem());
+    productInstanceBlockDto.setId(blockId);
+    productInstanceBlockDto.setSystem(blockSystem);
+    productInstanceBlockDto.setRestrictedAmount(
+        AmountResponseDto.builder()
+            .value(heldAmount)
+            .currency(curr)
+            .build()
+    );
     blockingResponseDataDto.setProductInstanceBlock(productInstanceBlockDto);
     return blockingResponseDataDto;
   }
@@ -586,7 +595,6 @@ public class BlockingService {
       updateBlocks(fetchedProdInstBlock);
       saveBlockAndDecrementFlag(clonedBlock, productInstance, BlockingStatus.SLEEP);
       return clonedBlock;
-      //Status Activated
     } else if (BlockingStatus.ACTIVATED.getName().equals(fetchedProdInstBlock.getStatus())) {
       closeBlock(fetchedProdInstBlock, nowTime);
       saveBlockAndDecrementFlag(fetchedProdInstBlock, productInstance, BlockingStatus.ACTIVATED);
@@ -659,5 +667,13 @@ public class BlockingService {
     productInstanceBlock.setSystem(prodInstBlockDto.getSystem());
     productInstanceBlock.setBlockType(prodInstBlockDto.getType());
     return productInstanceBlock;
+  }
+
+  private BigDecimal getHeldAmount(UUID prodInstId, String blockId) {
+    try {
+      return calcBalanceHeldAmountService.calcHeldAmountFactArrestSum(prodInstId, blockId);
+    } catch (Exception ex) {
+      throw new FasException(E914);
+    }
   }
 }

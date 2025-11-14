@@ -90,7 +90,9 @@ public class BlockingRequestValidator {
     log.info("## Валидация Arrest");
     ArrestProductInstanceBlockDto productInstanceBlock = createTechArrestReqData.getData().getProductInstanceBlock();
     validateArrestCommon(productInstanceBlock, productInstance, ARREST_VALID_BLOCK_TYPES);
-    checkAmountValueEqZero(productInstanceBlock.getAmount().getValue());
+    BigDecimal amountValue = productInstanceBlock.getAmount().getValue();
+    validateAmountNotNegative(amountValue);
+    checkAmountValueEqZero(amountValue);
     checkArrestClass(productInstanceBlock);
     log.info("## Валидация Arrest окончена");
   }
@@ -100,7 +102,9 @@ public class BlockingRequestValidator {
     TechArrestProductInstanceBlockDto productInstanceBlock = requestData.getData().getProductInstanceBlock();
     validateArrestCommon(productInstanceBlock, productInstance, TECH_ARREST_VALID_BLOCK_TYPES);
     String blockType = productInstanceBlock.getType();
-    checkAmountValueGreaterThanZero(blockType, productInstanceBlock.getAmount().getValue());
+    BigDecimal amountValue = productInstanceBlock.getAmount().getValue();
+    validateAmountNotNegative(amountValue);
+    checkAmountValueGreaterThanZero(blockType, amountValue);
     log.info("## Валидация TechArrest окончена");
   }
 
@@ -162,12 +166,12 @@ public class BlockingRequestValidator {
   public ProductInstanceBlocksEntity validateChangeRequest(ChangeReqDto requestData, ProductInstanceEntity productInstance) {
     log.info("## Валидация изменения блокировки/ареста");
     ChangeReqProductInstanceBlockDto reqProdInstBlock = requestData.getData().getProductInstanceBlock();
+    validateAmountNotNegative(reqProdInstBlock.getAmount().getValue());
     checkDirection(reqProdInstBlock.getDirection());
     checkDictCurrency(reqProdInstBlock.getAmount().getCurrency(), RUB);
     ProductInstanceBlocksEntity fetchedProdInstBlock = validateExistingProdInstBlockChangeReq(
             reqProdInstBlock.getId(),
             requestData.getData().getId());
-    //status Sleep
     if (SLEEP.getName().equals(fetchedProdInstBlock.getStatus())) {
       if (DEC.getFullName().equalsIgnoreCase(reqProdInstBlock.getDirection())
               || (reqProdInstBlock.getDirection() == null && equalsToZero(reqProdInstBlock.getAmount().getValue()))) {
@@ -177,7 +181,6 @@ public class BlockingRequestValidator {
         checkAmountValueEqZero(reqProdInstBlock.getAmount().getValue());
       }
     }
-    //status Activated
     if (ACTIVATED.getName().equals(fetchedProdInstBlock.getStatus())) {
       if (reqProdInstBlock.getDirection() == null
                 && reqProdInstBlock.getAmount().getValue().compareTo(fetchedProdInstBlock.getBlockAmount()) == 0) {
@@ -289,6 +292,12 @@ public class BlockingRequestValidator {
     }
 
     return blockWithMaxStartDate;
+  }
+
+  private void validateAmountNotNegative(BigDecimal amountValue) {
+    if (amountValue.compareTo(BigDecimal.ZERO) < 0) {
+      throw new BusinessServiceException(E800, ", поле Amount меньше 0");
+    }
   }
 
 }

@@ -30,7 +30,6 @@ import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -43,7 +42,6 @@ import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_FNS_02;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1600;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1603;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1629;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E800;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E914;
 
 @Slf4j
@@ -118,8 +116,6 @@ public class BlockingProcessingService {
     } catch (RuntimeException exception) {
       log.info("Ошибка в библиотеке calc-balance-starter:", exception);
       throw new FasException(E914);
-    } finally {
-      //TODO отправка события расчета
     }
   }
 
@@ -147,9 +143,6 @@ public class BlockingProcessingService {
     ChangeReqDataDto data = changeReqDto.getData();
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
-    if (changeReqDto.getData().getProductInstanceBlock().getAmount().getValue().compareTo(BigDecimal.valueOf(0)) < 0) {
-      throw new BusinessServiceException(E800, ", поле Amount меньше 0");
-    }
     ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
         .orElseThrow(() -> new BusinessServiceException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
