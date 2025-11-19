@@ -55,6 +55,7 @@ import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType.BLOCK_SUM_DT;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1600;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1629;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E918;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E919;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.FMBS;
@@ -277,6 +278,28 @@ public class DkkfmBlockingService {
 
     // 4.1.1 Если блокировка не нашлась, то создаем новую.
     if (block == null) {
+      List<ProductInstanceBlocksEntity> blocksFromProduct = blockRepository.findAllByProductId(productId);
+      if (!blocksFromProduct.isEmpty()) {
+        boolean existsBlockType = blocksFromProduct.stream().anyMatch(b ->
+                Objects.equals(b.getBlockType(), requestDetails.getTypeBlockLine().name())
+                        && Objects.equals(b.getStatus(), BlockingStatus.ACTIVATED.getName()));
+        if  (existsBlockType) {
+          setProductDtoResponseData(result, productInstance, requestDetails);
+          setError(requestDetails, result, E917.message());
+          businessErrorContext.mark(E917.code());
+          dkkfmData.setProductDto(result);
+          return dkkfmData;
+        }
+      }
+      List<ProductInstanceBlocksEntity> filterListBlocks = blocksFromProduct.stream()
+              .filter(b ->
+              Objects.equals(b.getSystem(), FMBS) && Objects.equals(b.getStatus(), BlockingStatus.ACTIVATED.getName()))
+                      .toList();
+      if (!filterListBlocks.isEmpty()) {
+        filterListBlocks.forEach(b -> b.setStatus(CLOSED.getName()));
+        blockRepository.updateAll(filterListBlocks);
+      }
+
       createBlock(requestDetails, productInstance, blockId, true);
       dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
     } else {

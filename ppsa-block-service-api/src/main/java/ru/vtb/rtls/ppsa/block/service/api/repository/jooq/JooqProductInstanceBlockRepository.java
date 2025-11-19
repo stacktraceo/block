@@ -68,6 +68,12 @@ public class JooqProductInstanceBlockRepository
     );
   }
 
+  public List<ProductInstanceBlocksEntity> findAllByProductId(UUID productInstanceId) {
+    return dsl.selectFrom(PRODUCT_INSTANCE_BLOCKS)
+            .where(PRODUCT_INSTANCE_BLOCKS.PRODUCT_INSTANCE_ID.eq(productInstanceId))
+            .fetchInto(ProductInstanceBlocksEntity.class);
+  }
+
   public List<ProductInstanceBlocksEntity> findByBlockGuid(String blockGuid) {
     if (blockGuid == null) {
       return List.of();

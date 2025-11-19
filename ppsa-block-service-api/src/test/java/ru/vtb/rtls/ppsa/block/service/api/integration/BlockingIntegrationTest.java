@@ -190,6 +190,7 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
   public void createArrest() throws IOException {
     ArrestRequestDto arrestRequestDataDto =
             mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
+
     executeBlockingTest(
             (a, m, c) ->
                     blockingController.createArrest(arrestRequestDataDto, "test", "test"),
@@ -203,6 +204,7 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
   public void createTechArrest() throws IOException {
     TechArrestRequestDto techArrestRequestDto =
             mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
+
     executeBlockingTest(
             (a, m, c) ->
                     blockingController.createTechArrest(techArrestRequestDto, "test", "test"),
