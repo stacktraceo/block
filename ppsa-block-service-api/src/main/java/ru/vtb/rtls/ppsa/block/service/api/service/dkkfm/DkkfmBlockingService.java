@@ -55,7 +55,6 @@ import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType.BLOCK_SUM_DT;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1600;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1629;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E905;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E918;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E919;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.FMBS;
@@ -249,13 +248,6 @@ public class DkkfmBlockingService {
       dkkfmData.setProductDto(result);
       return dkkfmData;
     }
-    // Проверка blockAmount
-    if (!isBlockAmountValid(requestDetails)) {
-      setError(requestDetails, result, E905.message());
-      businessErrorContext.mark(E905.code());
-      dkkfmData.setProductDto(result);
-      return dkkfmData;
-    }
 
     UUID productId = result.getProductId();
 
@@ -318,14 +310,6 @@ public class DkkfmBlockingService {
     return dkkfmData;
   }
 
-  private boolean isBlockAmountValid(RequestDetailsDto requestDetails) {
-    if (BLOCK_SUM_DT != requestDetails.getTypeBlockLine()) {
-      return true;
-    }
-    BigDecimal blockAmount = requestDetails.getBlockAmount();
-    return blockAmount != null && blockAmount.compareTo(BigDecimal.ZERO) > 0;
-  }
-
   private boolean isCriticalDataChanged(ProductInstanceBlocksEntity block, RequestDetailsDto requestDetails) {
     String status = block.getStatus();
     boolean isBlockRequest = RequestType.BLOCK == requestDetails.getRequestType();
@@ -335,18 +319,7 @@ public class DkkfmBlockingService {
 
     BlockType requestedBlockType = requestDetails.getTypeBlockLine();
     String blockType = block.getBlockType();
-    if (!requestedBlockType.name().equals(blockType)) {
-      return true;
-    }
-
-    if (BLOCK_SUM_DT == requestedBlockType) {
-      BigDecimal newBlockAmount = requestDetails.getBlockAmount();
-      if (newBlockAmount.compareTo(block.getBlockAmount()) != 0) {
-        return true;
-      }
-    }
-
-    return false;
+    return !requestedBlockType.name().equals(blockType);
   }
 
   private void createBlock(RequestDetailsDto requestDetails, ProductInstanceEntity productInstance, String blockId, boolean isActive) {
@@ -422,7 +395,7 @@ public class DkkfmBlockingService {
 
       // Проверяем на поддерживаемый тип блокировки
       BlockType blockType = requestDetails.getTypeBlockLine();
-      if (blockType == BlockType.KYCDT || blockType == BlockType.KYCDTCT) {
+      if (blockType == BlockType.KYCDT || blockType == BlockType.KYCDTCT || blockType == BLOCK_SUM_DT) {
         setError(requestDetails, product, E919.message());
         continue;
       }

@@ -25,7 +25,7 @@ public final class CustomBusinessError {
   public static final ErrorCode E916 = new ErrorCode(916, "Блокировки связана с другим экземпляром продукта");
   public static final ErrorCode E917 = new ErrorCode(917, "Блокировка такого типа уже установлена");
   public static final ErrorCode E918 = new ErrorCode(918, "Продукт не ведется в PPSA");
-  public static final ErrorCode E919 = new ErrorCode(919, "Тип блокировки 3 (ЗСК) не обрабатывается в PPSA");
+  public static final ErrorCode E919 = new ErrorCode(919, "Тип блокировки не обрабатывается в PPSA");
 
   // 16xx
   public static final ErrorCode E1600 = new ErrorCode(1600, "Экземпляр продукта не найден.");

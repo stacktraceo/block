@@ -97,7 +97,6 @@ import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestD
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.getProductInstanceRegister;
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.getRequestDetailsDto;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1629;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E905;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E918;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E919;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.FMBS;
@@ -332,7 +331,7 @@ public class DkkfmBlockingServiceTest {
       assertThat(newBlock.getStatus()).isEqualTo(BlockingStatus.ACTIVATED.getName());
       assertThat(newBlock.getChangeDate()).isEqualTo(requestDate);
 
-      validateSuccessResult(productInstance);
+      validateResult(productInstance, ResponseResultType.SUCCESS);
     }
 
     @Test
@@ -434,7 +433,7 @@ public class DkkfmBlockingServiceTest {
 
         ProductDto invalidProduct = responseDto.getProducts().get(0);
         assertThat(invalidProduct.getBlockResult()).isEqualTo(ResponseResultType.ERROR);
-        assertThat(invalidProduct.getErrorDescription()).isEqualTo(E905.message());
+        assertThat(invalidProduct.getErrorDescription()).isEqualTo(E919.message());
         assertThat(invalidProduct.getBlockDate()).isEqualTo(timeService.getCurrentInstant());
       }
 
@@ -491,37 +490,14 @@ public class DkkfmBlockingServiceTest {
 
         serviceFacade.processRequest(requestDto);
 
-        verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
-        verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
+        verify(blockRepository, times(0)).update(blockArgumentCaptor.capture());
+        verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
         verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-        verify(blockFlagsRepository, times(2)).update(productInstancesFlagCaptor.capture());
+        verify(blockFlagsRepository, times(0)).update(productInstancesFlagCaptor.capture());
         verify(dkkfmBlockingService, times(1)).handleBlockChange(requestDto);
-        verify(streamingService, times(1)).streamDkkfm(any());
+        verify(streamingService, times(0)).streamDkkfm(any());
 
-        List<ProductInstanceBlocksEntity> allValues = blockArgumentCaptor.getAllValues();
-
-        ProductInstanceBlocksEntity existingBlock = allValues.get(0);
-        assertThat(existingBlock.getId()).isEqualTo(block.getId());
-        assertThat(existingBlock.getStatus()).isEqualTo(CLOSED.getName());
-        assertThat(existingBlock.getBlockType()).isEqualTo(block.getBlockType());
-        assertThat(existingBlock.getChangeDate()).isEqualTo(requestDate);
-        assertThat(existingBlock.getEndDate()).isEqualTo(timeService.getCurrentInstant());
-
-        ProductInstanceBlocksEntity newBlock = allValues.get(1);
-        assertThat(newBlock.getStatus()).isEqualTo(BlockingStatus.ACTIVATED.getName());
-        assertThat(newBlock.getBlockType()).isEqualTo(blockType.name());
-        assertThat(newBlock.getChangeDate()).isEqualTo(requestDate);
-        assertThat(newBlock.getBlockAmount().doubleValue()).isEqualTo(expectedBlockAmount);
-
-        List<ProductInstanceFlagsEntity> flags = productInstancesFlagCaptor.getAllValues();
-        assertThat(flags.get(0).getHasBlock()).isEqualTo(0);
-        assertThat(flags.get(1).getHasBlock()).isEqualTo(1);
-        validateSuccessResult(productInstance);
-
-        DkkfmResponseDataDto responseDataDto = resultCaptor.getResult();
-        DkkfmResponseDto dkkfmResponse = responseDataDto.getDkkfmResponseDto();
-        ProductDto productDto = dkkfmResponse.getProducts().get(0);
-        assertThat(productDto.getCurrencyAmount()).isEqualByComparingTo("600");
+        validateResult(productInstance, ResponseResultType.ERROR);
       }
 
 
@@ -538,18 +514,18 @@ public class DkkfmBlockingServiceTest {
       List<ProductInstanceFlagsEntity> flags = productInstancesFlagCaptor.getAllValues();
       assertThat(flags.get(0).getHasLock()).isEqualTo(0);
       assertThat(flags.get(1).getHasLock()).isEqualTo(1);
-      validateSuccessResult(productInstance);
+      validateResult(productInstance, ResponseResultType.SUCCESS);
     }
 
     @SneakyThrows
-    private void validateSuccessResult(ProductInstanceEntity productInstance) {
+    private void validateResult(ProductInstanceEntity productInstance, ResponseResultType responseResultType) {
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
 
       assertThat(responseDto.getProducts()).hasSize(1);
 
       ProductDto validProduct = responseDto.getProducts().get(0);
-      assertThat(validProduct.getBlockResult()).isEqualTo(ResponseResultType.SUCCESS);
+      assertThat(validProduct.getBlockResult()).isEqualTo(responseResultType);
     }
   }
 
