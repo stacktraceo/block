@@ -22,6 +22,7 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestProductInstanceBlockDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
+import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
 import ru.vtb.rtls.ppsa.block.service.api.mapper.BlockingEventMapper;
@@ -45,7 +46,6 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
-import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.io.File;
 import java.io.IOException;
@@ -151,10 +151,10 @@ public class BlockingProcessingServiceTest {
     ArrestRequestDto arrestRequestDataDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
-    BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
+    PpsaBusinessException businessServiceException = assertThrows(PpsaBusinessException.class,
         () -> blockingServiceFacade.createArrest(arrestRequestDataDto));
     verify(streamingService, times(0)).streamBlocking(any());
-    assertEquals(1600, businessServiceException.getBusinessCode());
+    assertEquals(1600, businessServiceException.getErrorCode());
     assertEquals("Экземпляр продукта не найден.", businessServiceException.getMessage());
   }
 
@@ -199,10 +199,10 @@ public class BlockingProcessingServiceTest {
     SuspensionDto suspensionCourtBankruptDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
-    BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
+    PpsaBusinessException businessServiceException = assertThrows(PpsaBusinessException.class,
         () -> blockingServiceFacade.suspension(suspensionCourtBankruptDto));
     verify(streamingService, times(0)).streamBlocking(any());
-    assertEquals(1600, businessServiceException.getBusinessCode());
+    assertEquals(1600, businessServiceException.getErrorCode());
     assertEquals("Экземпляр продукта не найден.", businessServiceException.getMessage());
   }
 
@@ -230,10 +230,10 @@ public class BlockingProcessingServiceTest {
     SuspensionDto suspensionCourtBankruptDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
-    BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
+    PpsaBusinessException businessServiceException = assertThrows(PpsaBusinessException.class,
         () -> blockingServiceFacade.court(suspensionCourtBankruptDto));
     verify(streamingService, times(0)).streamBlocking(any());
-    assertEquals(1600, businessServiceException.getBusinessCode());
+    assertEquals(1600, businessServiceException.getErrorCode());
     assertEquals("Экземпляр продукта не найден.", businessServiceException.getMessage());
   }
 
@@ -261,10 +261,10 @@ public class BlockingProcessingServiceTest {
     SuspensionDto suspensionCourtBankruptDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
-    BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
+    PpsaBusinessException businessServiceException = assertThrows(PpsaBusinessException.class,
         () -> blockingServiceFacade.bankrupt(suspensionCourtBankruptDto));
     verify(streamingService, times(0)).streamBlocking(any());
-    assertEquals(1600, businessServiceException.getBusinessCode());
+    assertEquals(1600, businessServiceException.getErrorCode());
     assertEquals("Экземпляр продукта не найден.", businessServiceException.getMessage());
   }
 

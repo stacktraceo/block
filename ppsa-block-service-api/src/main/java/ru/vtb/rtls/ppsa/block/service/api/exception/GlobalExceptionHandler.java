@@ -10,11 +10,13 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import ru.vtb.ppsa.block.BaseResponse;
+import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
-import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E800;
 
 @RequiredArgsConstructor
 @ControllerAdvice
@@ -28,10 +30,10 @@ public class GlobalExceptionHandler {
     return UUID.randomUUID().toString();
   }
 
-  @ExceptionHandler(BusinessServiceException.class)
+  @ExceptionHandler(PpsaBusinessException.class)
   @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
   @ResponseBody
-  public BaseResponse<Void> handleBusinessException(BusinessServiceException ex) {
+  public BaseResponse<Void> handleBusinessException(PpsaBusinessException ex) {
     return buildError(ex);
   }
 
@@ -43,7 +45,7 @@ public class GlobalExceptionHandler {
         .map(err -> String.format("Поле [%s]: %s", err.getField(), err.getDefaultMessage()))
         .collect(Collectors.joining("; "));
 
-    BusinessServiceException wrapped = new BusinessServiceException(CustomBusinessError.E800, ": " + message);
+    PpsaBusinessException wrapped = new PpsaBusinessException(E800, ": " + message);
     return handleBusinessException(wrapped);
   }
 
@@ -51,7 +53,7 @@ public class GlobalExceptionHandler {
   @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
   @ResponseBody
   public BaseResponse<Void> handleConstraintViolation(ConstraintViolationException ex) {
-    BusinessServiceException wrapped = new BusinessServiceException(CustomBusinessError.E800, ": " + ex.getMessage());
+    PpsaBusinessException wrapped = new PpsaBusinessException(E800, ": " + ex.getMessage());
     return handleBusinessException(wrapped);
   }
 
@@ -74,12 +76,12 @@ public class GlobalExceptionHandler {
         .build());
   }
 
-  private BaseResponse<Void> buildError(BusinessServiceException ex) {
+  private BaseResponse<Void> buildError(PpsaBusinessException ex) {
     String eid = generateEid();
-    log.info("Бизнес-исключение: код={}, сообщение={}, eid={}", ex.getBusinessCode(), ex.getMessage(), eid);
+    log.info("Бизнес-исключение: код={}, сообщение={}, eid={}", ex.getErrorCode(), ex.getMessage(), eid);
     return new BaseResponse<>(null, BaseResponse.Status.builder()
         .message(ex.getMessage())
-        .bcode(String.valueOf(ex.getBusinessCode()))
+        .bcode(String.valueOf(ex.getErrorCode()))
         .timestamp(timeService.toOffsetDateTime(timeService.getCurrentInstant()))
         .eid(eid)
         .generator(GENERATOR)

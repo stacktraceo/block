@@ -96,9 +96,9 @@ import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestD
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.getProductInstanceBlock;
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.getProductInstanceRegister;
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.getRequestDetailsDto;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1629;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E918;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E919;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1629;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E918;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E919;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.FMBS;
 
 /**
@@ -191,7 +191,7 @@ public class DkkfmBlockingServiceTest {
 
       ProductDto invalidProduct = products.get(0);
       assertEquals(ResponseResultType.ERROR, invalidProduct.getBlockResult());
-      assertEquals(E1629.message(), invalidProduct.getErrorDescription());
+      assertEquals(E1629.getDesc(), invalidProduct.getErrorDescription());
       assertThat(invalidProduct.getBlockDate()).isEqualTo(timeService.getCurrentInstant());
     }
 
@@ -277,7 +277,7 @@ public class DkkfmBlockingServiceTest {
 
       ProductDto invalidProduct = responseDto.getProducts().get(0);
       assertEquals(ResponseResultType.ERROR, invalidProduct.getBlockResult());
-      assertEquals(E919.message(), invalidProduct.getErrorDescription());
+      assertEquals(E919.getDesc(), invalidProduct.getErrorDescription());
       assertThat(invalidProduct.getBlockDate()).isEqualTo(timeService.getCurrentInstant());
     }
 
@@ -433,7 +433,7 @@ public class DkkfmBlockingServiceTest {
 
         ProductDto invalidProduct = responseDto.getProducts().get(0);
         assertThat(invalidProduct.getBlockResult()).isEqualTo(ResponseResultType.ERROR);
-        assertThat(invalidProduct.getErrorDescription()).isEqualTo(E919.message());
+        assertThat(invalidProduct.getErrorDescription()).isEqualTo(E919.getDesc());
         assertThat(invalidProduct.getBlockDate()).isEqualTo(timeService.getCurrentInstant());
       }
 
@@ -852,12 +852,12 @@ public class DkkfmBlockingServiceTest {
 
   private void validateNegativeAccountResponse(AccountDto accountDto) {
     assertThat(accountDto.getBlockResult()).isEqualTo(ResponseResultType.ERROR);
-    assertThat(accountDto.getErrorDescription()).isEqualTo(E918.message());
+    assertThat(accountDto.getErrorDescription()).isEqualTo(E918.getDesc());
   }
 
   private void validateNegativeCardsResponse(CardDto cardDto) {
     assertThat(cardDto.getBlockResult()).isEqualTo(ResponseResultType.ERROR);
-    assertThat(cardDto.getErrorDescription()).isEqualTo(E918.message());
+    assertThat(cardDto.getErrorDescription()).isEqualTo(E918.getDesc());
   }
 
   @BeforeEach

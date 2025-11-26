@@ -18,6 +18,7 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.ppsa.block.resource.BlockingResource;
+import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.BaseApplicationTest;
 import ru.vtb.rtls.ppsa.block.service.api.controller.BlockingController;
@@ -56,7 +57,6 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 import ru.vtb.rtls.ppsa.observability.audit.aspect.SingleMessageAuditAspect;
 import ru.vtb.rtls.ppsa.observability.audit.resolver.SingleMessageServletWebAdditionalParamResolver;
 import ru.vtb.rtls.ppsa.observability.audit.service.SingleMessageAuditService;
-import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.io.File;
 import java.io.IOException;
@@ -219,19 +219,19 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
           T requestDto, UUID id, BigDecimal amountBlock) {
 
     Assert.assertThrows("Экземпляр продукта не найден.",
-            BusinessServiceException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
+            PpsaBusinessException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
 
     ProductInstanceEntity productInstanceEntity = PRODUCT_INSTANCE_ENTITY.get();
     productInstanceEntity.setId(id);
     productInstanceEntity.setStatus(InstanceStatus.CLOSED);
     productInstanceRepository.save(productInstanceEntity);
     Assert.assertThrows("Для экземпляра продукта не найдена запись в таблице product_instance_flags",
-            BusinessServiceException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
+            PpsaBusinessException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
     ProductInstanceFlagsEntity flagsEntity = PRODUCT_INSTANCE_FLAGS_ENTITY.get();
     flagsEntity.setProductInstanceId(id);
     jooqProductInstanceBlockFlagsRepository.save(flagsEntity);
     Assert.assertThrows("Экземпляр продукта неактивен (находится в статусе close)",
-            BusinessServiceException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
+            PpsaBusinessException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
     productInstanceEntity.setStatus(InstanceStatus.ACTIVATED);
     productInstanceRepository.update(productInstanceEntity);
     RegistersEntity registersEntity = REGISTERS_ENTITY.get();

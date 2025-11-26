@@ -15,6 +15,7 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.db.ProductInstanceDbBlockReq
 import ru.vtb.ppsa.block.model.dto.blocking.response.ProductInstanceAccountDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.ProductInstanceBlockResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
+import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
@@ -24,17 +25,16 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
-import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1630;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E901;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E903;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1630;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E901;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E903;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E917;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes.RUB;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.ASAF;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.PPSA;
@@ -101,7 +101,7 @@ public class CreateProductDbService {
     ProductInstanceFlagsEntity productInstanceFlag = flagsRepository.getByProductInstanceId(productInstanceId);
     if (productInstanceFlag == null) {
       log.info("Не найден productInstanceFlag для продукта: {}", productInstanceId);
-      throw new BusinessServiceException(E1630);
+      throw new PpsaBusinessException(E1630);
     } else {
       log.debug("Метод {} - увеличение счетчика приостановлений (has_lock) в pprs_product_instances_flags "
               + "для productInstanceId = {} с типом = {} ", METHOD_NAME, productInstanceId, "LOCK");
@@ -115,7 +115,7 @@ public class CreateProductDbService {
     ProductInstanceDbBlockRequestDto blockReq = requestDto.getProductInstanceBlock();
 
     if (!VALID_BLOCK_TYPES.contains(blockReq.getType())) {
-      throw new BusinessServiceException(E901);
+      throw new PpsaBusinessException(E901);
     }
 
     UUID productInstanceId = UUID.fromString(requestDto.getId());
@@ -124,7 +124,7 @@ public class CreateProductDbService {
     checkForExistingBlock(productInstanceId, blockReq.getType());
 
     if (productInstanceBlockRepository.existsByBlockGuid(blockGuid)) {
-      throw new BusinessServiceException(E903);
+      throw new PpsaBusinessException(E903);
     }
     log.info("## Валидация DB окончена");
   }
@@ -133,7 +133,7 @@ public class CreateProductDbService {
     boolean isExistingBlockFound = productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(
         productInstanceId, blockType, BlockingStatus.ACTIVATED.getName());
     if (isExistingBlockFound) {
-      throw new BusinessServiceException(E917);
+      throw new PpsaBusinessException(E917);
     }
   }
 

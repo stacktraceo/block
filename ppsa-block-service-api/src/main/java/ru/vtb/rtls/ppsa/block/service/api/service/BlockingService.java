@@ -27,6 +27,7 @@ import ru.vtb.ppsa.block.model.dto.blocking.response.AmountResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.ProductInstanceAccountDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.ProductInstanceBlockResponseDto;
+import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
 import ru.vtb.rtls.ppsa.block.service.api.exception.FasException;
@@ -48,7 +49,6 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegisterValuesEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
-import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -63,8 +63,8 @@ import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.UPDATE;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1630;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E914;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1630;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E914;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes.RUB;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.OCBA;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.PPSA;
@@ -433,7 +433,7 @@ public class BlockingService {
     ProductInstanceFlagsEntity productInstancesFlag = getFlagByProductInstanceId(prodInstId);
     if (productInstancesFlag == null) {
       log.info("Не найден productInstanceFlag для продукта: {}", prodInstId);
-      throw new BusinessServiceException(E1630);
+      throw new PpsaBusinessException(E1630);
     } else {
       Integer hasBlock = productInstancesFlag.getHasBlock();
       Integer hasLock = productInstancesFlag.getHasLock();

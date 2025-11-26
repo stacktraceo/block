@@ -16,10 +16,10 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBa
 import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionCourtBankruptProdInstBlockDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestProductInstanceBlockDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
+import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
-import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
@@ -56,19 +56,19 @@ import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.SLEEP;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.UPDATE;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E404;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E415;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E800;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E901;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E902;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E903;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E904;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E905;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E906;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E909;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E912;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E916;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E404;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E415;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E800;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E901;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E902;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E903;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E904;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E905;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E906;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E909;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E912;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E916;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E917;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.BlockingConstants.TECHARREST_FNS;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes.RUB;
 
@@ -149,13 +149,13 @@ public class BlockingRequestValidator {
   private void checkNotExistingSuspensionBankrupt(UUID productInstanceId, String blockType) {
     if (productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(productInstanceId,
             blockType, ACTIVATED.getName())) {
-      throw new BusinessServiceException(E917);
+      throw new PpsaBusinessException(E917);
     }
   }
 
   private void checkAmountValueGreaterThanZero(String blockType, BigDecimal amountValue) {
     if (blockTypeIsNotOneOf(blockType, TECHARREST_FNS) && equalsToZero(amountValue)) {
-      throw new BusinessServiceException(E905);
+      throw new PpsaBusinessException(E905);
     }
   }
 
@@ -175,7 +175,7 @@ public class BlockingRequestValidator {
     if (SLEEP.getName().equals(fetchedProdInstBlock.getStatus())) {
       if (DEC.getFullName().equalsIgnoreCase(reqProdInstBlock.getDirection())
               || (reqProdInstBlock.getDirection() == null && equalsToZero(reqProdInstBlock.getAmount().getValue()))) {
-        throw new BusinessServiceException(E912);
+        throw new PpsaBusinessException(E912);
       }
       if (INC.getFullName().equalsIgnoreCase(reqProdInstBlock.getDirection())) {
         checkAmountValueEqZero(reqProdInstBlock.getAmount().getValue());
@@ -184,7 +184,7 @@ public class BlockingRequestValidator {
     if (ACTIVATED.getName().equals(fetchedProdInstBlock.getStatus())) {
       if (reqProdInstBlock.getDirection() == null
                 && reqProdInstBlock.getAmount().getValue().compareTo(fetchedProdInstBlock.getBlockAmount()) == 0) {
-        throw new BusinessServiceException(E906);
+        throw new PpsaBusinessException(E906);
       }
     }
     log.info("## Валидация изменения блокировки/ареста окончена");
@@ -194,13 +194,13 @@ public class BlockingRequestValidator {
   private void checkDirection(String direction) {
     if (direction != null && !Set.of(DEC.getFullName(), INC.getFullName(), UPDATE.getFullName())
         .contains(direction.toLowerCase(Locale.ROOT))) {
-      throw new BusinessServiceException(E415);
+      throw new PpsaBusinessException(E415);
     }
   }
 
   private void checkDictCurrency(String currency, String dictCurrencyCode) {
     if (!dictCurrencyCode.equalsIgnoreCase(currency)) {
-      throw new BusinessServiceException(E800, ", валюта не в рублях");
+      throw new PpsaBusinessException(E800.getDesc() + ", валюта не в рублях", E800.getCode());
     }
   }
 
@@ -217,25 +217,25 @@ public class BlockingRequestValidator {
 
   private void checkType(String requestBlockType, List<ProductInstanceBlockType> validBlockTypes) {
     if (validBlockTypes.stream().noneMatch(blockType -> blockType.name().equalsIgnoreCase(requestBlockType))) {
-      throw new BusinessServiceException(E901);
+      throw new PpsaBusinessException(E901);
     }
   }
 
   private void checkNotExistingProdInstBlock(String blockGuid) {
     if (productInstanceBlockRepository.existsByBlockGuid((blockGuid))) {
-      throw new BusinessServiceException(E903);
+      throw new PpsaBusinessException(E903);
     }
   }
 
   private void checkAmountValueEqZero(BigDecimal amountValue) {
     if (equalsToZero(amountValue)) {
-      throw new BusinessServiceException(E800, "поле Amount = 0");
+      throw new PpsaBusinessException(E800.getDesc() + ", поле Amount = 0", E800.getCode());
     }
   }
 
   private static void checkArrestClass(ArrestProductInstanceBlockDto productInstanceBlock) {
     if (!Set.of("criminal", "administrative").contains(productInstanceBlock.getClassDto().toLowerCase(Locale.ROOT))) {
-      throw new BusinessServiceException(E902);
+      throw new PpsaBusinessException(E902);
     }
   }
 
@@ -260,7 +260,7 @@ public class BlockingRequestValidator {
         emptyTag.append(" k3");
       }
       if (!emptyTag.isEmpty()) {
-        throw new BusinessServiceException(E404, emptyTag.toString());
+        throw new PpsaBusinessException(E404, emptyTag.toString());
       }
     }
   }
@@ -269,7 +269,7 @@ public class BlockingRequestValidator {
     List<ProductInstanceBlocksEntity> blocks = productInstanceBlockRepository.findByBlockGuid(blockId);
 
     if (blocks.isEmpty()) {
-      throw new BusinessServiceException(E904);
+      throw new PpsaBusinessException(E904);
     }
 
     ProductInstanceBlocksEntity blockWithMaxStartDate =
@@ -279,16 +279,16 @@ public class BlockingRequestValidator {
             .filter(block -> block.getStartDate().equals(blockWithMaxStartDate.getStartDate()))
             .count();
     if (countOfBlocksWithMaxStartDate > 1) {
-      throw new BusinessServiceException(E909);
+      throw new PpsaBusinessException(E909);
     }
 
     if (CLOSED.getName().equals(blockWithMaxStartDate.getStatus())) {
-      throw new BusinessServiceException(E905);
+      throw new PpsaBusinessException(E905);
     }
 
     UUID blockProdInstId = blockWithMaxStartDate.getProductInstanceId();
     if (!Objects.equals(blockProdInstId.toString(), productId)) {
-      throw new BusinessServiceException(E916, " " + blockProdInstId);
+      throw new PpsaBusinessException(E916, " " + blockProdInstId);
     }
 
     return blockWithMaxStartDate;
@@ -296,7 +296,7 @@ public class BlockingRequestValidator {
 
   private void validateAmountNotNegative(BigDecimal amountValue) {
     if (amountValue.compareTo(BigDecimal.ZERO) < 0) {
-      throw new BusinessServiceException(E800, ", поле Amount меньше 0");
+      throw new PpsaBusinessException(E800.getDesc() + ", поле Amount меньше 0", E800.getCode());
     }
   }
 

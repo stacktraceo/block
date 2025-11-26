@@ -23,12 +23,12 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequest
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
+import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
 import ru.vtb.rtls.ppsa.block.service.api.exception.FasException;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
-import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.util.List;
 import java.util.UUID;
@@ -39,10 +39,10 @@ import static ru.vtb.ppsa.block.ProductInstanceBlockType.COURT_ID_ARBTR;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_DEATH;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_FNS_00;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_FNS_02;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1600;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1603;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1629;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E914;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1600;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1603;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1629;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E914;
 
 @Slf4j
 @Service
@@ -65,9 +65,9 @@ public class BlockingProcessingService {
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
     ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
-            .orElseThrow(() -> new BusinessServiceException(E1600));
+            .orElseThrow(() -> new PpsaBusinessException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
-      throw new BusinessServiceException(E1629);
+      throw new PpsaBusinessException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> createArrestResp = blockingService.createArrest(arrestRequestDto, productInstance);
     postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
@@ -81,9 +81,9 @@ public class BlockingProcessingService {
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
     ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
-        .orElseThrow(() -> new BusinessServiceException(E1600));
+        .orElseThrow(() -> new PpsaBusinessException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
-      throw new BusinessServiceException(E1629);
+      throw new PpsaBusinessException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> createArrestResp = blockingService.createTechArrest(techArrestRequestDto, productInstance);
     postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
@@ -97,12 +97,12 @@ public class BlockingProcessingService {
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
     ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
-        .orElseThrow(() -> new BusinessServiceException(E1600));
+        .orElseThrow(() -> new PpsaBusinessException(E1600));
     if (!productInstance.getMdmIdOwner().equals(ownerId)) {
-      throw new BusinessServiceException(E1603);
+      throw new PpsaBusinessException(E1603);
     }
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
-      throw new BusinessServiceException(E1629);
+      throw new PpsaBusinessException(E1629);
     }
     BlockingResultsDto<CreateDbResponseDto> createDbResultsDto = createProductDbService.createDb(data, productInstance);
     postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
@@ -126,9 +126,9 @@ public class BlockingProcessingService {
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
     ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
-        .orElseThrow(() -> new BusinessServiceException(E1600));
+        .orElseThrow(() -> new PpsaBusinessException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
-      throw new BusinessServiceException(E1629);
+      throw new PpsaBusinessException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> cancelResp = blockingService.cancelRequest(cancelRequestDto, productInstance);
     if (!productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
@@ -144,9 +144,9 @@ public class BlockingProcessingService {
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
     ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
-        .orElseThrow(() -> new BusinessServiceException(E1600));
+        .orElseThrow(() -> new PpsaBusinessException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
-      throw new BusinessServiceException(E1629);
+      throw new PpsaBusinessException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> blockingResultsDto = blockingService.change(changeReqDto, productInstance);
     postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
@@ -160,9 +160,9 @@ public class BlockingProcessingService {
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
     ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
-        .orElseThrow(() -> new BusinessServiceException(E1600));
+        .orElseThrow(() -> new PpsaBusinessException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
-      throw new BusinessServiceException(E1629);
+      throw new PpsaBusinessException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> courtResp =
         blockingService.courtRequest(suspensionCourtBankruptDto, productInstance, COURT_VALID_BLOCK_TYPES);
@@ -179,9 +179,9 @@ public class BlockingProcessingService {
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
     ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
-        .orElseThrow(() -> new BusinessServiceException(E1600));
+        .orElseThrow(() -> new PpsaBusinessException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
-      throw new BusinessServiceException(E1629);
+      throw new PpsaBusinessException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> suspensionResp =
         blockingService.suspensionRequest(suspensionCourtBankruptDto, productInstance, SUSPENSION_VALID_BLOCK_TYPES);
@@ -198,9 +198,9 @@ public class BlockingProcessingService {
     UUID productInstanceId = UUID.fromString(data.getId());
     String ownerId = data.getProductOwner().getId();
     ProductInstanceEntity productInstance = jooqProductInstanceRepository.findByIdWithLock(productInstanceId)
-        .orElseThrow(() -> new BusinessServiceException(E1600));
+        .orElseThrow(() -> new PpsaBusinessException(E1600));
     if (productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
-      throw new BusinessServiceException(E1629);
+      throw new PpsaBusinessException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> bankruptResp =
         blockingService.bankruptRequest(suspensionCourtBankruptDto, productInstance, BANKRUPT_VALID_BLOCK_TYPES);

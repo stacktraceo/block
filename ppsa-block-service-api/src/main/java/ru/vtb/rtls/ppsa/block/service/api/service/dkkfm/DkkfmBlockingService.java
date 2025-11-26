@@ -53,11 +53,11 @@ import java.util.function.BiFunction;
 import static org.apache.commons.lang3.ObjectUtils.defaultIfNull;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType.BLOCK_SUM_DT;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1600;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E1629;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E918;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E919;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1600;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1629;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E917;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E918;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E919;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.FMBS;
 
 @Log4j2
@@ -151,8 +151,8 @@ public class DkkfmBlockingService {
     // 1. читаем ЭП
     ProductInstanceEntity productInstance = productInstanceRepository.findById(productId).orElse(null);
     if (productInstance == null) {
-      setError(requestDetails, result, E1600.message());
-      businessErrorContext.mark(E1600.code());
+      setError(requestDetails, result, E1600.getDesc());
+      businessErrorContext.mark(E1600.getCode());
       dkkfmData.setProductDto(result);
       return dkkfmData;
     }
@@ -255,8 +255,8 @@ public class DkkfmBlockingService {
     // 1. читаем ЭП
     ProductInstanceEntity productInstance = productInstanceRepository.findById(productId).orElse(null);
     if (productInstance == null) {
-      setError(requestDetails, result, E1600.message());
-      businessErrorContext.mark(E1600.code());
+      setError(requestDetails, result, E1600.getDesc());
+      businessErrorContext.mark(E1600.getCode());
       dkkfmData.setProductDto(result);
       return dkkfmData;
     }
@@ -264,8 +264,8 @@ public class DkkfmBlockingService {
     // 2. Проверка не закрыт ли ЭП
     if (productInstance.getStatus() == InstanceStatus.CLOSED) {
       setProductDtoResponseData(result, productInstance, requestDetails);
-      setError(requestDetails, result, E1629.message());
-      businessErrorContext.mark(E1629.code());
+      setError(requestDetails, result, E1629.getDesc());
+      businessErrorContext.mark(E1629.getCode());
       dkkfmData.setProductDto(result);
       return dkkfmData;
     }
@@ -285,8 +285,8 @@ public class DkkfmBlockingService {
                         && Objects.equals(b.getStatus(), BlockingStatus.ACTIVATED.getName()));
         if  (existsBlockType) {
           setProductDtoResponseData(result, productInstance, requestDetails);
-          setError(requestDetails, result, E917.message());
-          businessErrorContext.mark(E917.code());
+          setError(requestDetails, result, E917.getDesc());
+          businessErrorContext.mark(E917.getCode());
           dkkfmData.setProductDto(result);
           return dkkfmData;
         }
@@ -419,7 +419,7 @@ public class DkkfmBlockingService {
       // Проверяем на поддерживаемый тип блокировки
       BlockType blockType = requestDetails.getTypeBlockLine();
       if (blockType == BlockType.KYCDT || blockType == BlockType.KYCDTCT || blockType == BLOCK_SUM_DT) {
-        setError(requestDetails, product, E919.message());
+        setError(requestDetails, product, E919.getDesc());
         continue;
       }
 
@@ -499,16 +499,16 @@ public class DkkfmBlockingService {
   private AccountDto processBlockOnAccount(AccountDto accountDto) {
     AccountDto result = objectUtils.clone(accountDto);
     result.setBlockResult(ResponseResultType.ERROR);
-    result.setErrorDescription(E918.message());
-    businessErrorContext.mark(E918.code());
+    result.setErrorDescription(E918.getDesc());
+    businessErrorContext.mark(E918.getCode());
     return result;
   }
 
   private CardDto processBlockOnCard(CardDto cardDto) {
     CardDto result = objectUtils.clone(cardDto);
     result.setBlockResult(ResponseResultType.ERROR);
-    result.setErrorDescription(E918.message());
-    businessErrorContext.mark(E918.code());
+    result.setErrorDescription(E918.getDesc());
+    businessErrorContext.mark(E918.getCode());
     return result;
   }
 }

@@ -15,6 +15,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import ru.vtb.ppsa.block.model.dto.blocking.request.db.CreateDbRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
+import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
 import ru.vtb.rtls.ppsa.block.service.api.mapper.BlockingEventMapper;
@@ -36,7 +37,6 @@ import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceBlocksRepository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
-import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.time.Clock;
 import java.util.List;
@@ -53,9 +53,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.ACTIVATED;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E901;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E903;
-import static ru.vtb.rtls.ppsa.block.service.api.exception.CustomBusinessError.E917;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E901;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E903;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E917;
 import static ru.vtb.rtls.ppsa.block.service.api.service.blocking.CreateProductDbServiceTestUtils.DB_CLIENT_CODE;
 import static ru.vtb.rtls.ppsa.block.service.api.service.blocking.CreateProductDbServiceTestUtils.DB_FULL_CODE;
 import static ru.vtb.rtls.ppsa.block.service.api.service.blocking.CreateProductDbServiceTestUtils.SOME_CLIENT_BLOCK_ID;
@@ -123,10 +123,10 @@ class CreateProductDbServiceTest {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);
     when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
     CreateDbRequestDto request = getRequest(blockTypeCode);
-    BusinessServiceException exception = assertThrows(BusinessServiceException.class,
+    PpsaBusinessException exception = assertThrows(PpsaBusinessException.class,
         () -> blockingServiceFacade.createDb(request));
 
-    assertThat(exception.getBusinessCode(), equalTo(E901.code()));
+    assertThat(exception.getErrorCode(), equalTo(E901.getCode()));
     verifyNoInteractions(productInstanceBlockRepository, jooqRegistersRepository, streamingService);
   }
 
@@ -140,10 +140,10 @@ class CreateProductDbServiceTest {
         eq(ACTIVATED.getName())))
         .thenReturn(true);
 
-    BusinessServiceException exception = assertThrows(BusinessServiceException.class,
+    PpsaBusinessException exception = assertThrows(PpsaBusinessException.class,
         () -> blockingServiceFacade.createDb(getRequest(blockTypeCode)));
 
-    assertThat(exception.getBusinessCode(), equalTo(E917.code()));
+    assertThat(exception.getErrorCode(), equalTo(E917.getCode()));
     verifyNoInteractions(jooqRegistersRepository, streamingService);
   }
 
@@ -156,10 +156,10 @@ class CreateProductDbServiceTest {
     when(jooqProductInstanceBlockRepository.existsByBlockGuid(eq(SOME_REQUEST_BLOCK_GUID)))
         .thenReturn(true);
 
-    BusinessServiceException exception = assertThrows(BusinessServiceException.class,
+    PpsaBusinessException exception = assertThrows(PpsaBusinessException.class,
         () -> blockingServiceFacade.createDb(getRequest(blockTypeCode)));
 
-    assertThat(exception.getBusinessCode(), equalTo(E903.code()));
+    assertThat(exception.getErrorCode(), equalTo(E903.getCode()));
     verifyNoInteractions(jooqRegistersRepository, streamingService);
   }
 
@@ -171,10 +171,10 @@ class CreateProductDbServiceTest {
 
     when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(false))).thenReturn(accGlobalIdProjection);
-    BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
+    PpsaBusinessException businessServiceException = assertThrows(PpsaBusinessException.class,
         () -> blockingServiceFacade.createDb(request));
     verifyNoInteractions(streamingService);
-    assertEquals(1629, businessServiceException.getBusinessCode());
+    assertEquals(1629, businessServiceException.getErrorCode());
     assertEquals("Экземпляр продукта неактивен (находится в статусе close)", businessServiceException.getMessage());
   }
 
@@ -183,10 +183,10 @@ class CreateProductDbServiceTest {
   public void whenCreateBankruptWithNoProductInstance_thenThrowE1629() {
     CreateDbRequestDto request = getRequest(DB_FULL_CODE);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(false))).thenReturn(accGlobalIdProjection);
-    BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class,
+    PpsaBusinessException businessServiceException = assertThrows(PpsaBusinessException.class,
         () -> blockingServiceFacade.createDb(request));
     verifyNoInteractions(streamingService);
-    assertEquals(1600, businessServiceException.getBusinessCode());
+    assertEquals(1600, businessServiceException.getErrorCode());
     assertEquals("Экземпляр продукта не найден.", businessServiceException.getMessage());
   }
 

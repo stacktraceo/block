@@ -21,9 +21,16 @@ import ru.vtb.rtls.ppsa.observability.audit.resolver.SingleMessageServletWebAddi
 import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.annotation.Metric;
 import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.processor.ControllerMetricProcessor;
 
+import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.BANKRUPT;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.CANCEL;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.CHANGE;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.COURT;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.CREATE_ARREST;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.CREATE_DB;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.CREATE_TECH_ARREST;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.SUSPENSION;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.AuditAdditionalParamsConstants.MDM_ID;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.AuditAdditionalParamsConstants.PROD_INST_ID;
-
 
 @RestController
 @RequiredArgsConstructor
@@ -33,7 +40,9 @@ public class BlockingController implements BlockingResource {
   private final SingleMessageServletWebAdditionalParamResolver additionalParamResolver;
 
   @Override
-  @Metric(processor = ControllerMetricProcessor.class)
+  @Metric(processor = ControllerMetricProcessor.class, name = CREATE_ARREST,
+      initErrorCodes = {404, 800, 901, 902, 903, 914, 1600, 1629, 1630}
+  )
   @SingleMessageAudit("PPSA_BLOCK_CREATE_ARREST")
   public BaseResponse<BlockingResponseDto> createArrest(ArrestRequestDto arrestRequestDataDto, String mdmId, String xCallId) {
     String prodInstId = arrestRequestDataDto.getData().getId();
@@ -42,7 +51,9 @@ public class BlockingController implements BlockingResource {
   }
 
   @Override
-  @Metric(processor = ControllerMetricProcessor.class)
+  @Metric(processor = ControllerMetricProcessor.class, name = CREATE_TECH_ARREST,
+      initErrorCodes = {404, 800, 901, 903, 914, 1600, 1629, 1630}
+  )
   @SingleMessageAudit("PPSA_BLOCK_CREATE_TECHARREST")
   public BaseResponse<BlockingResponseDto> createTechArrest(TechArrestRequestDto techArrestRequestDto, String mdmId, String xCallId) {
     String prodInstId = techArrestRequestDto.getData().getId();
@@ -51,7 +62,9 @@ public class BlockingController implements BlockingResource {
   }
 
   @Override
-  @Metric(processor = ControllerMetricProcessor.class)
+  @Metric(processor = ControllerMetricProcessor.class, name = SUSPENSION,
+      initErrorCodes = {800, 901, 903, 914, 917, 1600, 1629, 1630}
+  )
   @SingleMessageAudit("PPSA_BLOCK_CREATE_SUSPENSION")
   public BaseResponse<BlockingResponseDto> createSuspension(SuspensionDto suspensionCourtBankruptDto, String mdmId, String xCallId) {
     String prodInstId = suspensionCourtBankruptDto.getData().getId();
@@ -60,7 +73,9 @@ public class BlockingController implements BlockingResource {
   }
 
   @Override
-  @Metric(processor = ControllerMetricProcessor.class)
+  @Metric(processor = ControllerMetricProcessor.class, name = COURT,
+      initErrorCodes = {800, 901, 903, 914, 1600, 1629, 1630}
+  )
   @SingleMessageAudit("PPSA_BLOCK_CREATE_COURT")
   public BaseResponse<BlockingResponseDto> createCourt(CourtDto suspensionCourtBankruptDto, String mdmId, String xCallId) {
     String prodInstId = suspensionCourtBankruptDto.getData().getId();
@@ -69,7 +84,9 @@ public class BlockingController implements BlockingResource {
   }
 
   @Override
-  @Metric(processor = ControllerMetricProcessor.class)
+  @Metric(processor = ControllerMetricProcessor.class, name = BANKRUPT,
+      initErrorCodes = {800, 901, 903, 914, 917, 1600, 1629, 1630}
+  )
   @SingleMessageAudit("PPSA_BLOCK_CREATE_BANKRUPT")
   public BaseResponse<BlockingResponseDto> createBankrupt(BankruptDto suspensionCourtBankruptDto, String mdmId, String xCallId) {
     String prodInstId = suspensionCourtBankruptDto.getData().getId();
@@ -78,7 +95,9 @@ public class BlockingController implements BlockingResource {
   }
 
   @Override
-  @Metric(processor = ControllerMetricProcessor.class)
+  @Metric(processor = ControllerMetricProcessor.class, name = CHANGE,
+      initErrorCodes = {415, 800, 904, 905, 906, 909, 914, 916, 1600, 1629, 1630}
+  )
   @SingleMessageAudit("PPSA_BLOCK_CHANGE")
   public BaseResponse<BlockingResponseDto> change(ChangeReqDto changeReqDto, String mdmId, String xCallId) {
     String prodInstId = changeReqDto.getData().getId();
@@ -87,7 +106,9 @@ public class BlockingController implements BlockingResource {
   }
 
   @Override
-  @Metric(processor = ControllerMetricProcessor.class)
+  @Metric(processor = ControllerMetricProcessor.class, name = CANCEL,
+      initErrorCodes = {800, 904, 905, 909, 914, 916, 1600, 1629, 1630}
+  )
   @SingleMessageAudit("PPSA_BLOCK_CANCEL")
   public BaseResponse<BlockingResponseDto> cancel(CancelRequestDto changeRequestDto, String mdmId, String xCallId) {
     String prodInstId = changeRequestDto.getData().getId();
@@ -96,7 +117,9 @@ public class BlockingController implements BlockingResource {
   }
 
   @Override
-  @Metric(processor = ControllerMetricProcessor.class)
+  @Metric(processor = ControllerMetricProcessor.class, name = CREATE_DB,
+      initErrorCodes = {800, 905, 918, 919, 1600, 1629}
+  )
   @SingleMessageAudit("PPSA_BLOCK_CREATE_DB")
   public BaseResponse<CreateDbResponseDto> createDb(CreateDbRequestDto requestDto, String mdmId, String xCallId) {
     String prodInstId = requestDto.getData().getId();

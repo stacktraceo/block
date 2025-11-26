@@ -24,6 +24,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.DKKFM;
+
 @Slf4j
 @Component
 @ConditionalOnProperty(value = "dkkfm.enabled", havingValue = "true")
@@ -38,7 +40,9 @@ public class DkkfmKafkaListener {
   private final ValidationService validationService;
   private final SingleMessageAuditService auditService;
 
-  @Metric(processor = MethodMetricProcessor.class)
+  @Metric(processor = MethodMetricProcessor.class, name = DKKFM,
+      initErrorCodes = {905, 917, 918, 919, 1600, 1629}
+  )
   @KafkaListener(
       topics = "${dkkfm.request-topic}",
       groupId = "${dkkfm.kafka.consumer.group-id}-request"

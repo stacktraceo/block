@@ -15,17 +15,16 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.cancel.CancelRequestDto;
-import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqDataDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.suspension.SuspensionDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
+import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
-import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;
 
 import java.io.File;
 import java.io.IOException;
@@ -77,9 +76,9 @@ class BlockingRequestValidatorTest {
     ArrestRequestDto arrestRequestDataDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDtoEmptyTags.json"), ArrestRequestDto.class);
 
-    BusinessServiceException exception = assertThrows(BusinessServiceException.class,
+    PpsaBusinessException exception = assertThrows(PpsaBusinessException.class,
         () -> blockingRequestValidator.validateArrest(arrestRequestDataDto, PRODUCT_INSTANCE));
-    assertEquals(404, exception.getBusinessCode());
+    assertEquals(404, exception.getErrorCode());
     assertEquals("Не передан тег lwf k2 k3", exception.getMessage());
   }
 
@@ -97,9 +96,9 @@ class BlockingRequestValidatorTest {
     TechArrestRequestDto techArrestRequestDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
     techArrestRequestDto.getData().getProductInstanceBlock().setType("wrong type");
-    BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class, () ->
+    PpsaBusinessException businessServiceException = assertThrows(PpsaBusinessException.class, () ->
         blockingRequestValidator.validateTechArrest(techArrestRequestDto, PRODUCT_INSTANCE));
-    assertEquals(901, businessServiceException.getBusinessCode());
+    assertEquals(901, businessServiceException.getErrorCode());
     assertEquals("В запросе указан некорректный тип блокировки", businessServiceException.getMessage());
   }
 
@@ -109,9 +108,9 @@ class BlockingRequestValidatorTest {
     TechArrestRequestDto techArrestRequestDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
     when(productInstanceBlockRepository.existsByBlockGuid(any())).thenReturn(true);
-    BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class, () ->
+    PpsaBusinessException businessServiceException = assertThrows(PpsaBusinessException.class, () ->
         blockingRequestValidator.validateTechArrest(techArrestRequestDto, PRODUCT_INSTANCE));
-    assertEquals(903, businessServiceException.getBusinessCode());
+    assertEquals(903, businessServiceException.getErrorCode());
     assertEquals("Блокировка с [id] уже существует в системе", businessServiceException.getMessage());
   }
 
@@ -121,9 +120,9 @@ class BlockingRequestValidatorTest {
     ArrestRequestDto arrestRequestDataDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
     arrestRequestDataDto.getData().getProductInstanceBlock().setClassDto("notcriminal");
-    BusinessServiceException businessServiceException = assertThrows(BusinessServiceException.class, () ->
+    PpsaBusinessException businessServiceException = assertThrows(PpsaBusinessException.class, () ->
         blockingRequestValidator.validateArrest(arrestRequestDataDto, PRODUCT_INSTANCE));
-    assertEquals(902, businessServiceException.getBusinessCode());
+    assertEquals(902, businessServiceException.getErrorCode());
     assertEquals("В запросе указано некорректное значение класса блокировки", businessServiceException.getMessage());
   }
 
@@ -142,9 +141,9 @@ class BlockingRequestValidatorTest {
         mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
     when(productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(any(),
         any(), any())).thenReturn(true);
-    BusinessServiceException thrown = Assertions.assertThrows(BusinessServiceException.class,
+    PpsaBusinessException thrown = Assertions.assertThrows(PpsaBusinessException.class,
         () -> blockingRequestValidator.validateSuspension(suspensionDto, List.of(SUSPENSION_DEATH)));
-    assertEquals(917, thrown.getBusinessCode());
+    assertEquals(917, thrown.getErrorCode());
     assertEquals("Блокировка такого типа уже установлена", thrown.getMessage());
   }
 
@@ -158,9 +157,9 @@ class BlockingRequestValidatorTest {
     blockList.add(productInstanceBlockWithStartDate);
     blockList.add(productInstanceBlockWithStartDate);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
-    BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(changeReq, PRODUCT_INSTANCE));
-    assertEquals(909, thrown.getBusinessCode());
+    PpsaBusinessException thrown =
+        Assertions.assertThrows(PpsaBusinessException.class, () -> blockingRequestValidator.validateChangeRequest(changeReq, PRODUCT_INSTANCE));
+    assertEquals(909, thrown.getErrorCode());
     assertEquals("Найдено более одной блокировки.", thrown.getMessage());
   }
 
@@ -182,9 +181,9 @@ class BlockingRequestValidatorTest {
     blockList.add(productInstanceBlockWithStartDateMin);
     blockList.add(productInstanceBlockWithStartDateMax);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
-    BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(changeReq, PRODUCT_INSTANCE));
-    assertEquals(906, thrown.getBusinessCode());
+    PpsaBusinessException thrown =
+        Assertions.assertThrows(PpsaBusinessException.class, () -> blockingRequestValidator.validateChangeRequest(changeReq, PRODUCT_INSTANCE));
+    assertEquals(906, thrown.getErrorCode());
     assertEquals("Отсутствует изменение в сумме блокировки", thrown.getMessage());
   }
 
@@ -197,15 +196,15 @@ class BlockingRequestValidatorTest {
     ProductInstanceBlocksEntity productInstanceBlockWithStartDate = new ProductInstanceBlocksEntity().setStartDate(timeService.getCurrentInstant()).setStatus("Closed");
     blockList.add(productInstanceBlockWithStartDate);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
-    BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
-    assertEquals(905, thrown.getBusinessCode());
+    PpsaBusinessException thrown =
+        Assertions.assertThrows(PpsaBusinessException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
+    assertEquals(905, thrown.getErrorCode());
     assertEquals("Блокировка закрыта", thrown.getMessage());
   }
 
 
   @Test
-  @DisplayName("Неуспешное изменение блокировки, блокировкf связана с другим экземпляром продукта")
+  @DisplayName("Неуспешное изменение блокировки, блокировка связана с другим экземпляром продукта")
   void whenChangeReqBlockIdDiffProductInstanceId_thenThrowsE916() throws IOException {
     ChangeReqDto ChangeReq =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReqDto.class);
@@ -217,10 +216,10 @@ class BlockingRequestValidatorTest {
         .setProductInstanceId(productInstance.getId());
     blockList.add(productInstanceBlockWithStartDate);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
-    BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
-    assertEquals(916, thrown.getBusinessCode());
-    assertEquals("Блокировки связана с другим экземпляром продукта 475db9ab-72a9-4a05-8ed2-e17af5c51810", thrown.getMessage());
+    PpsaBusinessException thrown =
+        Assertions.assertThrows(PpsaBusinessException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
+    assertEquals(916, thrown.getErrorCode());
+    assertEquals("Блокировка связана с другим экземпляром продукта 475db9ab-72a9-4a05-8ed2-e17af5c51810", thrown.getMessage());
   }
 
   @Test
@@ -230,9 +229,9 @@ class BlockingRequestValidatorTest {
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ChangeRequestDtoIncr.json"), ChangeReqDto.class);
     List<ProductInstanceBlocksEntity> blockList = new ArrayList<>();
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
-    BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
-    assertEquals(904, thrown.getBusinessCode());
+    PpsaBusinessException thrown =
+        Assertions.assertThrows(PpsaBusinessException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
+    assertEquals(904, thrown.getErrorCode());
     assertEquals("Блокировка с [id] не найдена", thrown.getMessage());
   }
 
@@ -248,9 +247,9 @@ class BlockingRequestValidatorTest {
         .setProductInstanceId(PRODUCT_INSTANCE.getId());
     blockList.add(productInstanceBlockWithStartDate);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
-    BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
-    assertEquals(800, thrown.getBusinessCode());
+    PpsaBusinessException thrown =
+        Assertions.assertThrows(PpsaBusinessException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
+    assertEquals(800, thrown.getErrorCode());
     assertEquals("Не пройден форматно-логический контроль (ФЛК), валюта не в рублях", thrown.getMessage());
   }
 
@@ -268,9 +267,9 @@ class BlockingRequestValidatorTest {
         .setBlockAmount(BigDecimal.valueOf(2.00).setScale(2, RoundingMode.HALF_UP));
     blockList.add(productInstanceBlockWithStartDate);
     when(productInstanceBlockRepository.findByBlockGuid(any())).thenReturn(blockList);
-    BusinessServiceException thrown =
-        Assertions.assertThrows(BusinessServiceException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
-    assertEquals(800, thrown.getBusinessCode());
+    PpsaBusinessException thrown =
+        Assertions.assertThrows(PpsaBusinessException.class, () -> blockingRequestValidator.validateChangeRequest(ChangeReq, PRODUCT_INSTANCE));
+    assertEquals(800, thrown.getErrorCode());
     assertEquals("Не пройден форматно-логический контроль (ФЛК), валюта не в рублях", thrown.getMessage());
   }
 
