@@ -24,14 +24,14 @@
         <ppsa-logic-model.version>3.0.28</ppsa-logic-model.version>
         <ppsa-common.version>3.0.59</ppsa-common.version>
         <ppsa-observability-starter.version>3.0.22</ppsa-observability-starter.version>
-        <ppsa-db-master-model-starter.version>3.0.130</ppsa-db-master-model-starter.version>
+        <ppsa-db-master-model-starter.version>3.0.144</ppsa-db-master-model-starter.version>
         <ppsa-db-dictionary-model-starter.version>3.0.45</ppsa-db-dictionary-model-starter.version>
         <pprs-sr-producer-starter.version>3.0.109</pprs-sr-producer-starter.version>
         <jackson-annotations.version>2.15.3</jackson-annotations.version>
         <instancio-junit.version>5.4.0</instancio-junit.version>
         <swagger-core.version>2.2.15</swagger-core.version>
         <jackson-databind-nullable.version>0.2.2</jackson-databind-nullable.version>
-        <ppsa-calc-balance-starter.version>3.0.7</ppsa-calc-balance-starter.version>
+        <ppsa-calc-balance-starter.version>3.0.9</ppsa-calc-balance-starter.version>
     </properties>
 
     <dependencyManagement>
