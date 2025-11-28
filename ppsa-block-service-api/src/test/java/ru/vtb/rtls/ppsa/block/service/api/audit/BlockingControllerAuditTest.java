@@ -17,7 +17,7 @@ import ru.vtb.omni.audit.lib.api.enums.AudLibEventClass;
 import ru.vtb.omni.audit.lib.api.event.audit.ContextAuditEvent;
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.BaseApplicationTest;
-import ru.vtb.rtls.ppsa.block.service.api.service.BlockingServiceFacade;
+import ru.vtb.rtls.ppsa.block.service.api.facade.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.EventBuilderService;
 import ru.vtb.rtls.ppsa.dbmodel.collector.CommonEntityCollectorFactory;
 import ru.vtb.rtls.ppsa.observability.exception.BusinessServiceException;

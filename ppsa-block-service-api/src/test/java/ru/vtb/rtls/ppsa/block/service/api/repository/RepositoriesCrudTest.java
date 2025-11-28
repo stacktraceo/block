@@ -3,9 +3,10 @@ package ru.vtb.rtls.ppsa.block.service.api.repository;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import ru.vtb.omni.audit.core.properties.AuditMsProperties;
@@ -15,8 +16,8 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqOperationsReposito
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegisterValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
-import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjection;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingProcessingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
@@ -30,6 +31,7 @@ import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
 import ru.vtb.rtls.ppsa.dbmodel.enums.OperationStatus;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.OperationsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceConditionsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegisterValuesEntity;
@@ -52,12 +54,13 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTestDataHelper.CLOCK;
+import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTestDataHelper.CONDITION_ENTITY;
 import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTestDataHelper.OPERATIONS_ENTITY;
 import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTestDataHelper.PRODUCT_INSTANCE_BLOCK_ENTITY;
 import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTestDataHelper.PRODUCT_INSTANCE_ENTITY;
@@ -77,66 +80,49 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
   private JooqProductInstanceRepository productInstanceRepository;
   @Autowired
   private JooqRegistersRepository registerRepository;
-
   @Autowired
   private JooqOperationsRepository operationsRepository;
-
   @Autowired
-  private JooqRegistersValueRepository registersValueRepository;
-
+  private JooqRegisterValueRepository registersValueRepository;
   @Autowired
   private JooqProductInstanceBlockRepository productInstanceBlockRepository;
-
   @Autowired
   private JooqProductInstanceBlockFlagsRepository jooqProductInstanceBlockFlagsRepository;
-
+  @Autowired
+  private ProductInstanceConditionsRepository conditionsRepository;
 
   @Autowired
   private EntityManager entityManager;
-
   @Autowired
   private TransactionTemplate transactionTemplate;
-
   @Autowired
   private PlatformTransactionManager transactionManager;
-
   @Autowired
   private Clock clock;
-
   @Autowired
   private TimeService timeService;
-
-  @MockBean
-  private BlockingProcessingService blockingProcessingService;
-
-  @MockBean
-  private BlockingRequestValidator blockingRequestValidator;
-
   @Autowired
   private BlockingService blockingService;
 
-  @MockBean
+  @MockitoBean
+  private BlockingProcessingService blockingProcessingService;
+  @MockitoBean
+  private BlockingRequestValidator blockingRequestValidator;
+  @MockitoBean
   private CreateProductDbService createProductDbService;
-
-  @MockBean
+  @MockitoBean
   private DkkfmBlockingService ddkfmBlockingService;
-
-  @MockBean
+  @MockitoBean
   private DkkfmBlockingServiceFacade dkkfmBlockingServiceFacade;
-
-  @MockBean
+  @MockitoBean
   private AuditMsProperties auditMsProperties;
-
-  @MockBean
+  @MockitoBean
   private SingleMessageAuditAspect singleMessageAuditAspect;
-
-  @MockBean
+  @MockitoBean
   private SingleMessageAuditService singleMessageAuditService;
-
-  @MockBean
+  @MockitoBean
   private EventBuilderService eventBuilderService;
-
-  @MockBean
+  @MockitoBean
   private CommonEntityCollectorFactory commonEntityCollectorFactory;
 
   private Instant currentInstant;
@@ -217,7 +203,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     }
     List<ProductInstanceBlocksEntity> saved = productInstanceBlockRepository.saveAll(productInstanceBlocksEntities);
     List<ProductInstanceBlocksEntity> found = productInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus
-            (productInstanceId, "BLOCK_TYPE", "STATUS");
+        (productInstanceId, "BLOCK_TYPE", "STATUS");
 
     assertNotNull(saved);
     assertEquals(saved.size(), found.size());
@@ -284,7 +270,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     assertNotNull(saved);
     assertEquals(saved.getId(), productInstanceFlagsEntity.getId());
 
-    ProductInstanceFlagsEntity found = jooqProductInstanceBlockFlagsRepository.getByProductInstanceId(productInstanceFlagsEntity.getProductInstanceId());
+    ProductInstanceFlagsEntity found = jooqProductInstanceBlockFlagsRepository.findByProduct(productInstanceFlagsEntity.getProductInstanceId());
 
     assertNotNull(found);
     assertEquals(saved.getId(), found.getId());
@@ -316,7 +302,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
 
     registerRepository.save(registersEntity);
 
-    RegistersEntity subRegistersEntity  = REGISTERS_ENTITY.get();
+    RegistersEntity subRegistersEntity = REGISTERS_ENTITY.get();
     subRegistersEntity.setMainRegisterId(registersEntity.getId());
     subRegistersEntity.setProductInstanceId(registersEntity.getProductInstanceId());
 
@@ -394,7 +380,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     });
 
     assertTrue(lockAcquired.await(5, TimeUnit.SECONDS),
-            "First transaction should acquire lock within 5 seconds");
+        "First transaction should acquire lock within 5 seconds");
 
     Thread.sleep(100);
 
@@ -405,18 +391,43 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     Optional<ProductInstanceEntity> secondResult = secondTx.get(3, TimeUnit.SECONDS);
 
     assertTrue(secondResult.isEmpty(),
-            "With noWait(), second transaction should return Optional.empty() when lock is held by first transaction");
+        "With noWait(), second transaction should return Optional.empty() when lock is held by first transaction");
 
     releaseLock.countDown();
 
     firstTx.get(3, TimeUnit.SECONDS);
 
     Optional<ProductInstanceEntity> afterRelease = transactionTemplate.execute(status ->
-            productInstanceRepository.findByIdWithLock(productId)
+        productInstanceRepository.findByIdWithLock(productId)
     );
     assertNotNull(afterRelease);
     assertTrue(afterRelease.isPresent(),
-            "Should be able to get record with lock after first transaction releases it");
+        "Should be able to get record with lock after first transaction releases it");
+  }
+
+  @Disabled
+  @Test
+  public void conditionsRepositoryTest() {
+    ProductInstanceEntity productInstance = PRODUCT_INSTANCE_ENTITY.get();
+    UUID productInstanceId = productInstance.getId();
+
+    ProductInstanceConditionsEntity conditionEntity = CONDITION_ENTITY.get();
+    UUID conditionId = conditionEntity.getId();
+    conditionEntity.setProductInstanceId(productInstanceId);
+
+    productInstanceRepository.save(productInstance);
+    ProductInstanceConditionsEntity saved = conditionsRepository.save(conditionEntity);
+    ProductInstanceConditionsEntity fetched = conditionsRepository.findById(conditionId).orElseThrow();
+
+    assertNotNull(saved);
+    assertNotNull(fetched);
+
+    Instant now = Instant.now(CLOCK).truncatedTo(ChronoUnit.MILLIS);
+    conditionsRepository.updateEndDateByProductAndConditionType(productInstanceId, conditionEntity.getType(), now);
+
+    ProductInstanceConditionsEntity updated = conditionsRepository.findById(conditionId).orElseThrow();
+    assertNotNull(updated);
+    assertEquals(now, updated.getEndDate());
   }
 
 }

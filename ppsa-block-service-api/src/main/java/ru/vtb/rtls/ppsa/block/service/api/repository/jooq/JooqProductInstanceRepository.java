@@ -3,10 +3,10 @@ package ru.vtb.rtls.ppsa.block.service.api.repository.jooq;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
 import org.springframework.beans.factory.annotation.Qualifier;
-import ru.vtb.rtls.ppsa.dbmodel.config.JooqMasterProperties;
 import org.springframework.stereotype.Repository;
 import ru.vtb.rtls.ppsa.api.generator.repository.AbstractBaseRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.ProductInstanceRepository;
+import ru.vtb.rtls.ppsa.dbmodel.config.JooqMasterProperties;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.records.ProductInstanceRecord;
 
@@ -29,12 +29,14 @@ public class JooqProductInstanceRepository
     return PRODUCT_INSTANCE.ID;
   }
 
+  @Override
   public Optional<ProductInstanceEntity> findByIdWithLock(UUID productId) {
     return dsl.selectFrom(PRODUCT_INSTANCE)
-            .where(PRODUCT_INSTANCE.ID.eq(productId))
-            .forUpdate()
-            .of(PRODUCT_INSTANCE)
-            .wait(0)
-            .fetchOptionalInto(ProductInstanceEntity.class);
+        .where(PRODUCT_INSTANCE.ID.eq(productId))
+        .forUpdate()
+        .of(PRODUCT_INSTANCE)
+        .wait(0)
+        .fetchOptionalInto(ProductInstanceEntity.class);
   }
+
 }

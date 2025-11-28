@@ -23,10 +23,10 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlo
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
-import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersValueRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegisterValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingProcessingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
-import ru.vtb.rtls.ppsa.block.service.api.service.BlockingServiceFacade;
+import ru.vtb.rtls.ppsa.block.service.api.facade.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.CreateProductDbService;
 import ru.vtb.rtls.ppsa.block.service.api.service.StreamingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
@@ -94,7 +94,7 @@ class CreateProductDbServiceTest {
   @MockBean
   private JooqRegistersRepository jooqRegistersRepository;
   @MockBean
-  private JooqRegistersValueRepository jooqRegistersValueRepository;
+  private JooqRegisterValueRepository jooqRegistersValueRepository;
   @MockBean
   private CalcBalanceBalanceAvailableService calcBalanceBalanceAvailableService;
   @MockBean
@@ -175,7 +175,7 @@ class CreateProductDbServiceTest {
         () -> blockingServiceFacade.createDb(request));
     verifyNoInteractions(streamingService);
     assertEquals(1629, businessServiceException.getErrorCode());
-    assertEquals("Экземпляр продукта неактивен (находится в статусе close)", businessServiceException.getMessage());
+    assertEquals("Неверный статус ЭП.", businessServiceException.getMessage());
   }
 
   @Test
@@ -257,7 +257,7 @@ class CreateProductDbServiceTest {
                                     JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository,
                                     JooqRegistersRepository jooqRegistersRepository,
                                     JooqProductInstanceBlockFlagsRepository jooqProductInstanceFlagsRepository,
-                                    JooqRegistersValueRepository jooqRegistersValueRepository,
+                                    JooqRegisterValueRepository jooqRegistersValueRepository,
                                     BlockingEventMapper mapper,
                                     TimeService timeService,
                                     CalcBalanceBalanceAvailableService calcBalanceBalanceAvailableService,

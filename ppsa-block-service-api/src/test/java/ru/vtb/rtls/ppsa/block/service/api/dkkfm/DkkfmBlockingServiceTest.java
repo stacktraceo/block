@@ -53,7 +53,7 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlo
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
-import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersValueRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegisterValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjection;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.StreamingService;
@@ -136,7 +136,7 @@ public class DkkfmBlockingServiceTest {
   @MockBean
   private JooqOperationsRepository operationRepository;
   @MockBean
-  private JooqRegistersValueRepository balanceDao;
+  private JooqRegisterValueRepository balanceDao;
   @MockBean
   private JooqRegistersRepository productInstanceRegisterRepository;
   @MockBean
@@ -219,7 +219,7 @@ public class DkkfmBlockingServiceTest {
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(0);
 
-      when(blockFlagsRepository.getByProductInstanceId(any())).thenReturn(mockedFlag);
+      when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
       when(blockRepository.findMostRecentBlockByBlockGuid(expectedProductDto.getBlockId())).thenReturn(block);
@@ -305,7 +305,7 @@ public class DkkfmBlockingServiceTest {
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(0);
 
-      when(blockFlagsRepository.getByProductInstanceId(any())).thenReturn(mockedFlag);
+      when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
 
@@ -360,7 +360,7 @@ public class DkkfmBlockingServiceTest {
               new ProductInstanceFlagsEntity().setHasLock(0));
 
       AtomicBoolean isFirstCall = new AtomicBoolean(true);
-      when(blockFlagsRepository.getByProductInstanceId(any())).thenAnswer((answer) -> {
+      when(blockFlagsRepository.findByProduct(any())).thenAnswer((answer) -> {
         ProductInstanceFlagsEntity flag;
         if (isFirstCall.get()) {
           isFirstCall.set(false);
@@ -466,7 +466,7 @@ public class DkkfmBlockingServiceTest {
                 new ProductInstanceFlagsEntity().setHasBlock(0).setHasHold(BigDecimal.valueOf(400)));
 
         AtomicBoolean isFirstCall = new AtomicBoolean(true);
-        when(blockFlagsRepository.getByProductInstanceId(any())).thenAnswer((answer) -> {
+        when(blockFlagsRepository.findByProduct(any())).thenAnswer((answer) -> {
           ProductInstanceFlagsEntity flag;
           if (isFirstCall.get()) {
             isFirstCall.set(false);
@@ -557,7 +557,7 @@ public class DkkfmBlockingServiceTest {
       mockedFlag.setHasBlock(1);
       mockedFlag.setHasLock(1);
 
-      when(blockFlagsRepository.getByProductInstanceId(any())).thenReturn(mockedFlag);
+      when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
@@ -614,7 +614,7 @@ public class DkkfmBlockingServiceTest {
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(expectedHasLock);
 
-      when(blockFlagsRepository.getByProductInstanceId(any())).thenReturn(mockedFlag);
+      when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
@@ -665,7 +665,7 @@ public class DkkfmBlockingServiceTest {
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(0);
 
-      when(blockFlagsRepository.getByProductInstanceId(any())).thenReturn(mockedFlag);
+      when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
@@ -702,7 +702,7 @@ public class DkkfmBlockingServiceTest {
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(0);
 
-      when(blockFlagsRepository.getByProductInstanceId(any())).thenReturn(mockedFlag);
+      when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(null);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
@@ -760,7 +760,7 @@ public class DkkfmBlockingServiceTest {
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(1);
 
-      when(blockFlagsRepository.getByProductInstanceId(any())).thenReturn(mockedFlag);
+      when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
@@ -899,7 +899,7 @@ public class DkkfmBlockingServiceTest {
         JooqProductInstanceRepository productInstanceRepository,
         JooqProductInstanceBlockRepository blockRepository,
         JooqOperationsRepository operationRepository,
-        JooqRegistersValueRepository balanceDao,
+        JooqRegisterValueRepository balanceDao,
         TimeService timeService,
         JooqRegistersRepository registerRepository,
         BlockingService blockingService,

@@ -1,4 +1,4 @@
-package ru.vtb.ppsa.block.model.dto.blocking.request;
+package ru.vtb.ppsa.block.model.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -8,7 +8,7 @@ import lombok.Generated;
     name = "CommonRequestDto",
     description = "Тело запроса с типовым набором атрибутов"
 )
-public class CommonRequestDto<DataT> {
+public class BaseRequestDto<DataT> {
 
   @Schema(
       description = "Тело запроса.",
@@ -22,7 +22,7 @@ public class CommonRequestDto<DataT> {
   }
 
   @Generated
-  public CommonRequestDto<DataT> setData(DataT data) {
+  public BaseRequestDto<DataT> setData(DataT data) {
     this.data = data;
     return this;
   }
@@ -31,10 +31,10 @@ public class CommonRequestDto<DataT> {
   public boolean equals(Object o) {
     if (o == this) {
       return true;
-    } else if (!(o instanceof CommonRequestDto)) {
+    } else if (!(o instanceof BaseRequestDto)) {
       return false;
     } else {
-      CommonRequestDto<?> other = (CommonRequestDto) o;
+      BaseRequestDto<?> other = (BaseRequestDto) o;
       if (!other.canEqual(this)) {
         return false;
       } else {
@@ -55,7 +55,7 @@ public class CommonRequestDto<DataT> {
 
   @Generated
   protected boolean canEqual(Object other) {
-    return other instanceof CommonRequestDto;
+    return other instanceof BaseRequestDto;
   }
 
   @Generated
@@ -72,11 +72,11 @@ public class CommonRequestDto<DataT> {
   }
 
   @Generated
-  public CommonRequestDto(DataT data) {
+  public BaseRequestDto(DataT data) {
     this.data = data;
   }
 
   @Generated
-  public CommonRequestDto() {
+  public BaseRequestDto() {
   }
 }

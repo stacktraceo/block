@@ -1,4 +1,4 @@
-package ru.vtb.rtls.ppsa.block.service.api.exception;
+package ru.vtb.rtls.ppsa.block.service.api.exception.handler;
 
 import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
-import ru.vtb.ppsa.block.BaseResponse;
+import ru.vtb.ppsa.block.model.dto.BaseResponseDto;
 import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 
@@ -33,14 +33,14 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(PpsaBusinessException.class)
   @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
   @ResponseBody
-  public BaseResponse<Void> handleBusinessException(PpsaBusinessException ex) {
+  public BaseResponseDto<Void> handleBusinessException(PpsaBusinessException ex) {
     return buildError(ex);
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
   @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
   @ResponseBody
-  public BaseResponse<Void> handleValidation(MethodArgumentNotValidException ex) {
+  public BaseResponseDto<Void> handleValidation(MethodArgumentNotValidException ex) {
     String message = ex.getBindingResult().getFieldErrors().stream()
         .map(err -> String.format("Поле [%s]: %s", err.getField(), err.getDefaultMessage()))
         .collect(Collectors.joining("; "));
@@ -52,7 +52,7 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(ConstraintViolationException.class)
   @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
   @ResponseBody
-  public BaseResponse<Void> handleConstraintViolation(ConstraintViolationException ex) {
+  public BaseResponseDto<Void> handleConstraintViolation(ConstraintViolationException ex) {
     PpsaBusinessException wrapped = new PpsaBusinessException(E800, ": " + ex.getMessage());
     return handleBusinessException(wrapped);
   }
@@ -60,14 +60,14 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(Exception.class)
   @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
   @ResponseBody
-  public BaseResponse<Void> handleAny(Exception ex) {
+  public BaseResponseDto<Void> handleAny(Exception ex) {
     return buildError("Ошибка при попытке выполнения продуктовой операции: " + ex.getMessage(), "500", ex);
   }
 
-  private BaseResponse<Void> buildError(String message, String bcode, Exception ex) {
+  private BaseResponseDto<Void> buildError(String message, String bcode, Exception ex) {
     String eid = generateEid();
     log.error("Необработанное исключение: код={}, сообщение={}, eid={}", bcode, message, eid, ex);
-    return new BaseResponse<>(null, BaseResponse.Status.builder()
+    return new BaseResponseDto<>(null, BaseResponseDto.Status.builder()
         .message(message)
         .bcode(bcode)
         .timestamp(timeService.toOffsetDateTime(timeService.getCurrentInstant()))
@@ -76,10 +76,10 @@ public class GlobalExceptionHandler {
         .build());
   }
 
-  private BaseResponse<Void> buildError(PpsaBusinessException ex) {
+  private BaseResponseDto<Void> buildError(PpsaBusinessException ex) {
     String eid = generateEid();
     log.info("Бизнес-исключение: код={}, сообщение={}, eid={}", ex.getErrorCode(), ex.getMessage(), eid);
-    return new BaseResponse<>(null, BaseResponse.Status.builder()
+    return new BaseResponseDto<>(null, BaseResponseDto.Status.builder()
         .message(ex.getMessage())
         .bcode(String.valueOf(ex.getErrorCode()))
         .timestamp(timeService.toOffsetDateTime(timeService.getCurrentInstant()))

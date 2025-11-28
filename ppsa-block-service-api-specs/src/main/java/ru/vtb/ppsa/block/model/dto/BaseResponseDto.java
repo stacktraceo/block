@@ -1,4 +1,4 @@
-package ru.vtb.ppsa.block;
+package ru.vtb.ppsa.block.model.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
@@ -16,7 +16,8 @@ import java.time.OffsetDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class BaseResponse<T> {
+public class BaseResponseDto<T> {
+
   private T data;
   private Status status;
 
@@ -24,8 +25,8 @@ public class BaseResponse<T> {
   @Getter
   private static ApplicationNameProvider applicationNameProvider;
 
-  public static <T> BaseResponse<T> success(T data, String cid) {
-    return new BaseResponse<>(data, Status.builder()
+  public static <T> BaseResponseDto<T> success(T data, String cid) {
+    return new BaseResponseDto<>(data, Status.builder()
         .generator("ppsa-block")
         .cid(cid)
         .build());

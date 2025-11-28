@@ -11,7 +11,9 @@ import ru.vtb.rtls.ppsa.dbmodel.collector.CommonEntityCollectorFactory;
 import ru.vtb.rtls.ppsa.dbmodel.mapper.ContextHolder;
 import ru.vtb.rtls.ppsa.dbmodel.mapper.ProductInstanceHolder;
 import ru.vtb.rtls.ppsa.dbmodel.mapper.builder.BlockProductInstanceWrapper;
+import ru.vtb.rtls.ppsa.dbmodel.mapper.builder.LivingWageProductInstanceWrapper;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceConditionsEntity;
 import ru.vtb.rtls.ppsa.ppsalogicmodel.Event;
 
 import java.util.UUID;
@@ -27,7 +29,7 @@ public class EventBuilderService {
   private final TimeService timeService;
 
   @Transactional(readOnly = true)
-  public Event buildEvent(UUID productInstanceId, String blockGuid) {
+  public Event buildBlockEvent(UUID productInstanceId, String blockGuid) {
     ProductInstanceBlocksEntity currentBlock =
         blocksRepository.findMostRecentBlockByBlockGuid(blockGuid);
     if (currentBlock == null) {
@@ -41,4 +43,15 @@ public class EventBuilderService {
     ContextHolder ctx = new ContextHolder(PPSA_BLOCK, timeService);
     return new BlockProductInstanceWrapper(holder, ctx).getEvent();
   }
+
+  @Transactional(readOnly = true)
+  public Event buildLwEvent(UUID productInstanceId, ProductInstanceConditionsEntity condition) {
+    CommonEntityCollector collector = collectorFactory.createByCondition(productInstanceId, condition);
+
+    ProductInstanceHolder holder = collector.fulfil();
+
+    ContextHolder ctx = new ContextHolder(PPSA_BLOCK, timeService);
+    return new LivingWageProductInstanceWrapper(holder, ctx).getEvent();
+  }
+
 }

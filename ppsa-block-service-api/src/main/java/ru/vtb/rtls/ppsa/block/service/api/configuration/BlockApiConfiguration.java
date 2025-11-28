@@ -39,7 +39,7 @@ public class BlockApiConfiguration {
 
   @Bean
   @Primary
-  TimeService timeService(Clock clock) {
+  public TimeService timeService(Clock clock) {
     return new TimeService(clock);
   }
 

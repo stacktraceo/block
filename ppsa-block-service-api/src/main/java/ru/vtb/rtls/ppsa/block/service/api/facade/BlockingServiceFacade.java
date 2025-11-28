@@ -1,4 +1,4 @@
-package ru.vtb.rtls.ppsa.block.service.api.service;
+package ru.vtb.rtls.ppsa.block.service.api.facade;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,6 +12,8 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequest
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
+import ru.vtb.rtls.ppsa.block.service.api.service.BlockingProcessingService;
+import ru.vtb.rtls.ppsa.block.service.api.service.StreamingService;
 
 @Slf4j
 @RequiredArgsConstructor

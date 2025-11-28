@@ -98,7 +98,7 @@ public class CreateProductDbService {
   }
 
   private void incrementLockCounterOrInitializeFlags(UUID productInstanceId) {
-    ProductInstanceFlagsEntity productInstanceFlag = flagsRepository.getByProductInstanceId(productInstanceId);
+    ProductInstanceFlagsEntity productInstanceFlag = flagsRepository.findByProduct(productInstanceId);
     if (productInstanceFlag == null) {
       log.info("Не найден productInstanceFlag для продукта: {}", productInstanceId);
       throw new PpsaBusinessException(E1630);

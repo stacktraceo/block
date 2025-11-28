@@ -27,7 +27,7 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlo
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
-import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersValueRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegisterValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjection;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
@@ -73,7 +73,7 @@ public class DkkfmBlockingService {
   private final JooqProductInstanceRepository productInstanceRepository;
   private final JooqProductInstanceBlockRepository blockRepository;
   private final JooqOperationsRepository operationRepository;
-  private final JooqRegistersValueRepository balanceDao;
+  private final JooqRegisterValueRepository balanceDao;
   private final TimeService timeService;
   private final JooqRegistersRepository registerRepository;
   private final BlockingService blockingService;

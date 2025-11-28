@@ -59,14 +59,14 @@ class StreamingServiceTest {
         new BlockingResultsDto<>(productInstance, response);
 
     Event event = Mockito.mock(Event.class);
-    when(eventBuilderService.buildEvent(eq(productInstanceId), eq("BLOCK-1")))
+    when(eventBuilderService.buildBlockEvent(eq(productInstanceId), eq("BLOCK-1")))
         .thenReturn(event);
 
     // when
     streamingService.streamBlocking(result);
 
     // then
-    verify(eventBuilderService).buildEvent(eq(productInstanceId), eq("BLOCK-1"));
+    verify(eventBuilderService).buildBlockEvent(eq(productInstanceId), eq("BLOCK-1"));
     verify(kafkaEventSender).sendEvent(eq(event));
     verifyNoMoreInteractions(eventBuilderService, kafkaEventSender);
   }
@@ -90,14 +90,14 @@ class StreamingServiceTest {
         new BlockingResultsDto<>(productInstance, response);
 
     Event event = Mockito.mock(Event.class);
-    when(eventBuilderService.buildEvent(eq(productInstanceId), eq("DB-BLOCK-1")))
+    when(eventBuilderService.buildBlockEvent(eq(productInstanceId), eq("DB-BLOCK-1")))
         .thenReturn(event);
 
     // when
     streamingService.streamDb(result);
 
     // then
-    verify(eventBuilderService).buildEvent(eq(productInstanceId), eq("DB-BLOCK-1"));
+    verify(eventBuilderService).buildBlockEvent(eq(productInstanceId), eq("DB-BLOCK-1"));
     verify(kafkaEventSender).sendEvent(eq(event));
     verifyNoMoreInteractions(eventBuilderService, kafkaEventSender);
   }
@@ -114,14 +114,14 @@ class StreamingServiceTest {
     EventStreamingDto dto = new EventStreamingDto(productInstance, "DKKFM-1");
 
     Event event = Mockito.mock(Event.class);
-    when(eventBuilderService.buildEvent(eq(productInstanceId), eq("DKKFM-1")))
+    when(eventBuilderService.buildBlockEvent(eq(productInstanceId), eq("DKKFM-1")))
         .thenReturn(event);
 
     // when
     streamingService.streamDkkfm(dto);
 
     // then
-    verify(eventBuilderService).buildEvent(eq(productInstanceId), eq("DKKFM-1"));
+    verify(eventBuilderService).buildBlockEvent(eq(productInstanceId), eq("DKKFM-1"));
     verify(kafkaEventSender).sendEvent(eq(event));
     verifyNoMoreInteractions(eventBuilderService, kafkaEventSender);
   }

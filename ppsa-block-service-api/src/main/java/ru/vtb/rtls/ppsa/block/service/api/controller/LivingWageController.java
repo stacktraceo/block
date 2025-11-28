@@ -1,0 +1,56 @@
+package ru.vtb.rtls.ppsa.block.service.api.controller;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.RestController;
+import ru.vtb.ppsa.block.model.dto.BaseResponseDto;
+import ru.vtb.ppsa.block.model.dto.livingwage.BaseResponseDataDto;
+import ru.vtb.ppsa.block.model.dto.livingwage.cancel.CancelRequestDto;
+import ru.vtb.ppsa.block.model.dto.livingwage.create.CreateRequestDto;
+import ru.vtb.ppsa.block.resource.LivingWageResource;
+import ru.vtb.rtls.ppsa.block.service.api.facade.LivingWageFacade;
+import ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems;
+import ru.vtb.rtls.ppsa.observability.audit.annotation.SingleMessageAudit;
+import ru.vtb.rtls.ppsa.observability.audit.resolver.SingleMessageServletWebAdditionalParamResolver;
+import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.annotation.Metric;
+import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.processor.ControllerMetricProcessor;
+
+import java.util.UUID;
+
+import static ru.vtb.rtls.ppsa.block.service.api.utils.AuditAdditionalParamsConstants.MDM_ID;
+import static ru.vtb.rtls.ppsa.block.service.api.utils.AuditAdditionalParamsConstants.PROD_INST_ID;
+
+@RestController
+@RequiredArgsConstructor
+public class LivingWageController implements LivingWageResource {
+
+  private final SingleMessageServletWebAdditionalParamResolver additionalParamResolver;
+  private final LivingWageFacade livingWageFacade;
+
+  @Override
+  @Metric(processor = ControllerMetricProcessor.class)
+  @SingleMessageAudit("PPSA_CREATE_LIVING_WAGE")
+  public BaseResponseDto<BaseResponseDataDto> createLw(String mdmId, String callId, String messageId,
+                                                       CreateRequestDto createRequestDto) {
+    String dataId = createRequestDto.getData().getId();
+    putAuditParams(mdmId, dataId);
+    livingWageFacade.createLw(createRequestDto.getData(), UUID.fromString(messageId));
+    return BaseResponseDto.success(new BaseResponseDataDto(dataId, Systems.PPSA), callId);
+  }
+
+  @Override
+  @Metric(processor = ControllerMetricProcessor.class)
+  @SingleMessageAudit("PPSA_CANCEL_LIVING_WAGE")
+  public BaseResponseDto<BaseResponseDataDto> cancelLw(String mdmId, String callId, String messageId,
+                                                       CancelRequestDto cancelRequestDto) {
+    String dataId = cancelRequestDto.getData().getId();
+    putAuditParams(mdmId, dataId);
+    livingWageFacade.cancelLw(cancelRequestDto.getData());
+    return BaseResponseDto.success(new BaseResponseDataDto(dataId, Systems.PPSA), callId);
+  }
+
+  private void putAuditParams(String mdmId, String prodInstId) {
+    additionalParamResolver.resolveAdditionalParam().put(MDM_ID, mdmId);
+    additionalParamResolver.resolveAdditionalParam().put(PROD_INST_ID, prodInstId);
+  }
+
+}

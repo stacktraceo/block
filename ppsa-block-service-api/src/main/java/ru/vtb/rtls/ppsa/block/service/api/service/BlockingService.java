@@ -35,7 +35,7 @@ import ru.vtb.rtls.ppsa.block.service.api.mapper.BlockingEventMapper;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
-import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersValueRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegisterValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
 import ru.vtb.rtls.ppsa.calcbalance.model.dto.AvailableBalanceDto;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
@@ -85,7 +85,7 @@ public class BlockingService {
   private final JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository;
   private final JooqRegistersRepository jooqRegistersRepository;
   private final JooqProductInstanceBlockFlagsRepository jooqProductInstanceFlagsRepository;
-  private final JooqRegistersValueRepository jooqRegistersValueRepository;
+  private final JooqRegisterValueRepository jooqRegistersValueRepository;
   private final BlockingEventMapper mapper;
   private final TimeService timeService;
   private final CalcBalanceBalanceAvailableService calcBalanceAvailableService;
@@ -196,7 +196,7 @@ public class BlockingService {
   }
 
   public void createSubRegister(UUID productInstanceId) {
-    BigDecimal heldAmount = jooqProductInstanceFlagsRepository.getHeldBalance(productInstanceId);
+    BigDecimal heldAmount = jooqProductInstanceFlagsRepository.findHeldBalance(productInstanceId);
     RegistersEntity subRegister = jooqRegistersRepository
             .findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productInstanceId, false);
     if (subRegister == null) {
@@ -402,7 +402,7 @@ public class BlockingService {
   }
 
   public ProductInstanceFlagsEntity getFlagByProductInstanceId(UUID prodInstId) {
-    return jooqProductInstanceFlagsRepository.getByProductInstanceId(prodInstId);
+    return jooqProductInstanceFlagsRepository.findByProduct(prodInstId);
   }
 
   private void saveBlockAndDecrementFlag(

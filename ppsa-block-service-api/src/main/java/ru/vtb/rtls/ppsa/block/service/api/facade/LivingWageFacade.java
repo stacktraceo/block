@@ -1,0 +1,31 @@
+package ru.vtb.rtls.ppsa.block.service.api.facade;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import ru.vtb.ppsa.block.model.dto.livingwage.cancel.CancelRequestDataDto;
+import ru.vtb.ppsa.block.model.dto.livingwage.create.CreateRequestDataDto;
+import ru.vtb.rtls.ppsa.block.service.api.service.LivingWageService;
+
+import java.util.UUID;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class LivingWageFacade {
+
+  private final LivingWageService livingWageService;
+
+  public void createLw(CreateRequestDataDto requestDto, UUID messageId) {
+    log.debug("# Начало создания ПМ");
+    livingWageService.createLw(requestDto, messageId);
+    log.debug("# Создание ПМ окончено");
+  }
+
+  public void cancelLw(CancelRequestDataDto requestDto) {
+    log.debug("# Начало отмены ПМ");
+    livingWageService.cancelLw(requestDto);
+    log.debug("# Отмена ПМ окончена");
+  }
+
+}

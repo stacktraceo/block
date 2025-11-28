@@ -4,6 +4,8 @@ server:
   servlet:
     context-path: ${APP_CONTEXT_PATH:/v${spring.application.version}}
 
+# TODO актуализировать конфиг или убрать
+
 spring:
   autoconfigure:
     exclude:

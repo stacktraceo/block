@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
-import ru.vtb.ppsa.block.BaseResponse;
+import ru.vtb.ppsa.block.model.dto.BaseResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.cancel.CancelRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqDto;
@@ -70,7 +70,7 @@ public interface BlockingResource {
           schema = @Schema(type = "string", minLength = 1, maxLength = 255)
       )
   })
-  BaseResponse<BlockingResponseDto> createArrest(
+  BaseResponseDto<BlockingResponseDto> createArrest(
       @RequestBody @Valid ArrestRequestDto arrestRequestDataDto,
       @RequestHeader(RequestConstants.Header.X_MDM_ID) String mdmId,
       @RequestHeader(RequestConstants.Header.X_CALL_ID) String callId);
@@ -113,7 +113,7 @@ public interface BlockingResource {
           schema = @Schema(type = "string", minLength = 1, maxLength = 255)
       )
   })
-  BaseResponse<BlockingResponseDto> createTechArrest(
+  BaseResponseDto<BlockingResponseDto> createTechArrest(
       @RequestBody @Valid TechArrestRequestDto arrestRequestDto,
       @RequestHeader(RequestConstants.Header.X_MDM_ID) String mdmId,
       @RequestHeader(RequestConstants.Header.X_CALL_ID) String callId);
@@ -156,7 +156,7 @@ public interface BlockingResource {
           schema = @Schema(type = "string", minLength = 1, maxLength = 255)
       )
   })
-  BaseResponse<BlockingResponseDto> createSuspension(
+  BaseResponseDto<BlockingResponseDto> createSuspension(
       @RequestBody @Valid SuspensionDto suspensionCourtBankruptDto,
       @RequestHeader(RequestConstants.Header.X_MDM_ID) String mdmId,
       @RequestHeader(RequestConstants.Header.X_CALL_ID) String callId);
@@ -199,7 +199,7 @@ public interface BlockingResource {
           schema = @Schema(type = "string", minLength = 1, maxLength = 255)
       )
   })
-  BaseResponse<BlockingResponseDto> createCourt(
+  BaseResponseDto<BlockingResponseDto> createCourt(
       @RequestBody @Valid CourtDto suspensionCourtBankruptDto,
       @RequestHeader(RequestConstants.Header.X_MDM_ID) String mdmId,
       @RequestHeader(RequestConstants.Header.X_CALL_ID) String callId);
@@ -242,7 +242,7 @@ public interface BlockingResource {
           schema = @Schema(type = "string", minLength = 1, maxLength = 255)
       )
   })
-  BaseResponse<BlockingResponseDto> createBankrupt(
+  BaseResponseDto<BlockingResponseDto> createBankrupt(
       @RequestBody @Valid BankruptDto suspensionCourtBankruptDto,
       @RequestHeader(RequestConstants.Header.X_MDM_ID) String mdmId,
       @RequestHeader(RequestConstants.Header.X_CALL_ID) String callId);
@@ -285,7 +285,7 @@ public interface BlockingResource {
           schema = @Schema(type = "string", minLength = 1, maxLength = 255)
       )
   })
-  BaseResponse<BlockingResponseDto> change(
+  BaseResponseDto<BlockingResponseDto> change(
       @RequestBody @Valid ChangeReqDto changeReqDto,
       @RequestHeader(RequestConstants.Header.X_MDM_ID) String mdmId,
       @RequestHeader(RequestConstants.Header.X_CALL_ID) String callId);
@@ -328,7 +328,7 @@ public interface BlockingResource {
           schema = @Schema(type = "string", minLength = 1, maxLength = 255)
       )
   })
-  BaseResponse<BlockingResponseDto> cancel(
+  BaseResponseDto<BlockingResponseDto> cancel(
       @RequestBody @Valid CancelRequestDto changeRequestDto,
       @RequestHeader(RequestConstants.Header.X_MDM_ID) String mdmId,
       @RequestHeader(RequestConstants.Header.X_CALL_ID) String callId);
@@ -371,7 +371,7 @@ public interface BlockingResource {
           schema = @Schema(type = "string", minLength = 1, maxLength = 255)
       )
   })
-  BaseResponse<CreateDbResponseDto> createDb(@RequestBody @Valid CreateDbRequestDto requestDto,
-                                             @RequestHeader(RequestConstants.Header.X_MDM_ID) String mdmId,
-                                             @RequestHeader(RequestConstants.Header.X_CALL_ID) String callId);
+  BaseResponseDto<CreateDbResponseDto> createDb(@RequestBody @Valid CreateDbRequestDto requestDto,
+                                                @RequestHeader(RequestConstants.Header.X_MDM_ID) String mdmId,
+                                                @RequestHeader(RequestConstants.Header.X_CALL_ID) String callId);
 }

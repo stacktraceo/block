@@ -3,7 +3,7 @@ package ru.vtb.rtls.ppsa.block.service.api.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RestController;
-import ru.vtb.ppsa.block.BaseResponse;
+import ru.vtb.ppsa.block.model.dto.BaseResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.cancel.CancelRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.change.ChangeReqDto;
@@ -15,7 +15,7 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequest
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
 import ru.vtb.ppsa.block.resource.BlockingResource;
-import ru.vtb.rtls.ppsa.block.service.api.service.BlockingServiceFacade;
+import ru.vtb.rtls.ppsa.block.service.api.facade.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.observability.audit.annotation.SingleMessageAudit;
 import ru.vtb.rtls.ppsa.observability.audit.resolver.SingleMessageServletWebAdditionalParamResolver;
 import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.annotation.Metric;
@@ -44,10 +44,10 @@ public class BlockingController implements BlockingResource {
       initErrorCodes = {404, 800, 901, 902, 903, 914, 1600, 1629, 1630}
   )
   @SingleMessageAudit("PPSA_BLOCK_CREATE_ARREST")
-  public BaseResponse<BlockingResponseDto> createArrest(ArrestRequestDto arrestRequestDataDto, String mdmId, String xCallId) {
+  public BaseResponseDto<BlockingResponseDto> createArrest(ArrestRequestDto arrestRequestDataDto, String mdmId, String xCallId) {
     String prodInstId = arrestRequestDataDto.getData().getId();
     putAuditParams(mdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.createArrest(arrestRequestDataDto), xCallId);
+    return BaseResponseDto.success(blockingServiceFacade.createArrest(arrestRequestDataDto), xCallId);
   }
 
   @Override
@@ -55,10 +55,10 @@ public class BlockingController implements BlockingResource {
       initErrorCodes = {404, 800, 901, 903, 914, 1600, 1629, 1630}
   )
   @SingleMessageAudit("PPSA_BLOCK_CREATE_TECHARREST")
-  public BaseResponse<BlockingResponseDto> createTechArrest(TechArrestRequestDto techArrestRequestDto, String mdmId, String xCallId) {
+  public BaseResponseDto<BlockingResponseDto> createTechArrest(TechArrestRequestDto techArrestRequestDto, String mdmId, String xCallId) {
     String prodInstId = techArrestRequestDto.getData().getId();
     putAuditParams(mdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.createTechArrest(techArrestRequestDto), xCallId);
+    return BaseResponseDto.success(blockingServiceFacade.createTechArrest(techArrestRequestDto), xCallId);
   }
 
   @Override
@@ -66,10 +66,10 @@ public class BlockingController implements BlockingResource {
       initErrorCodes = {800, 901, 903, 914, 917, 1600, 1629, 1630}
   )
   @SingleMessageAudit("PPSA_BLOCK_CREATE_SUSPENSION")
-  public BaseResponse<BlockingResponseDto> createSuspension(SuspensionDto suspensionCourtBankruptDto, String mdmId, String xCallId) {
+  public BaseResponseDto<BlockingResponseDto> createSuspension(SuspensionDto suspensionCourtBankruptDto, String mdmId, String xCallId) {
     String prodInstId = suspensionCourtBankruptDto.getData().getId();
     putAuditParams(mdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.suspension(suspensionCourtBankruptDto), xCallId);
+    return BaseResponseDto.success(blockingServiceFacade.suspension(suspensionCourtBankruptDto), xCallId);
   }
 
   @Override
@@ -77,10 +77,10 @@ public class BlockingController implements BlockingResource {
       initErrorCodes = {800, 901, 903, 914, 1600, 1629, 1630}
   )
   @SingleMessageAudit("PPSA_BLOCK_CREATE_COURT")
-  public BaseResponse<BlockingResponseDto> createCourt(CourtDto suspensionCourtBankruptDto, String mdmId, String xCallId) {
+  public BaseResponseDto<BlockingResponseDto> createCourt(CourtDto suspensionCourtBankruptDto, String mdmId, String xCallId) {
     String prodInstId = suspensionCourtBankruptDto.getData().getId();
     putAuditParams(mdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.court(suspensionCourtBankruptDto), xCallId);
+    return BaseResponseDto.success(blockingServiceFacade.court(suspensionCourtBankruptDto), xCallId);
   }
 
   @Override
@@ -88,10 +88,10 @@ public class BlockingController implements BlockingResource {
       initErrorCodes = {800, 901, 903, 914, 917, 1600, 1629, 1630}
   )
   @SingleMessageAudit("PPSA_BLOCK_CREATE_BANKRUPT")
-  public BaseResponse<BlockingResponseDto> createBankrupt(BankruptDto suspensionCourtBankruptDto, String mdmId, String xCallId) {
+  public BaseResponseDto<BlockingResponseDto> createBankrupt(BankruptDto suspensionCourtBankruptDto, String mdmId, String xCallId) {
     String prodInstId = suspensionCourtBankruptDto.getData().getId();
     putAuditParams(mdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.bankrupt(suspensionCourtBankruptDto), xCallId);
+    return BaseResponseDto.success(blockingServiceFacade.bankrupt(suspensionCourtBankruptDto), xCallId);
   }
 
   @Override
@@ -99,10 +99,10 @@ public class BlockingController implements BlockingResource {
       initErrorCodes = {415, 800, 904, 905, 906, 909, 914, 916, 1600, 1629, 1630}
   )
   @SingleMessageAudit("PPSA_BLOCK_CHANGE")
-  public BaseResponse<BlockingResponseDto> change(ChangeReqDto changeReqDto, String mdmId, String xCallId) {
+  public BaseResponseDto<BlockingResponseDto> change(ChangeReqDto changeReqDto, String mdmId, String xCallId) {
     String prodInstId = changeReqDto.getData().getId();
     putAuditParams(mdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.change(changeReqDto), xCallId);
+    return BaseResponseDto.success(blockingServiceFacade.change(changeReqDto), xCallId);
   }
 
   @Override
@@ -110,10 +110,10 @@ public class BlockingController implements BlockingResource {
       initErrorCodes = {800, 904, 905, 909, 914, 916, 1600, 1629, 1630}
   )
   @SingleMessageAudit("PPSA_BLOCK_CANCEL")
-  public BaseResponse<BlockingResponseDto> cancel(CancelRequestDto changeRequestDto, String mdmId, String xCallId) {
+  public BaseResponseDto<BlockingResponseDto> cancel(CancelRequestDto changeRequestDto, String mdmId, String xCallId) {
     String prodInstId = changeRequestDto.getData().getId();
     putAuditParams(mdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.cancel(changeRequestDto), xCallId);
+    return BaseResponseDto.success(blockingServiceFacade.cancel(changeRequestDto), xCallId);
   }
 
   @Override
@@ -121,10 +121,10 @@ public class BlockingController implements BlockingResource {
       initErrorCodes = {800, 905, 918, 919, 1600, 1629}
   )
   @SingleMessageAudit("PPSA_BLOCK_CREATE_DB")
-  public BaseResponse<CreateDbResponseDto> createDb(CreateDbRequestDto requestDto, String mdmId, String xCallId) {
+  public BaseResponseDto<CreateDbResponseDto> createDb(CreateDbRequestDto requestDto, String mdmId, String xCallId) {
     String prodInstId = requestDto.getData().getId();
     putAuditParams(mdmId, prodInstId);
-    return BaseResponse.success(blockingServiceFacade.createDb(requestDto), xCallId);
+    return BaseResponseDto.success(blockingServiceFacade.createDb(requestDto), xCallId);
   }
 
   private void putAuditParams(String mdmId, String prodInstId) {
