@@ -3,6 +3,8 @@ package ru.vtb.rtls.ppsa.block.service.api.exception.handler;
 import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -17,6 +19,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E800;
+import static ru.vtb.rtls.ppsa.observability.log.util.MdcKeys.PI_ID;
 
 @RequiredArgsConstructor
 @ControllerAdvice
@@ -24,6 +27,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E800;
 public class GlobalExceptionHandler {
 
   private static final String GENERATOR = "ppsa-block";
+
   private final TimeService timeService;
 
   private String generateEid() {
@@ -66,7 +70,12 @@ public class GlobalExceptionHandler {
 
   private BaseResponseDto<Void> buildError(String message, String bcode, Exception ex) {
     String eid = generateEid();
+    String piId = MDC.get(PI_ID);
+    if (StringUtils.isNotBlank(piId)) {
+      message = message + "; Детали: id ЭП [%s].".formatted(piId);
+    }
     log.error("Необработанное исключение: код={}, сообщение={}, eid={}", bcode, message, eid, ex);
+
     return new BaseResponseDto<>(null, BaseResponseDto.Status.builder()
         .message(message)
         .bcode(bcode)
@@ -78,9 +87,14 @@ public class GlobalExceptionHandler {
 
   private BaseResponseDto<Void> buildError(PpsaBusinessException ex) {
     String eid = generateEid();
-    log.info("Бизнес-исключение: код={}, сообщение={}, eid={}", ex.getErrorCode(), ex.getMessage(), eid);
+    String message = ex.getMessage();
+    String piId = MDC.get(PI_ID);
+    if (StringUtils.isNotBlank(piId)) {
+      message = message + "; Детали: id ЭП [%s].".formatted(piId);
+    }
+    log.info("Бизнес-исключение: код={}, сообщение={}, eid={}", ex.getErrorCode(), message, eid);
     return new BaseResponseDto<>(null, BaseResponseDto.Status.builder()
-        .message(ex.getMessage())
+        .message(message)
         .bcode(String.valueOf(ex.getErrorCode()))
         .timestamp(timeService.toOffsetDateTime(timeService.getCurrentInstant()))
         .eid(eid)

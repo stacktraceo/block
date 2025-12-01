@@ -19,9 +19,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import static ru.vtb.ppsa.block.util.RequestConstants.Header.X_MDM_ID;
-import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetrics.SUCCESS_SEND;
-import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetrics.UNSUCCESS_SEND;
-import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetrics.TOPIC_KEY;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.EVENT_SEND_SUCCESS;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.EVENT_SEND_ERROR;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.TOPIC_KEY;
 
 @Slf4j
 @Component
@@ -49,11 +49,11 @@ public class KafkaEventSender {
 
     if (trySendEvent(message)) {
       log.info("Событие успешно отправлено в Kafka ppsa-instance: key='{}'", mdmId);
-      incrementMetric(SUCCESS_SEND.setTags(List.of(new CounterTagPattern(TOPIC_KEY, eventTopic))));
+      incrementMetric(EVENT_SEND_SUCCESS.setTags(List.of(new CounterTagPattern(TOPIC_KEY, eventTopic))));
       return;
     }
 
-    incrementMetric(UNSUCCESS_SEND.setTags(List.of(new CounterTagPattern(TOPIC_KEY, eventTopic))));
+    incrementMetric(EVENT_SEND_ERROR.setTags(List.of(new CounterTagPattern(TOPIC_KEY, eventTopic))));
     throw new RuntimeException("Kafka send failed");
   }
 

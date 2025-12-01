@@ -10,6 +10,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -88,9 +90,11 @@ public interface LivingWageResource {
       )
   })
   BaseResponseDto<BaseResponseDataDto> createLw(
-      @RequestHeader(RequestConstants.Header.X_MDM_ID) String mdmId,
-      @RequestHeader(RequestConstants.Header.X_CALL_ID) String callId,
-      @RequestHeader(RequestConstants.Header.X_MESSAGE_ID) String messageId,
+      @RequestHeader(RequestConstants.Header.X_MDM_ID) @NotBlank @Size(max = 255) String mdmId,
+      @RequestHeader(RequestConstants.Header.X_CALL_ID) @NotBlank @Size(max = 255) String callId,
+      @RequestHeader(RequestConstants.Header.X_MESSAGE_ID) @NotBlank @Size(max = 36) String messageId,
+      @RequestHeader(RequestConstants.Header.X_INITIATOR_SERVICE) @NotBlank @Size(max = 255) String initiatorService,
+      @RequestHeader(RequestConstants.Header.X_INITIATOR_HOST) @NotBlank @Size(max = 255) String initiatorHost,
       @RequestBody @Valid CreateRequestDto createRequestDto);
 
   @Operation(operationId = "cancelLW", description = "Отмена промежуточного минимума")
@@ -156,9 +160,11 @@ public interface LivingWageResource {
       )
   })
   BaseResponseDto<BaseResponseDataDto> cancelLw(
-      @RequestHeader(RequestConstants.Header.X_MDM_ID) String mdmId,
-      @RequestHeader(RequestConstants.Header.X_CALL_ID) String callId,
-      @RequestHeader(RequestConstants.Header.X_MESSAGE_ID) String messageId,
+      @RequestHeader(RequestConstants.Header.X_MDM_ID) @NotBlank @Size(max = 255) String mdmId,
+      @RequestHeader(RequestConstants.Header.X_CALL_ID) @NotBlank @Size(max = 255) String callId,
+      @RequestHeader(RequestConstants.Header.X_MESSAGE_ID) @NotBlank @Size(max = 36) String messageId,
+      @RequestHeader(RequestConstants.Header.X_INITIATOR_SERVICE) @NotBlank @Size(max = 255) String initiatorService,
+      @RequestHeader(RequestConstants.Header.X_INITIATOR_HOST) @NotBlank @Size(max = 255) String initiatorHost,
       @RequestBody @Valid CancelRequestDto cancelRequestDto);
 
 }

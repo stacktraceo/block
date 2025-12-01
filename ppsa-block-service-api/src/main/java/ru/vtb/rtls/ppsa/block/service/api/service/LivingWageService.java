@@ -12,7 +12,7 @@ import ru.vtb.ppsa.block.model.dto.livingwage.cancel.CancelRequestDataDto;
 import ru.vtb.ppsa.block.model.dto.livingwage.create.CreateRequestDataDto;
 import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
-import ru.vtb.rtls.ppsa.block.service.api.listener.event.CreateLwPostProcessingEvent;
+import ru.vtb.rtls.ppsa.block.service.api.listener.event.LivingWagePostProcessingEvent;
 import ru.vtb.rtls.ppsa.block.service.api.repository.ProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.ProductInstanceConditionsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.ProductInstanceRepository;
@@ -80,7 +80,8 @@ public class LivingWageService {
     condition.setUpdateTime(now);
     ProductInstanceConditionsEntity savedCondition = conditionsRepository.save(condition);
 
-    eventPublisher.publishEvent(new CreateLwPostProcessingEvent(productInstanceId, savedCondition.getId()));
+    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, savedCondition.getId()));
+    log.info("ПМ установлен");
   }
 
   @Transactional
@@ -91,14 +92,17 @@ public class LivingWageService {
 
     getWithLockAndValidateProduct(productInstanceId);
 
-    if (!conditionsRepository.updateEndDateByProductAndConditionType(productInstanceId, ConditionType.LWBASE, now)) {
+    if (conditionsRepository.countByProductAndConditionType(productInstanceId, ConditionType.LWBASE) < 1) {
       throw new PpsaBusinessException(E1606);
     }
+    conditionsRepository.updateEndDateByProductAndConditionType(productInstanceId, ConditionType.LWBASE, now);
     ProductInstanceConditionProjection condition =
         conditionsRepository.findLastProjByProductAndConditionType(productInstanceId, ConditionType.LWBASE)
             .orElseThrow(() -> new PpsaBusinessException(E1606));
+    conditionsRepository.updateStatusById(condition.id(), ConditionStatus.CREATED);
 
-    eventPublisher.publishEvent(new CreateLwPostProcessingEvent(productInstanceId, condition.id()));
+    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, condition.id()));
+    log.info("ПМ отменен");
   }
 
   private void getWithLockAndValidateProduct(UUID productInstanceId) {
