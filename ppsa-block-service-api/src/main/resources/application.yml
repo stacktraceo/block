@@ -268,32 +268,32 @@ audit-events:
           Ошибка:${error.message}. <#if additionalParams.kafkaKey??>kafkaKey: ${additionalParams.kafkaKey}.</#if> St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
 
     - event-code: "PPSA_CREATE_LIVING_WAGE"
-      event-type: "Установка промежуточного минимума"
-      business-operation: "Установка промежуточного минимума"
+      event-type: "Установка прожиточного минимума"
+      business-operation: "Установка прожиточного минимума"
       audit-event-start:
-        title: "Установка промежуточного минимума"
+        title: "Установка прожиточного минимума"
         messageTemplate: "Начало операции"
       audit-event-success:
-        title: "Установка промежуточного минимума"
+        title: "Установка прожиточного минимума"
         messageTemplate: |
           Успех. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
       audit-event-failure:
-        title: "Установка промежуточного минимума"
+        title: "Установка прожиточного минимума"
         messageTemplate: |
           Ошибка:${error.message}. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
 
     - event-code: "PPSA_CANCEL_LIVING_WAGE"
-      event-type: "Отмена промежуточного минимума"
-      business-operation: "Отмена промежуточного минимума"
+      event-type: "Отмена прожиточного минимума"
+      business-operation: "Отмена прожиточного минимума"
       audit-event-start:
-        title: "Отмена промежуточного минимума"
+        title: "Отмена прожиточного минимума"
         messageTemplate: "Начало операции"
       audit-event-success:
-        title: "Отмена промежуточного минимума"
+        title: "Отмена прожиточного минимума"
         messageTemplate: |
           Успех. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
       audit-event-failure:
-        title: "Отмена промежуточного минимума"
+        title: "Отмена прожиточного минимума"
         messageTemplate: |
           Ошибка:${error.message}. mdmId:<#if additionalParams.mdmId??>${additionalParams.mdmId}</#if> prodInstId:<#if additionalParams.prodInstId??>${additionalParams.prodInstId}</#if>. St:${additionalParams.execStart}, End:${additionalParams.execEnd}.
 

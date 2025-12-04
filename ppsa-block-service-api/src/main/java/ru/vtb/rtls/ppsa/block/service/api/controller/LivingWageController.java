@@ -1,11 +1,13 @@
 package ru.vtb.rtls.ppsa.block.service.api.controller;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.RestController;
 import ru.vtb.ppsa.block.model.dto.BaseResponseDto;
 import ru.vtb.ppsa.block.model.dto.livingwage.BaseResponseDataDto;
 import ru.vtb.ppsa.block.model.dto.livingwage.cancel.CancelRequestDto;
 import ru.vtb.ppsa.block.model.dto.livingwage.create.CreateRequestDto;
+import ru.vtb.ppsa.block.model.dto.livingwage.recalculation.ConditionRecalculationDto;
 import ru.vtb.ppsa.block.resource.LivingWageResource;
 import ru.vtb.rtls.ppsa.block.service.api.facade.LivingWageFacade;
 import ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems;
@@ -21,6 +23,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.metric.LwMetricNames.CREATE_LW;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.AuditAdditionalParamsConstants.MDM_ID;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.AuditAdditionalParamsConstants.PROD_INST_ID;
 
+@Slf4j
 @RestController
 @RequiredArgsConstructor
 public class LivingWageController implements LivingWageResource {
@@ -52,6 +55,15 @@ public class LivingWageController implements LivingWageResource {
     putAuditParams(mdmId, dataId);
     livingWageFacade.cancelLw(cancelRequestDto.getData());
     return BaseResponseDto.success(new BaseResponseDataDto(dataId, Systems.PPSA), callId);
+  }
+
+  @Override
+  public BaseResponseDto<BaseResponseDataDto> recalculations(String callId, String initiatorService,
+                                                             ConditionRecalculationDto conditionRecalculationDto) {
+    UUID conditionId = conditionRecalculationDto.conditionId();
+    log.debug("REST recalculations, conditionId = [{}]", conditionId);
+    livingWageFacade.recalculations(conditionRecalculationDto);
+    return BaseResponseDto.success(new BaseResponseDataDto(conditionId.toString(), Systems.PPSA), callId);
   }
 
   private void putAuditParams(String mdmId, String prodInstId) {

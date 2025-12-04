@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.vtb.ppsa.block.model.dto.livingwage.cancel.CancelRequestDataDto;
 import ru.vtb.ppsa.block.model.dto.livingwage.create.CreateRequestDataDto;
+import ru.vtb.ppsa.block.model.dto.livingwage.recalculation.ConditionRecalculationDto;
 import ru.vtb.rtls.ppsa.block.service.api.service.LivingWageService;
 
 import java.util.UUID;
@@ -26,6 +27,12 @@ public class LivingWageFacade {
     log.debug("# Начало отмены ПМ");
     livingWageService.cancelLw(requestDto);
     log.debug("# Отмена ПМ окончена");
+  }
+
+  public void recalculations(ConditionRecalculationDto requestDto) {
+    log.debug("# Начало пересчета ПМ");
+    livingWageService.recalculations(requestDto);
+    log.debug("# Пересчет ПМ окончен");
   }
 
 }

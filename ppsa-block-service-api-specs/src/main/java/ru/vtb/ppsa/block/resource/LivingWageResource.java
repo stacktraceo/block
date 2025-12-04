@@ -22,15 +22,16 @@ import ru.vtb.ppsa.block.model.dto.blocking.response.ErrorResp;
 import ru.vtb.ppsa.block.model.dto.livingwage.BaseResponseDataDto;
 import ru.vtb.ppsa.block.model.dto.livingwage.cancel.CancelRequestDto;
 import ru.vtb.ppsa.block.model.dto.livingwage.create.CreateRequestDto;
+import ru.vtb.ppsa.block.model.dto.livingwage.recalculation.ConditionRecalculationDto;
 import ru.vtb.ppsa.block.util.RequestConstants;
 
 @RequestMapping("/living-wage")
 public interface LivingWageResource {
 
-  @Operation(operationId = "createLW", description = "Установка промежуточного минимума")
+  @Operation(operationId = "createLW", description = "Установка прожиточного минимума")
   @Tag(
-      name = "API для установки промежуточного минимума",
-      description = "Установка промежуточного минимума"
+      name = "API для установки прожиточного минимума",
+      description = "Установка прожиточного минимума"
   )
   @ApiResponses({
       @ApiResponse(
@@ -97,10 +98,10 @@ public interface LivingWageResource {
       @RequestHeader(RequestConstants.Header.X_INITIATOR_HOST) @NotBlank @Size(max = 255) String initiatorHost,
       @RequestBody @Valid CreateRequestDto createRequestDto);
 
-  @Operation(operationId = "cancelLW", description = "Отмена промежуточного минимума")
+  @Operation(operationId = "cancelLW", description = "Отмена прожиточного минимума")
   @Tag(
-      name = "API для отмены промежуточного минимума",
-      description = "Отмена промежуточного минимума"
+      name = "API для отмены прожиточного минимума",
+      description = "Отмена прожиточного минимума"
   )
   @ApiResponses({
       @ApiResponse(
@@ -166,5 +167,48 @@ public interface LivingWageResource {
       @RequestHeader(RequestConstants.Header.X_INITIATOR_SERVICE) @NotBlank @Size(max = 255) String initiatorService,
       @RequestHeader(RequestConstants.Header.X_INITIATOR_HOST) @NotBlank @Size(max = 255) String initiatorHost,
       @RequestBody @Valid CancelRequestDto cancelRequestDto);
+
+  @Operation(operationId = "recalculations", description = "Пересчет прожиточного минимума")
+  @Tag(
+      name = "API для пересчета прожиточного минимума",
+      description = "Пересчет прожиточного минимума"
+  )
+  @ApiResponses({
+      @ApiResponse(
+          responseCode = "200",
+          description = "OK"
+      ),
+      @ApiResponse(
+          responseCode = "400",
+          description = "Ошибка обработки параметров запроса",
+          content = {
+              @Content(
+                  mediaType = MediaType.APPLICATION_JSON_VALUE,
+                  schema = @Schema(implementation = ErrorResp.class)
+              )
+          }
+      )
+  })
+  @PostMapping(value = "/recalculations", produces = MediaType.APPLICATION_JSON_VALUE, consumes = MediaType.APPLICATION_JSON_VALUE)
+  @Parameters({
+      @Parameter(
+          in = ParameterIn.HEADER,
+          name = RequestConstants.Header.X_INITIATOR_SERVICE,
+          description = "Идентификатор вызывающей системы",
+          required = true,
+          schema = @Schema(type = "string", minLength = 1, maxLength = 255)
+      ),
+      @Parameter(
+          in = ParameterIn.HEADER,
+          name = RequestConstants.Header.X_CALL_ID,
+          description = "Уникальный ID запроса",
+          required = true,
+          schema = @Schema(type = "string", minLength = 1, maxLength = 255)
+      )
+  })
+  BaseResponseDto<BaseResponseDataDto> recalculations(
+      @RequestHeader(RequestConstants.Header.X_CALL_ID) @NotBlank @Size(max = 255) String callId,
+      @RequestHeader(RequestConstants.Header.X_INITIATOR_SERVICE) @NotBlank @Size(max = 255) String initiatorService,
+      @RequestBody @Valid ConditionRecalculationDto conditionRecalculationDto);
 
 }

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.vtb.ppsa.block.model.dto.livingwage.cancel.CancelRequestDataDto;
 import ru.vtb.ppsa.block.model.dto.livingwage.create.CreateRequestDataDto;
+import ru.vtb.ppsa.block.model.dto.livingwage.recalculation.ConditionRecalculationDto;
 import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.listener.event.LivingWagePostProcessingEvent;
@@ -103,6 +104,22 @@ public class LivingWageService {
 
     eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, condition.id()));
     log.info("ПМ отменен");
+  }
+
+  @Transactional
+  public void recalculations(ConditionRecalculationDto requestDto) {
+    UUID conditionId = requestDto.conditionId();
+    ProductInstanceConditionProjection condition = conditionsRepository.findByProjById(conditionId)
+        .orElseThrow(() ->
+            new PpsaBusinessException("Пересчет невозможен, запись не найдена. Детали: conditionId [%s]"
+                .formatted(conditionId)));
+    if (condition.status() != ConditionStatus.EXECUTED) {
+      throw new PpsaBusinessException("Пересчет невозможен, неверный статус записи. Детали: conditionId [%s]"
+          .formatted(conditionId));
+    }
+
+    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id()));
+    log.info("ПМ пересчитан");
   }
 
   private void getWithLockAndValidateProduct(UUID productInstanceId) {

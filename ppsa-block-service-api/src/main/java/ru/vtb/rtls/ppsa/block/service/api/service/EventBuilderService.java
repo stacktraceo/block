@@ -2,6 +2,7 @@ package ru.vtb.rtls.ppsa.block.service.api.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.vtb.rtls.ppsa.api.generator.exception.EntityNotFoundException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
@@ -44,7 +45,7 @@ public class EventBuilderService {
     return new BlockProductInstanceWrapper(holder, ctx).getEvent();
   }
 
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
   public Event buildLwEvent(UUID productInstanceId, ProductInstanceConditionsEntity condition) {
     CommonEntityCollector collector = collectorFactory.createByCondition(productInstanceId, condition);
 

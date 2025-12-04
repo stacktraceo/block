@@ -3,7 +3,6 @@ package ru.vtb.rtls.ppsa.block.service.api.repository;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -405,7 +404,6 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
         "Should be able to get record with lock after first transaction releases it");
   }
 
-  @Disabled
   @Test
   public void conditionsRepositoryTest() {
     ProductInstanceEntity productInstance = PRODUCT_INSTANCE_ENTITY.get();

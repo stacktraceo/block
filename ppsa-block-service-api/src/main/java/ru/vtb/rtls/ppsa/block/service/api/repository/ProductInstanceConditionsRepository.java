@@ -22,4 +22,6 @@ public interface ProductInstanceConditionsRepository extends BaseRepository<Prod
 
   void updateStatusById(UUID conditionId, ConditionStatus status);
 
+  Optional<ProductInstanceConditionProjection> findByProjById(UUID conditionId);
+
 }

@@ -2,8 +2,11 @@ package ru.vtb.rtls.ppsa.block.service.api.listener;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
@@ -50,9 +53,11 @@ public class LivingWagePostProcessingListener {
   private final CalcBalanceBalanceAvailableService balanceAvailableService;
   private final ProductInstanceConditionsRepository conditionsRepository;
   private final StreamingService streamingService;
+  @Autowired(required = false)
   private final CounterProcessor counterProcessor;
 
   @Async
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void handleActivation(LivingWagePostProcessingEvent postProcessingEvent) {
     final UUID productInstanceId = postProcessingEvent.productInstanceId();

@@ -6,15 +6,14 @@ import jakarta.persistence.EntityManager;
 import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import ru.vtb.omni.audit.core.properties.AuditMsProperties;
-import ru.vtb.ppsa.block.model.dto.BaseResponseDto;
 import ru.vtb.ppsa.block.model.dto.BaseRequestDto;
+import ru.vtb.ppsa.block.model.dto.BaseResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
@@ -23,15 +22,15 @@ import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.BaseApplicationTest;
 import ru.vtb.rtls.ppsa.block.service.api.controller.BlockingController;
+import ru.vtb.rtls.ppsa.block.service.api.facade.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqOperationsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
-import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegisterValueRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingProcessingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
-import ru.vtb.rtls.ppsa.block.service.api.facade.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.CreateProductDbService;
 import ru.vtb.rtls.ppsa.block.service.api.service.EventBuilderService;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingService;
@@ -187,53 +186,52 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
     csrbProductRepository.deleteAll();
   }
 
-  @Disabled // TODO Возможно после обновления ppsa-calc-balance-starter тест отвалился, нужно разобраться
   @Test
   public void createArrest() throws IOException {
     ArrestRequestDto arrestRequestDataDto =
-            mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
 
     executeBlockingTest(
-            (a, m, c) ->
-                    blockingController.createArrest(arrestRequestDataDto, "test", "test"),
-            arrestRequestDataDto,
-            UUID.fromString(arrestRequestDataDto.getData().getId()),
-            arrestRequestDataDto.getData().getProductInstanceBlock().getAmount().getValue()
+        (a, m, c) ->
+            blockingController.createArrest(arrestRequestDataDto, "test", "test"),
+        arrestRequestDataDto,
+        UUID.fromString(arrestRequestDataDto.getData().getId()),
+        arrestRequestDataDto.getData().getProductInstanceBlock().getAmount().getValue()
     );
   }
 
   @Test
   public void createTechArrest() throws IOException {
     TechArrestRequestDto techArrestRequestDto =
-            mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
+        mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
 
     executeBlockingTest(
-            (a, m, c) ->
-                    blockingController.createTechArrest(techArrestRequestDto, "test", "test"),
-            techArrestRequestDto,
-            UUID.fromString(techArrestRequestDto.getData().getId()),
-            techArrestRequestDto.getData().getProductInstanceBlock().getAmount().getValue()
+        (a, m, c) ->
+            blockingController.createTechArrest(techArrestRequestDto, "test", "test"),
+        techArrestRequestDto,
+        UUID.fromString(techArrestRequestDto.getData().getId()),
+        techArrestRequestDto.getData().getProductInstanceBlock().getAmount().getValue()
     );
   }
 
   public <T extends BaseRequestDto<?>> void executeBlockingTest(
-          BlockingOperation<T> blockingOperation,
-          T requestDto, UUID id, BigDecimal amountBlock) {
+      BlockingOperation<T> blockingOperation,
+      T requestDto, UUID id, BigDecimal amountBlock) {
 
     Assert.assertThrows("Экземпляр продукта не найден.",
-            PpsaBusinessException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
+        PpsaBusinessException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
 
     ProductInstanceEntity productInstanceEntity = PRODUCT_INSTANCE_ENTITY.get();
     productInstanceEntity.setId(id);
     productInstanceEntity.setStatus(InstanceStatus.CLOSED);
     productInstanceRepository.save(productInstanceEntity);
     Assert.assertThrows("Для экземпляра продукта не найдена запись в таблице product_instance_flags",
-            PpsaBusinessException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
+        PpsaBusinessException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
     ProductInstanceFlagsEntity flagsEntity = PRODUCT_INSTANCE_FLAGS_ENTITY.get();
     flagsEntity.setProductInstanceId(id);
     jooqProductInstanceBlockFlagsRepository.save(flagsEntity);
     Assert.assertThrows("Неверный статус ЭП.",
-            PpsaBusinessException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
+        PpsaBusinessException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
     productInstanceEntity.setStatus(InstanceStatus.ACTIVATED);
     productInstanceRepository.update(productInstanceEntity);
     RegistersEntity registersEntity = REGISTERS_ENTITY.get();
