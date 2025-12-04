@@ -54,7 +54,8 @@ public final class CustomMetrics {
     if (counterProcessor == null) {
       return;
     }
-    List.of(EVENT_SEND_SUCCESS, EVENT_SEND_ERROR, LW_MODIFY_SUCCESS, LW_MODIFY_ERROR)
+    List.of(EVENT_SEND_SUCCESS, EVENT_SEND_ERROR, LW_MODIFY_SUCCESS, LW_MODIFY_ERROR,
+            LW_BALANCE_AVAILABLE_SUCCESS, LW_BALANCE_AVAILABLE_ERROR)
         .forEach(pattern -> counterProcessor.setZero(
             pattern.setTags(List.of(new CounterTagPattern(TOPIC_KEY, eventTopic)))
         ));

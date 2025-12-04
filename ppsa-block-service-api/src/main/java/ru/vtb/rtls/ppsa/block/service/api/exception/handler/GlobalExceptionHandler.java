@@ -92,7 +92,7 @@ public class GlobalExceptionHandler {
     if (StringUtils.isNotBlank(piId)) {
       message = message + "; Детали: id ЭП [%s].".formatted(piId);
     }
-    log.info("Бизнес-исключение: код={}, сообщение={}, eid={}", ex.getErrorCode(), message, eid);
+    log.warn("Бизнес-исключение: код={}, сообщение={}, eid={}", ex.getErrorCode(), message, eid);
     return new BaseResponseDto<>(null, BaseResponseDto.Status.builder()
         .message(message)
         .bcode(String.valueOf(ex.getErrorCode()))
