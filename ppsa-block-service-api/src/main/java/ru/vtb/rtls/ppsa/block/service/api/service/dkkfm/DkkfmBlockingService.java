@@ -3,6 +3,7 @@ package ru.vtb.rtls.ppsa.block.service.api.service.dkkfm;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.vtb.ppsa.block.model.dto.base.BalanceType;
@@ -34,6 +35,8 @@ import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
 import ru.vtb.rtls.ppsa.block.service.api.utils.ObjectUtils;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.enums.OperationStatus;
+import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
+import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
@@ -53,6 +56,8 @@ import java.util.function.BiFunction;
 import static org.apache.commons.lang3.ObjectUtils.defaultIfNull;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType.BLOCK_SUM_DT;
+import static ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType.KYCDT;
+import static ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType.KYCDTCT;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1600;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1629;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E917;
@@ -65,9 +70,11 @@ import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.FMBS;
 @RequiredArgsConstructor
 public class DkkfmBlockingService {
   private static final Set<InstanceStatus> STATUSES_TO_PREVENT_STREAMING = Set.of(InstanceStatus.CLOSED, InstanceStatus.DEACTIVATED);
+  private static final List<BlockType> EXCLUDE_TYPES = List.of(BLOCK_SUM_DT, KYCDT, KYCDTCT);
 
   private static final String NOT_UNIQUE_PRODUCT_NUMBER_ERROR = "В списке продуктов есть экземпляры с одинаковыми productNumber";
   private static final String MESSAGE_ID_HEADER = "uip-message-id";
+  private static final String OWNER_DKKFM = "FMBS";
 
   private final ObjectUtils objectUtils;
   private final JooqProductInstanceRepository productInstanceRepository;
@@ -81,6 +88,7 @@ public class DkkfmBlockingService {
   private final ValidationService validationService;
   private final OutboxService outboxService;
   private final BusinessErrorContext businessErrorContext;
+  private final Dict097Tbl1Repository dict097Tbl1Repository;
 
   @SneakyThrows
   @Transactional
@@ -418,9 +426,11 @@ public class DkkfmBlockingService {
 
       // Проверяем на поддерживаемый тип блокировки
       BlockType blockType = requestDetails.getTypeBlockLine();
-      if (blockType == BlockType.KYCDT || blockType == BlockType.KYCDTCT || blockType == BLOCK_SUM_DT) {
+      List<Dict097Tbl1Entity> values = dict097Tbl1Repository.findEntitiesByValues(Set.of(blockType.name()));
+      boolean isNotDkkfmType = CollectionUtils.isEmpty(values)
+              || values.stream().noneMatch(value ->  Objects.equals(value.getOwnerBlock(), OWNER_DKKFM));
+      if (isNotDkkfmType || EXCLUDE_TYPES.contains(blockType)) {
         setError(requestDetails, product, E919.getDesc());
-        continue;
       }
 
     }

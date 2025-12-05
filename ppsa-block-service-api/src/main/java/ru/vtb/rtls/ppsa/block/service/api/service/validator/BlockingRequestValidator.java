@@ -2,6 +2,7 @@ package ru.vtb.rtls.ppsa.block.service.api.service.validator;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 import ru.vtb.ppsa.block.ProductInstanceBlockType;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestProductInstanceBlockDto;
@@ -18,6 +19,8 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestProduct
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
 import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
+import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
+import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 
@@ -85,6 +88,7 @@ public class BlockingRequestValidator {
       TECHARREST_ID_ARBTR_3, TECHARREST_ID_ARBTR_4, TECHARREST_ID_ARBTR_5);
 
   private final JooqProductInstanceBlockRepository productInstanceBlockRepository;
+  private final Dict097Tbl1Repository dict097Tbl1Repository;
 
   public void validateArrest(ArrestRequestDto createTechArrestReqData, ProductInstanceEntity productInstance) {
     log.info("## Валидация Arrest");
@@ -216,7 +220,9 @@ public class BlockingRequestValidator {
   }
 
   private void checkType(String requestBlockType, List<ProductInstanceBlockType> validBlockTypes) {
-    if (validBlockTypes.stream().noneMatch(blockType -> blockType.name().equalsIgnoreCase(requestBlockType))) {
+    List<Dict097Tbl1Entity> values = dict097Tbl1Repository.findEntitiesByValues(Set.of(requestBlockType));
+    boolean isExcludeBlockType = validBlockTypes.stream().noneMatch(blockType -> blockType.name().equalsIgnoreCase(requestBlockType));
+    if (CollectionUtils.isEmpty(values) || isExcludeBlockType) {
       throw new PpsaBusinessException(E901);
     }
   }

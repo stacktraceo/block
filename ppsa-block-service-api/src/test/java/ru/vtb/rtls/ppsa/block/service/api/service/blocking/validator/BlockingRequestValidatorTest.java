@@ -23,6 +23,8 @@ import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
+import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
+import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 
@@ -39,6 +41,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_DEATH;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.ACTIVATED;
@@ -56,6 +59,8 @@ class BlockingRequestValidatorTest {
   private TimeService timeService;
   @MockBean
   private JooqProductInstanceBlockRepository productInstanceBlockRepository;
+  @MockBean
+  private Dict097Tbl1Repository dict097Tbl1Repository;
 
   @BeforeEach
   void before() {
@@ -67,6 +72,7 @@ class BlockingRequestValidatorTest {
   void validateArrestSuccess() throws IOException {
     ArrestRequestDto arrestRequestDataDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
+    when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity()));
     blockingRequestValidator.validateArrest(arrestRequestDataDto, PRODUCT_INSTANCE);
   }
 
@@ -75,6 +81,7 @@ class BlockingRequestValidatorTest {
   void whenArrestEmptyTags_thenThrowsE404() throws IOException {
     ArrestRequestDto arrestRequestDataDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDtoEmptyTags.json"), ArrestRequestDto.class);
+    when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity()));
 
     PpsaBusinessException exception = assertThrows(PpsaBusinessException.class,
         () -> blockingRequestValidator.validateArrest(arrestRequestDataDto, PRODUCT_INSTANCE));
@@ -87,6 +94,7 @@ class BlockingRequestValidatorTest {
   void validateTechArrestSuccess() throws IOException {
     TechArrestRequestDto techArrestRequestDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
+    when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity()));
     blockingRequestValidator.validateTechArrest(techArrestRequestDto, PRODUCT_INSTANCE);
   }
 
@@ -108,6 +116,7 @@ class BlockingRequestValidatorTest {
     TechArrestRequestDto techArrestRequestDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
     when(productInstanceBlockRepository.existsByBlockGuid(any())).thenReturn(true);
+    when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity()));
     PpsaBusinessException businessServiceException = assertThrows(PpsaBusinessException.class, () ->
         blockingRequestValidator.validateTechArrest(techArrestRequestDto, PRODUCT_INSTANCE));
     assertEquals(903, businessServiceException.getErrorCode());
@@ -119,6 +128,7 @@ class BlockingRequestValidatorTest {
   void whenArrestIncorrectClass_thenThrowsE902() throws IOException {
     ArrestRequestDto arrestRequestDataDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
+    when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity()));
     arrestRequestDataDto.getData().getProductInstanceBlock().setClassDto("notcriminal");
     PpsaBusinessException businessServiceException = assertThrows(PpsaBusinessException.class, () ->
         blockingRequestValidator.validateArrest(arrestRequestDataDto, PRODUCT_INSTANCE));
@@ -131,6 +141,7 @@ class BlockingRequestValidatorTest {
   void validateSuspensionSuccess() throws IOException {
     SuspensionDto suspensionCourtBankruptDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
+    when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity()));
     blockingRequestValidator.validateSuspension(suspensionCourtBankruptDto, List.of(SUSPENSION_DEATH));
   }
 
@@ -141,6 +152,7 @@ class BlockingRequestValidatorTest {
         mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
     when(productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(any(),
         any(), any())).thenReturn(true);
+    when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity()));
     PpsaBusinessException thrown = Assertions.assertThrows(PpsaBusinessException.class,
         () -> blockingRequestValidator.validateSuspension(suspensionDto, List.of(SUSPENSION_DEATH)));
     assertEquals(917, thrown.getErrorCode());
@@ -310,8 +322,11 @@ class BlockingRequestValidatorTest {
     }
 
     @Bean
-    BlockingRequestValidator blockingRequestValidator(JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository) {
-      return new BlockingRequestValidator(jooqProductInstanceBlockRepository);
+    BlockingRequestValidator blockingRequestValidator(
+            JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository,
+            Dict097Tbl1Repository  dict097Tbl1Repository
+    ) {
+      return new BlockingRequestValidator(jooqProductInstanceBlockRepository, dict097Tbl1Repository);
     }
   }
 

@@ -62,6 +62,8 @@ import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingServiceFaca
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
 import ru.vtb.rtls.ppsa.block.service.api.utils.ObjectUtils;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
+import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
+import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
@@ -149,6 +151,8 @@ public class DkkfmBlockingServiceTest {
   private StreamingService streamingService;
   @MockBean
   private BusinessErrorContext businessErrorContext;
+  @MockBean
+  private Dict097Tbl1Repository dict097Tbl1Repository;
 
 
   @Autowired
@@ -179,7 +183,7 @@ public class DkkfmBlockingServiceTest {
       RequestDetailsDto requestDetailsDto = getRequestDetailsDto(RequestType.BLOCK, blockType, requestDate);
       DkkfmRequestDto requestDto = getDkkfmRequestDto(List.of(expectedProductDto), requestDetailsDto);
       ProductInstanceEntity productInstance = getProductInstance(productId, InstanceStatus.CLOSED);
-
+      when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock("FMBS")));
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(operationRepository.findLatestOperationWithStatus(any(), any()))
           .thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
@@ -218,7 +222,7 @@ public class DkkfmBlockingServiceTest {
 
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(0);
-
+      when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock("FMBS")));
       when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
@@ -304,7 +308,7 @@ public class DkkfmBlockingServiceTest {
 
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(0);
-
+      when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock("FMBS")));
       when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
@@ -370,7 +374,7 @@ public class DkkfmBlockingServiceTest {
         }
         return flag;
       });
-
+      when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock("FMBS")));
       when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
 
@@ -556,12 +560,11 @@ public class DkkfmBlockingServiceTest {
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasBlock(1);
       mockedFlag.setHasLock(1);
-
       when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
-
+      when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock("FMBS")));
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
@@ -613,7 +616,7 @@ public class DkkfmBlockingServiceTest {
       int expectedHasLock = 1;
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(expectedHasLock);
-
+      when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock("FMBS")));
       when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
@@ -664,7 +667,7 @@ public class DkkfmBlockingServiceTest {
 
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(0);
-
+      when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock("FMBS")));
       when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
@@ -701,7 +704,7 @@ public class DkkfmBlockingServiceTest {
 
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(0);
-
+      when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock("FMBS")));
       when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(null);
@@ -759,7 +762,7 @@ public class DkkfmBlockingServiceTest {
 
       ProductInstanceFlagsEntity mockedFlag = new ProductInstanceFlagsEntity();
       mockedFlag.setHasLock(1);
-
+      when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock("FMBS")));
       when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
@@ -820,15 +823,13 @@ public class DkkfmBlockingServiceTest {
 
       ProductDto missingProductIdProductDto = getProductDto(UUID.randomUUID());
       missingProductIdProductDto.setProductId(null);
-
+      when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock("FMBS")));
       RequestDetailsDto requestDetailsDto = getRequestDetailsDto(RequestType.UNBLOCK, BlockType.HARDDT, timeService.getCurrentInstant());
       DkkfmRequestDto requestDto = getDkkfmRequestDto(List.of(missingBlockIdProductDto, missingProductIdProductDto), requestDetailsDto);
 
       String requestStr = objectMapper.writeValueAsString(requestDto);
       ConsumerRecord<String, String> kafkaRec = new ConsumerRecord<>("", 0, 0, "", requestStr);
-
       kafkaListener.listenRequestTopic(kafkaRec);
-
       verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(streamingService, times(0)).streamDkkfm(any());
@@ -906,7 +907,9 @@ public class DkkfmBlockingServiceTest {
         JooqProductInstanceBlockFlagsRepository productInstancesFlagRepository,
         ValidationService validationService,
         OutboxService outboxService,
-        BusinessErrorContext businessErrorContext) {
+        BusinessErrorContext businessErrorContext,
+        Dict097Tbl1Repository dict097Tbl1Repository
+    ) {
       return new DkkfmBlockingService(
           objectUtils,
           productInstanceRepository,
@@ -919,7 +922,9 @@ public class DkkfmBlockingServiceTest {
           productInstancesFlagRepository,
           validationService,
           outboxService,
-          businessErrorContext);
+          businessErrorContext,
+          dict097Tbl1Repository
+      );
     }
 
     @Bean
