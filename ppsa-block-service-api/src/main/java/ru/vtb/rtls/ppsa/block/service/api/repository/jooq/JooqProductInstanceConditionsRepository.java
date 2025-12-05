@@ -84,6 +84,7 @@ public class JooqProductInstanceConditionsRepository
   public void updateStatusById(UUID conditionId, ConditionStatus status) {
     dsl.update(THIS_TABLE)
         .set(THIS_TABLE.STATUS, status)
+        .set(THIS_TABLE.UPDATE_TIME, timeService.getCurrentInstant())
         .where(THIS_TABLE.ID.eq(conditionId))
         .execute();
   }

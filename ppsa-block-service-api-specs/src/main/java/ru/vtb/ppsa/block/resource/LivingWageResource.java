@@ -211,4 +211,47 @@ public interface LivingWageResource {
       @RequestHeader(RequestConstants.Header.X_INITIATOR_SERVICE) @NotBlank @Size(max = 255) String initiatorService,
       @RequestBody @Valid ConditionRecalculationDto conditionRecalculationDto);
 
+  @Operation(operationId = "recalculations", description = "Пересчет прожиточного минимума")
+  @Tag(
+      name = "API для пересчета прожиточного минимума",
+      description = "Пересчет прожиточного минимума"
+  )
+  @ApiResponses({
+      @ApiResponse(
+          responseCode = "200",
+          description = "OK"
+      ),
+      @ApiResponse(
+          responseCode = "400",
+          description = "Ошибка обработки параметров запроса",
+          content = {
+              @Content(
+                  mediaType = MediaType.APPLICATION_JSON_VALUE,
+                  schema = @Schema(implementation = ErrorResp.class)
+              )
+          }
+      )
+  })
+  @PostMapping(value = "/month-recalculation", produces = MediaType.APPLICATION_JSON_VALUE, consumes = MediaType.APPLICATION_JSON_VALUE)
+  @Parameters({
+      @Parameter(
+          in = ParameterIn.HEADER,
+          name = RequestConstants.Header.X_INITIATOR_SERVICE,
+          description = "Идентификатор вызывающей системы",
+          required = true,
+          schema = @Schema(type = "string", minLength = 1, maxLength = 255)
+      ),
+      @Parameter(
+          in = ParameterIn.HEADER,
+          name = RequestConstants.Header.X_CALL_ID,
+          description = "Уникальный ID запроса",
+          required = true,
+          schema = @Schema(type = "string", minLength = 1, maxLength = 255)
+      )
+  })
+  BaseResponseDto<BaseResponseDataDto> monthRecalculation(
+      @RequestHeader(RequestConstants.Header.X_CALL_ID) @NotBlank @Size(max = 255) String callId,
+      @RequestHeader(RequestConstants.Header.X_INITIATOR_SERVICE) @NotBlank @Size(max = 255) String initiatorService,
+      @RequestBody @Valid ConditionRecalculationDto conditionRecalculationDto);
+
 }

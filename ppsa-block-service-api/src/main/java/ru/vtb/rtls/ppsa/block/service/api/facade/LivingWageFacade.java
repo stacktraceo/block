@@ -35,4 +35,10 @@ public class LivingWageFacade {
     log.debug("# Пересчет ПМ окончен");
   }
 
+  public void monthRecalculation(ConditionRecalculationDto requestDto) {
+    log.debug("# Начало ежемесячного пересчета ПМ");
+    livingWageService.monthRecalculation(requestDto);
+    log.debug("# Ежемесячный пересчет ПМ окончен");
+  }
+
 }

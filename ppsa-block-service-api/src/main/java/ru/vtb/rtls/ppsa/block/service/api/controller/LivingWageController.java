@@ -66,6 +66,15 @@ public class LivingWageController implements LivingWageResource {
     return BaseResponseDto.success(new BaseResponseDataDto(conditionId.toString(), Systems.PPSA), callId);
   }
 
+  @Override
+  public BaseResponseDto<BaseResponseDataDto> monthRecalculation(String callId, String initiatorService,
+                                                                 ConditionRecalculationDto conditionRecalculationDto) {
+    UUID conditionId = conditionRecalculationDto.conditionId();
+    log.debug("REST month recalculation, conditionId = [{}]", conditionId);
+    livingWageFacade.monthRecalculation(conditionRecalculationDto);
+    return BaseResponseDto.success(new BaseResponseDataDto(conditionId.toString(), Systems.PPSA), callId);
+  }
+
   private void putAuditParams(String mdmId, String prodInstId) {
     additionalParamResolver.resolveAdditionalParam().put(MDM_ID, mdmId);
     additionalParamResolver.resolveAdditionalParam().put(PROD_INST_ID, prodInstId);

@@ -113,10 +113,33 @@ public class LivingWageService {
         .orElseThrow(() ->
             new PpsaBusinessException("Пересчет невозможен, запись не найдена. Детали: conditionId [%s]"
                 .formatted(conditionId)));
+    if (condition.status() == ConditionStatus.EXECUTED) {
+      return;
+    }
+    if (condition.status() != ConditionStatus.CREATED && condition.status() != ConditionStatus.UPDATED) {
+      throw new PpsaBusinessException("Пересчет невозможен, неверный статус записи. Детали: conditionId [%s]"
+          .formatted(conditionId));
+    }
+
+    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id()));
+    log.info("ПМ пересчитан");
+  }
+
+  @Transactional
+  public void monthRecalculation(ConditionRecalculationDto requestDto) {
+    UUID conditionId = requestDto.conditionId();
+    ProductInstanceConditionProjection condition = conditionsRepository.findByProjById(conditionId)
+        .orElseThrow(() ->
+            new PpsaBusinessException("Пересчет невозможен, запись не найдена. Детали: conditionId [%s]"
+                .formatted(conditionId)));
+    if (condition.status() == ConditionStatus.CREATED || condition.status() == ConditionStatus.UPDATED) {
+      return;
+    }
     if (condition.status() != ConditionStatus.EXECUTED) {
       throw new PpsaBusinessException("Пересчет невозможен, неверный статус записи. Детали: conditionId [%s]"
           .formatted(conditionId));
     }
+    conditionsRepository.updateStatusById(conditionId, ConditionStatus.UPDATED);
 
     eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id()));
     log.info("ПМ пересчитан");
