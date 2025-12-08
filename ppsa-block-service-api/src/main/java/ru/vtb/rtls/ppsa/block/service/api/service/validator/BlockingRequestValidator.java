@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 import ru.vtb.ppsa.block.ProductInstanceBlockType;
+import ru.vtb.ppsa.block.RestrictionGroup;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestProductInstanceBlockDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.cancel.CancelRequestDto;
@@ -32,27 +33,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.ARREST_FNS_00;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.ARREST_FNS_01;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.ARREST_FTS;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.ARREST_ID;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.ARREST_ID_ARBTR;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_DEP_FNS_2;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_DEP_FNS_3;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_DEP_FNS_4;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_FNS_2;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_FNS_3;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_FNS_4;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_1;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_2;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_3;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_4;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_5;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_ARBTR_1;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_ARBTR_2;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_ARBTR_3;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_ARBTR_4;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_ARBTR_5;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.ACTIVATED;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.SLEEP;
@@ -80,20 +60,13 @@ import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes.R
 @RequiredArgsConstructor
 public class BlockingRequestValidator {
 
-  private static final List<ProductInstanceBlockType> ARREST_VALID_BLOCK_TYPES = List.of(ARREST_ID, ARREST_ID_ARBTR, ARREST_FNS_00,
-      ARREST_FNS_01, ARREST_FTS);
-  private static final List<ProductInstanceBlockType> TECH_ARREST_VALID_BLOCK_TYPES = List.of(TECHARREST_FNS_2,
-          TECHARREST_FNS_3, TECHARREST_FNS_4, TECHARREST_DEP_FNS_2, TECHARREST_DEP_FNS_3, TECHARREST_DEP_FNS_4, TECHARREST_ID_1,
-          TECHARREST_ID_2, TECHARREST_ID_3, TECHARREST_ID_4, TECHARREST_ID_5, TECHARREST_ID_ARBTR_1, TECHARREST_ID_ARBTR_2,
-      TECHARREST_ID_ARBTR_3, TECHARREST_ID_ARBTR_4, TECHARREST_ID_ARBTR_5);
-
   private final JooqProductInstanceBlockRepository productInstanceBlockRepository;
   private final Dict097Tbl1Repository dict097Tbl1Repository;
 
   public void validateArrest(ArrestRequestDto createTechArrestReqData, ProductInstanceEntity productInstance) {
     log.info("## Валидация Arrest");
     ArrestProductInstanceBlockDto productInstanceBlock = createTechArrestReqData.getData().getProductInstanceBlock();
-    validateArrestCommon(productInstanceBlock, productInstance, ARREST_VALID_BLOCK_TYPES);
+    validateArrestCommon(productInstanceBlock, productInstance, RestrictionGroup.ARREST);
     BigDecimal amountValue = productInstanceBlock.getAmount().getValue();
     validateAmountNotNegative(amountValue);
     checkAmountValueEqZero(amountValue);
@@ -104,7 +77,7 @@ public class BlockingRequestValidator {
   public void validateTechArrest(TechArrestRequestDto requestData, ProductInstanceEntity productInstance) {
     log.info("## Валидация TechArrest");
     TechArrestProductInstanceBlockDto productInstanceBlock = requestData.getData().getProductInstanceBlock();
-    validateArrestCommon(productInstanceBlock, productInstance, TECH_ARREST_VALID_BLOCK_TYPES);
+    validateArrestCommon(productInstanceBlock, productInstance, RestrictionGroup.TECHARREST);
     String blockType = productInstanceBlock.getType();
     BigDecimal amountValue = productInstanceBlock.getAmount().getValue();
     validateAmountNotNegative(amountValue);
@@ -119,32 +92,32 @@ public class BlockingRequestValidator {
     return validateExistingProdInstBlock(productInstanceBlock.getId(), requestData.getData().getId());
   }
 
-  public void validateSuspension(SuspensionCourtBankruptDto requestData, List<ProductInstanceBlockType> validBlockTypes) {
+  public void validateSuspension(SuspensionCourtBankruptDto requestData) {
     log.info("## Валидация Suspension");
     SuspensionCourtBankruptDataDto data = requestData.getData();
     String type = data.getProductInstanceBlock().getType();
     SuspensionCourtBankruptProdInstBlockDto productInstanceBlock = data.getProductInstanceBlock();
-    checkType(productInstanceBlock.getType(), validBlockTypes);
+    checkType(productInstanceBlock.getType(), RestrictionGroup.SUSPENSION);
     checkNotExistingProdInstBlock(productInstanceBlock.getId());
     checkNotExistingSuspensionBankrupt(UUID.fromString(data.getId()), type);
     log.info("## Валидация Suspension окончена");
   }
 
-  public void validateCourt(SuspensionCourtBankruptDto requestData, List<ProductInstanceBlockType> validBlockTypes) {
+  public void validateCourt(SuspensionCourtBankruptDto requestData) {
     log.info("## Валидация Court");
     SuspensionCourtBankruptDataDto data = requestData.getData();
     SuspensionCourtBankruptProdInstBlockDto productInstanceBlock = data.getProductInstanceBlock();
-    checkType(productInstanceBlock.getType(), validBlockTypes);
+    checkType(productInstanceBlock.getType(), RestrictionGroup.COURT);
     checkNotExistingProdInstBlock(productInstanceBlock.getId());
     log.info("## Валидация Court окончена");
   }
 
-  public void validateBankrupt(SuspensionCourtBankruptDto requestData, List<ProductInstanceBlockType> validBlockTypes) {
+  public void validateBankrupt(SuspensionCourtBankruptDto requestData) {
     log.info("## Валидация Bankrupt");
     SuspensionCourtBankruptDataDto data = requestData.getData();
     String type = data.getProductInstanceBlock().getType();
     SuspensionCourtBankruptProdInstBlockDto productInstanceBlock = data.getProductInstanceBlock();
-    checkType(productInstanceBlock.getType(), validBlockTypes);
+    checkType(productInstanceBlock.getType(), RestrictionGroup.BANKRUPT);
     checkNotExistingProdInstBlock(productInstanceBlock.getId());
     checkNotExistingSuspensionBankrupt(UUID.fromString(data.getId()), type);
     log.info("## Валидация Bankrupt окончена");
@@ -213,16 +186,16 @@ public class BlockingRequestValidator {
   }
 
   private void validateArrestCommon(CommonArrestDto productInstanceBlock, ProductInstanceEntity productInstance,
-                                    List<ProductInstanceBlockType> validBlockTypes) {
-    checkType(productInstanceBlock.getType(), validBlockTypes);
+                                    RestrictionGroup restrictionGroup) {
+    checkType(productInstanceBlock.getType(), restrictionGroup);
     checkIgnor229Fz(productInstanceBlock);
     checkNotExistingProdInstBlock(productInstanceBlock.getId());
   }
 
-  private void checkType(String requestBlockType, List<ProductInstanceBlockType> validBlockTypes) {
+  private void checkType(String requestBlockType, RestrictionGroup restrictionGroup) {
     List<Dict097Tbl1Entity> values = dict097Tbl1Repository.findEntitiesByValues(Set.of(requestBlockType));
-    boolean isExcludeBlockType = validBlockTypes.stream().noneMatch(blockType -> blockType.name().equalsIgnoreCase(requestBlockType));
-    if (CollectionUtils.isEmpty(values) || isExcludeBlockType) {
+    boolean isIncludeBlockType = RestrictionGroup.getRestrictionGroup(requestBlockType).equals(restrictionGroup);
+    if (CollectionUtils.isEmpty(values) || !isIncludeBlockType) {
       throw new PpsaBusinessException(E901);
     }
   }

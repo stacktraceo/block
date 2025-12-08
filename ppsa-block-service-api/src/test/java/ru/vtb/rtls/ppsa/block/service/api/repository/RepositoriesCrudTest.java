@@ -105,7 +105,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
 
   @MockitoBean
   private BlockingProcessingService blockingProcessingService;
-  @MockitoBean
+  @Autowired
   private BlockingRequestValidator blockingRequestValidator;
   @MockitoBean
   private CreateProductDbService createProductDbService;

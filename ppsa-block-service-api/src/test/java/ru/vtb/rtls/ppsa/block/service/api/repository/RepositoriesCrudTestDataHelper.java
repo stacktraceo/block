@@ -45,12 +45,14 @@ public class RepositoriesCrudTestDataHelper {
 
   public static Supplier<ProductInstanceEntity> PRODUCT_INSTANCE_ENTITY = () ->
       Instancio.of(ProductInstanceEntity.class)
+              .set(field("entityVersion"), 1)
           .set(field("effectiveDate"), null)
           .set(field("revocationTime"), null)
           .create();
 
   public static Supplier<ProductInstanceBlocksEntity> PRODUCT_INSTANCE_BLOCK_ENTITY = () ->
       Instancio.of(ProductInstanceBlocksEntity.class)
+              .set(field("entityVersion"), 1)
           .set(field("k1"), BigDecimal.valueOf(1.0))
           .set(field("k2"), BigDecimal.valueOf(1.0))
           .set(field("k3"), BigDecimal.valueOf(1.0))
@@ -65,6 +67,7 @@ public class RepositoriesCrudTestDataHelper {
 
   public static Supplier<RegistersEntity> REGISTERS_ENTITY = () ->
       Instancio.of(RegistersEntity.class)
+              .set(field("entityVersion"), 1)
           .set(field("subRegisterType"), null)
           .set(field("mainRegisterId"), null)
           .set(field("endDate"), null)

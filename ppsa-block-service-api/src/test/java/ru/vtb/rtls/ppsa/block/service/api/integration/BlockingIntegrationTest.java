@@ -11,7 +11,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.shaded.org.checkerframework.checker.units.qual.A;
 import ru.vtb.omni.audit.core.properties.AuditMsProperties;
+import ru.vtb.ppsa.block.ProductInstanceBlockType;
 import ru.vtb.ppsa.block.model.dto.BaseRequestDto;
 import ru.vtb.ppsa.block.model.dto.BaseResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
@@ -42,10 +44,12 @@ import ru.vtb.rtls.ppsa.dbmodel.collector.CommonEntityCollectorFactory;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.CsrbProductEntity;
+import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictBranchesEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictCurrenciesEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictGsRegtypesEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.CsrbProductRepository;
+import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.DictBranchesRepository;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.DictCurrenciesRepository;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.DictGsRegtypesRepository;
@@ -64,9 +68,11 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.CSRB_PRODUCT_ENTITY;
+import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.DICT_097;
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.DICT_BRANCHES_ENTITY;
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.DICT_CURRENCIES_ENTITY;
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.DICT_GS_REGTYPES_ENTITY;
@@ -123,9 +129,6 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
   @Autowired
   private BlockingResource blockingController;
 
-  @MockBean
-  private BlockingRequestValidator blockingRequestValidator;
-
   @Autowired
   private BlockingService blockingService;
 
@@ -167,6 +170,9 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
 
   @Autowired
   private CsrbProductRepository csrbProductRepository;
+
+  @Autowired
+  private Dict097Tbl1Repository  dict097Tbl1Repository;
 
   @MockBean
   private SingleMessageServletWebAdditionalParamResolver additionalParamResolver;
@@ -220,7 +226,11 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
 
     Assert.assertThrows("Экземпляр продукта не найден.",
         PpsaBusinessException.class, () -> blockingOperation.execute(requestDto, "test", "test"));
-
+    Dict097Tbl1Entity dict097Tbl1Entity1 = DICT_097.get();
+    dict097Tbl1Entity1.setValue(ProductInstanceBlockType.ARREST_ID.name());
+    Dict097Tbl1Entity dict097Tbl1Entity2 = DICT_097.get();
+    dict097Tbl1Entity2.setValue(ProductInstanceBlockType.TECHARREST_ID_1.name());
+    dict097Tbl1Repository.saveAll(List.of(dict097Tbl1Entity1, dict097Tbl1Entity2));
     ProductInstanceEntity productInstanceEntity = PRODUCT_INSTANCE_ENTITY.get();
     productInstanceEntity.setId(id);
     productInstanceEntity.setStatus(InstanceStatus.CLOSED);

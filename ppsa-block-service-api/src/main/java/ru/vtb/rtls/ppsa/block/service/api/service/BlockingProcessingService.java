@@ -8,7 +8,6 @@ import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.vtb.ppsa.block.ProductInstanceBlockType;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDataDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.cancel.CancelRequestDto;
@@ -30,15 +29,8 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRep
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 
-import java.util.List;
 import java.util.UUID;
 
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.BANKRUPT;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.COURT_ID;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.COURT_ID_ARBTR;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_DEATH;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_FNS_00;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_FNS_02;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1600;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1603;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1629;
@@ -48,11 +40,6 @@ import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E914;
 @Service
 @RequiredArgsConstructor
 public class BlockingProcessingService {
-
-  private static final List<ProductInstanceBlockType> SUSPENSION_VALID_BLOCK_TYPES = List.of(SUSPENSION_DEATH,
-      SUSPENSION_FNS_00, SUSPENSION_FNS_02);
-  private static final List<ProductInstanceBlockType> COURT_VALID_BLOCK_TYPES = List.of(COURT_ID, COURT_ID_ARBTR);
-  private static final List<ProductInstanceBlockType> BANKRUPT_VALID_BLOCK_TYPES = List.of(BANKRUPT);
 
   private final JooqProductInstanceRepository jooqProductInstanceRepository;
   private final BlockingService blockingService;
@@ -165,7 +152,7 @@ public class BlockingProcessingService {
       throw new PpsaBusinessException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> courtResp =
-        blockingService.courtRequest(suspensionCourtBankruptDto, productInstance, COURT_VALID_BLOCK_TYPES);
+        blockingService.courtRequest(suspensionCourtBankruptDto, productInstance);
     if (!productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
     }
@@ -184,7 +171,7 @@ public class BlockingProcessingService {
       throw new PpsaBusinessException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> suspensionResp =
-        blockingService.suspensionRequest(suspensionCourtBankruptDto, productInstance, SUSPENSION_VALID_BLOCK_TYPES);
+        blockingService.suspensionRequest(suspensionCourtBankruptDto, productInstance);
     if (!productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
     }
@@ -203,7 +190,7 @@ public class BlockingProcessingService {
       throw new PpsaBusinessException(E1629);
     }
     BlockingResultsDto<BlockingResponseDto> bankruptResp =
-        blockingService.bankruptRequest(suspensionCourtBankruptDto, productInstance, BANKRUPT_VALID_BLOCK_TYPES);
+        blockingService.bankruptRequest(suspensionCourtBankruptDto, productInstance);
     if (!productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
     }

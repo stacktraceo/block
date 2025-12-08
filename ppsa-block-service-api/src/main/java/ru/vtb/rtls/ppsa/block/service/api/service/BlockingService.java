@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import ru.vtb.ppsa.block.ProductInstanceBlockType;
 import ru.vtb.ppsa.block.model.dto.base.AccountDto;
 import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestProductInstanceBlockDto;
@@ -54,7 +53,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
@@ -168,30 +166,27 @@ public class BlockingService {
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public BlockingResultsDto<BlockingResponseDto> suspensionRequest(
       SuspensionCourtBankruptDto requestData,
-      ProductInstanceEntity productInstance,
-      List<ProductInstanceBlockType> types
+      ProductInstanceEntity productInstance
   ) {
-    blockingRequestValidator.validateSuspension(requestData, types);
+    blockingRequestValidator.validateSuspension(requestData);
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public BlockingResultsDto<BlockingResponseDto> bankruptRequest(
       SuspensionCourtBankruptDto requestData,
-      ProductInstanceEntity productInstance,
-      List<ProductInstanceBlockType> types
+      ProductInstanceEntity productInstance
   ) {
-    blockingRequestValidator.validateBankrupt(requestData, types);
+    blockingRequestValidator.validateBankrupt(requestData);
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public BlockingResultsDto<BlockingResponseDto> courtRequest(
       SuspensionCourtBankruptDto requestData,
-      ProductInstanceEntity productInstance,
-      List<ProductInstanceBlockType> types
+      ProductInstanceEntity productInstance
   ) {
-    blockingRequestValidator.validateCourt(requestData, types);
+    blockingRequestValidator.validateCourt(requestData);
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 

@@ -1,6 +1,8 @@
 app:
   ppsa:
     master:
+      enabled: true
+    dictionary:
       enabled: false
     kafka:
       pi-activation-topic: ppsa-instance

@@ -1,5 +1,6 @@
 package ru.vtb.rtls.ppsa.block.service.api.configuration;
 
+import org.jooq.DSLContext;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
@@ -18,6 +19,8 @@ import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceBlocksRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.RegisterValuesRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.RegistersRepository;
+import ru.vtb.rtls.ppsa.dictionary.model.configuration.JooqDictionaryProperties;
+import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
 
 import java.time.Clock;
 import java.time.ZoneId;
@@ -26,7 +29,7 @@ import java.time.format.DateTimeFormatterBuilder;
 
 @Configuration
 @ConfigurationPropertiesScan
-@EnableConfigurationProperties(JooqMasterProperties.class)
+@EnableConfigurationProperties({JooqMasterProperties.class, JooqDictionaryProperties.class})
 public class BlockApiConfiguration {
 
   @Value("${spring.application.timezone}")
@@ -75,4 +78,9 @@ public class BlockApiConfiguration {
     );
   }
 
+  //TODO Перевести на сервис справочников с кешированием
+  @Bean
+  public Dict097Tbl1Repository dict097Tbl1Repository(JooqDictionaryProperties properties, DSLContext dsl) {
+    return new Dict097Tbl1Repository(properties, dsl);
+  }
 }

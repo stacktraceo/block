@@ -2,6 +2,7 @@ package ru.vtb.rtls.ppsa.block.service.api.dkkfm;
 
 import org.instancio.Instancio;
 import org.mockito.internal.util.Supplier;
+import ru.vtb.ppsa.block.ProductInstanceBlockType;
 import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.AccountDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.CardDto;
@@ -12,6 +13,7 @@ import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.RequestType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.CsrbProductEntity;
+import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictBranchesEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictCurrenciesEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictGsRegtypesEntity;
@@ -98,6 +100,13 @@ public class DkkfmBlockingServiceTestDataHelper {
                   .set(field("id"), UUID.randomUUID())
                   .create();
 
+  public static Supplier<Dict097Tbl1Entity> DICT_097 = () ->
+          Instancio.of(Dict097Tbl1Entity.class)
+                  .set(field(Dict097Tbl1Entity::getId), UUID.randomUUID())
+                  .set(field(Dict097Tbl1Entity::getDebitBlock), "a")
+                  .set(field(Dict097Tbl1Entity::getCreditBlock), "a")
+                  .set(field(Dict097Tbl1Entity::getOvercomeBlock), "a")
+                  .create();
 
   public static DkkfmRequestDto getDkkfmRequestDto(List<ProductDto> products, RequestDetailsDto requestDetailsDto) {
     DkkfmRequestDto dkkfmRequestDto = DKKFM_REQUEST_DTO.get();
