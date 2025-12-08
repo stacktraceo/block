@@ -46,7 +46,7 @@ public class LivingWageController implements LivingWageResource {
 
   @Override
   @Metric(processor = ControllerMetricProcessor.class, name = CANCEL_LW,
-      initErrorCodes = {800, 1600, 1604, 1605, 1606, 1629, 1630, 2000})
+      initErrorCodes = {1600, 1606, 1629, 2000})
   @SingleMessageAudit("PPSA_CANCEL_LIVING_WAGE")
   public BaseResponseDto<BaseResponseDataDto> cancelLw(String mdmId, String callId, String messageId,
                                                        String initiatorService, String initiatorHost,

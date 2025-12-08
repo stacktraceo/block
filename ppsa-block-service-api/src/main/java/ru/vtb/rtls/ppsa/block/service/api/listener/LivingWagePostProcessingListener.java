@@ -2,6 +2,7 @@ package ru.vtb.rtls.ppsa.block.service.api.listener;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -39,6 +40,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.LW_BALANCE
 import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.LW_BALANCE_AVAILABLE_SUCCESS;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.LW_MODIFY_ERROR;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.LW_MODIFY_SUCCESS;
+import static ru.vtb.rtls.ppsa.observability.log.util.MdcKeys.PI_ID;
 
 @Slf4j
 @Component
@@ -63,6 +65,7 @@ public class LivingWagePostProcessingListener {
     final UUID productInstanceId = postProcessingEvent.productInstanceId();
     final UUID conditionId = postProcessingEvent.conditionId();
     final Instant now = timeService.getCurrentInstant();
+    MDC.put(PI_ID, productInstanceId.toString());
 
     try {
       log.info("Вызов постобработки. ConditionId [{}]", conditionId);
