@@ -77,7 +77,7 @@ public class BlockingService {
   private static final String INCR_HAS_LOCK = "incrHasLock";
   private static final String DECR_HAS_LOCK = "decrHasLock";
   private static final String TECHARREST = "techarrest";
-  private static final String ARREST = "arrest_id";
+  private static final String ARREST = "arrest";
 
   private final BlockingRequestValidator blockingRequestValidator;
   private final JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository;
