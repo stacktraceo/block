@@ -18,8 +18,10 @@ import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.processor.Controlle
 
 import java.util.UUID;
 
-import static ru.vtb.rtls.ppsa.block.service.api.metric.LwMetricNames.CANCEL_LW;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.LwMetricNames.CREATE_LW;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.LwMetricNames.CANCEL_LW;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.LwMetricNames.RECALC_LW;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.LwMetricNames.RECALC_MONTH_LW;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.AuditAdditionalParamsConstants.MDM_ID;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.AuditAdditionalParamsConstants.PROD_INST_ID;
 
@@ -33,7 +35,7 @@ public class LivingWageController implements LivingWageResource {
 
   @Override
   @Metric(processor = ControllerMetricProcessor.class, name = CREATE_LW,
-      initErrorCodes = {800, 1600, 1604, 1605, 1606, 1629, 1630, 2000})
+      initErrorCodes = {800, 1600, 1604, 1605, 1606, 1629, 2000})
   @SingleMessageAudit("PPSA_CREATE_LIVING_WAGE")
   public BaseResponseDto<BaseResponseDataDto> createLw(String mdmId, String callId, String messageId,
                                                        String initiatorService, String initiatorHost,
@@ -46,7 +48,7 @@ public class LivingWageController implements LivingWageResource {
 
   @Override
   @Metric(processor = ControllerMetricProcessor.class, name = CANCEL_LW,
-      initErrorCodes = {1600, 1606, 1629, 2000})
+      initErrorCodes = {800, 1600, 1606, 1629, 2000})
   @SingleMessageAudit("PPSA_CANCEL_LIVING_WAGE")
   public BaseResponseDto<BaseResponseDataDto> cancelLw(String mdmId, String callId, String messageId,
                                                        String initiatorService, String initiatorHost,
@@ -58,6 +60,7 @@ public class LivingWageController implements LivingWageResource {
   }
 
   @Override
+  @Metric(processor = ControllerMetricProcessor.class, name = RECALC_LW)
   public BaseResponseDto<BaseResponseDataDto> recalculations(String callId, String initiatorService,
                                                              ConditionRecalculationDto conditionRecalculationDto) {
     UUID conditionId = conditionRecalculationDto.conditionId();
@@ -67,6 +70,7 @@ public class LivingWageController implements LivingWageResource {
   }
 
   @Override
+  @Metric(processor = ControllerMetricProcessor.class, name = RECALC_MONTH_LW)
   public BaseResponseDto<BaseResponseDataDto> monthRecalculation(String callId, String initiatorService,
                                                                  ConditionRecalculationDto conditionRecalculationDto) {
     UUID conditionId = conditionRecalculationDto.conditionId();
