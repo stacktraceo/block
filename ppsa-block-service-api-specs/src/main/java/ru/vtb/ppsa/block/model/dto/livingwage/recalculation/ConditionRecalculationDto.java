@@ -4,5 +4,5 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.UUID;
 
-public record ConditionRecalculationDto(@NotNull UUID conditionId) {
+public record ConditionRecalculationDto(@NotNull UUID conditionId, @NotNull UUID productInstanceId) {
 }

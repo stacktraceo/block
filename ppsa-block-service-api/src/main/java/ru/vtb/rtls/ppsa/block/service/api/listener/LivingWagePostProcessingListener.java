@@ -21,6 +21,7 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.projection.RegisterProjecti
 import ru.vtb.rtls.ppsa.block.service.api.service.StreamingService;
 import ru.vtb.rtls.ppsa.calcbalance.model.dto.AvailableBalanceDto;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
+import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceHeldAmountService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceLivingWageService;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
 import ru.vtb.rtls.ppsa.dbmodel.enums.ConditionStatus;
@@ -53,6 +54,7 @@ public class LivingWagePostProcessingListener {
   private final TimeService timeService;
   private final CalcBalanceLivingWageService balanceLivingWageService;
   private final CalcBalanceBalanceAvailableService balanceAvailableService;
+  private final CalcBalanceHeldAmountService balanceHeldAmountService;
   private final ProductInstanceConditionsRepository conditionsRepository;
   private final StreamingService streamingService;
   @Autowired(required = false)
@@ -64,12 +66,18 @@ public class LivingWagePostProcessingListener {
   public void handleActivation(LivingWagePostProcessingEvent postProcessingEvent) {
     final UUID productInstanceId = postProcessingEvent.productInstanceId();
     final UUID conditionId = postProcessingEvent.conditionId();
+    boolean recalculationFirstDayOfMonth = postProcessingEvent.recalculationFirstDayOfMonth();
     final Instant now = timeService.getCurrentInstant();
     MDC.put(PI_ID, productInstanceId.toString());
 
     try {
       log.info("Вызов постобработки. ConditionId [{}]", conditionId);
-      balanceLivingWageService.modifyLivingWage(conditionId, false);
+      if (recalculationFirstDayOfMonth) {
+        balanceHeldAmountService.calcHeldAmountOnFirstDayOfMonth(productInstanceId);
+      } else {
+        balanceLivingWageService.modifyLivingWage(conditionId, false);
+      }
+
       incrementMetric(LW_MODIFY_SUCCESS);
       log.info("Вызов постобработки окончен. ConditionId [{}]", conditionId);
     } catch (RuntimeException e) {
@@ -143,13 +151,11 @@ public class LivingWagePostProcessingListener {
 
     try {
       streamingService.streamLw(productInstanceId, condition);
-      condition.setStatus(ConditionStatus.EXECUTED);
+      conditionsRepository.updateStatusById(conditionId, ConditionStatus.EXECUTED);
     } catch (RuntimeException e) {
       log.error("Ошибка формирования или отправки сообщения для стриминга. {}", e.getMessage(), e);
-      condition.setStatus(ConditionStatus.ERROR);
+      conditionsRepository.updateStatusById(conditionId, ConditionStatus.ERROR);
     }
-
-    conditionsRepository.update(condition);
   }
 
   private void incrementMetric(CounterPattern pattern) {

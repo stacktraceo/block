@@ -81,7 +81,7 @@ public class LivingWageService {
     condition.setUpdateTime(now);
     ProductInstanceConditionsEntity savedCondition = conditionsRepository.save(condition);
 
-    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, savedCondition.getId()));
+    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, savedCondition.getId(), false));
     log.info("ПМ установлен");
   }
 
@@ -102,7 +102,7 @@ public class LivingWageService {
             .orElseThrow(() -> new PpsaBusinessException(E1606));
     conditionsRepository.updateStatusById(condition.id(), ConditionStatus.CREATED);
 
-    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, condition.id()));
+    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, condition.id(), false));
     log.info("ПМ отменен");
   }
 
@@ -121,7 +121,7 @@ public class LivingWageService {
           .formatted(conditionId));
     }
 
-    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id()));
+    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id(), false));
     log.info("ПМ пересчитан");
   }
 
@@ -141,7 +141,7 @@ public class LivingWageService {
     }
     conditionsRepository.updateStatusById(conditionId, ConditionStatus.UPDATED);
 
-    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id()));
+    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id(), true));
     log.info("ПМ пересчитан");
   }
 

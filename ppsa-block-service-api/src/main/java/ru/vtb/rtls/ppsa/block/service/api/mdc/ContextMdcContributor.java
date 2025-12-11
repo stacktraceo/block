@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import ru.vtb.ppsa.block.model.dto.BaseRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.common.CommonBlockingRequestDataDto;
 import ru.vtb.ppsa.block.model.dto.livingwage.BaseRequestDataDto;
+import ru.vtb.ppsa.block.model.dto.livingwage.recalculation.ConditionRecalculationDto;
 import ru.vtb.rtls.ppsa.observability.log.spi.MdcContributor;
 
 import static ru.vtb.ppsa.block.util.RequestConstants.Header.X_MDM_ID;
@@ -25,6 +26,9 @@ public class ContextMdcContributor implements MdcContributor {
       if (req.getData() instanceof BaseRequestDataDto data) {
         MDC.put(PI_ID, data.getId());
       }
+    }
+    if (body instanceof ConditionRecalculationDto data) {
+      MDC.put(PI_ID, data.productInstanceId().toString());
     }
     MDC.put(MDM_ID, mdmId);
   }
