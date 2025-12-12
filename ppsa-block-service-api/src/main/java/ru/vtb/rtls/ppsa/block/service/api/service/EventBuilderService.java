@@ -44,6 +44,7 @@ public class EventBuilderService {
     return new BlockProductInstanceWrapper(holder, ctx).getEvent();
   }
 
+  @Transactional(readOnly = true)
   public Event buildLwEvent(UUID productInstanceId, ProductInstanceConditionsEntity condition) {
     CommonEntityCollector collector = collectorFactory.createByCondition(productInstanceId, condition);
 

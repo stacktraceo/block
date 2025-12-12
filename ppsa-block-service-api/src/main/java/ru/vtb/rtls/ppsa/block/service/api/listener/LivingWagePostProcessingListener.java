@@ -6,10 +6,9 @@ import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionTemplate;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.listener.event.LivingWagePostProcessingEvent;
 import ru.vtb.rtls.ppsa.block.service.api.repository.ProductInstanceBlockFlagsRepository;
@@ -57,11 +56,11 @@ public class LivingWagePostProcessingListener {
   private final CalcBalanceHeldAmountService balanceHeldAmountService;
   private final ProductInstanceConditionsRepository conditionsRepository;
   private final StreamingService streamingService;
+  private final TransactionTemplate transactionTemplate;
   @Autowired(required = false)
   private final CounterProcessor counterProcessor;
 
   @Async
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void handleActivation(LivingWagePostProcessingEvent postProcessingEvent) {
     final UUID productInstanceId = postProcessingEvent.productInstanceId();
@@ -70,81 +69,84 @@ public class LivingWagePostProcessingListener {
     final Instant now = timeService.getCurrentInstant();
     MDC.put(PI_ID, productInstanceId.toString());
 
-    try {
-      log.info("Вызов постобработки. ConditionId [{}]", conditionId);
-      if (recalculationFirstDayOfMonth) {
-        balanceHeldAmountService.calcHeldAmountOnFirstDayOfMonth(productInstanceId);
-      } else {
-        balanceLivingWageService.modifyLivingWage(conditionId, false);
-      }
+    transactionTemplate.executeWithoutResult(status -> {
+          try {
+            log.info("Вызов постобработки. ConditionId [{}]", conditionId);
+            if (recalculationFirstDayOfMonth) {
+              balanceHeldAmountService.calcHeldAmountOnFirstDayOfMonth(productInstanceId);
+            } else {
+              balanceLivingWageService.modifyLivingWage(conditionId, false);
+            }
 
-      incrementMetric(LW_MODIFY_SUCCESS);
-      log.info("Вызов постобработки окончен. ConditionId [{}]", conditionId);
-    } catch (RuntimeException e) {
-      log.info("Вызов постобработки завершился ошибкой. ConditionId [{}]. Ошибка{}", conditionId, e.getMessage(), e);
-      incrementMetric(LW_MODIFY_ERROR);
-      throw e;
-    }
+            incrementMetric(LW_MODIFY_SUCCESS);
+            log.info("Вызов постобработки окончен. ConditionId [{}]", conditionId);
+          } catch (RuntimeException e) {
+            log.info("Вызов постобработки завершился ошибкой. ConditionId [{}]. Ошибка{}", conditionId, e.getMessage(), e);
+            incrementMetric(LW_MODIFY_ERROR);
+            throw e;
+          }
 
-    ProductInstanceFlagProjection productInstanceFlag = blockFlagsRepository.findProjByProduct(productInstanceId)
-        .orElseThrow(() -> new RuntimeException("Flag not found"));
+          ProductInstanceFlagProjection productInstanceFlag = blockFlagsRepository.findProjByProduct(productInstanceId)
+              .orElseThrow(() -> new RuntimeException("Flag not found"));
 
-    Optional<RegisterProjection> subRegisterOptional = registersRepository.findSubRegisterProjByProductAndType(
-        productInstanceId, SubAccountTypeValues.BLOCKED_SUMM);
-    if (subRegisterOptional.isPresent()) {
-      RegisterProjection subRegister = subRegisterOptional.get();
-      RegisterValuesEntity subRegisterValue = registerValueRepository.findByRegisterIdAndBusinessDayNow(
-          subRegister.id(), BalanceTypeValues.AVAILABLE);
-      if (subRegisterValue != null) {
-        subRegisterValue.setValue(productInstanceFlag.heldBalance());
-        subRegisterValue.setCalculationTime(now);
-        registerValueRepository.update(subRegisterValue);
-      } else if (subRegister.endDate() == null) {
-        subRegisterValue = new RegisterValuesEntity();
-        subRegisterValue.setRecordStatus(RecordStatus.CREATED);
-        subRegisterValue.setProductInstanceId(productInstanceId);
-        subRegisterValue.setRegisterId(subRegister.id());
-        subRegisterValue.setType(BalanceTypeValues.AVAILABLE);
-        subRegisterValue.setValue(productInstanceFlag.heldBalance());
-        subRegisterValue.setBusinessDay(timeService.getCurrentDate());
-        subRegisterValue.setCalculationTime(now);
-        registerValueRepository.save(subRegisterValue);
-      }
-    }
+          Optional<RegisterProjection> subRegisterOptional = registersRepository.findSubRegisterProjByProductAndType(
+              productInstanceId, SubAccountTypeValues.BLOCKED_SUMM);
+          if (subRegisterOptional.isPresent()) {
+            RegisterProjection subRegister = subRegisterOptional.get();
+            RegisterValuesEntity subRegisterValue = registerValueRepository.findByRegisterIdAndBusinessDayNow(
+                subRegister.id(), BalanceTypeValues.AVAILABLE);
+            if (subRegisterValue != null) {
+              subRegisterValue.setValue(productInstanceFlag.heldBalance());
+              subRegisterValue.setCalculationTime(now);
+              registerValueRepository.update(subRegisterValue);
+            } else if (subRegister.endDate() == null) {
+              subRegisterValue = new RegisterValuesEntity();
+              subRegisterValue.setRecordStatus(RecordStatus.CREATED);
+              subRegisterValue.setProductInstanceId(productInstanceId);
+              subRegisterValue.setRegisterId(subRegister.id());
+              subRegisterValue.setType(BalanceTypeValues.AVAILABLE);
+              subRegisterValue.setValue(productInstanceFlag.heldBalance());
+              subRegisterValue.setBusinessDay(timeService.getCurrentDate());
+              subRegisterValue.setCalculationTime(now);
+              registerValueRepository.save(subRegisterValue);
+            }
+          }
 
-    BigDecimal balance;
-    try {
-      log.info("Вызов расчета ДО.");
-      balance = balanceAvailableService.calcBalanceAvailable(
-          AvailableBalanceDto.builder().productInstanceId(productInstanceId).build());
-      incrementMetric(LW_BALANCE_AVAILABLE_SUCCESS);
-      log.info("Вызов расчета ДО окончен. Сумма ДО [{}]", balance);
-    } catch (RuntimeException e) {
-      log.info("Вызов расчета ДО завершился ошибкой. Ошибка{}", e.getMessage(), e);
-      incrementMetric(LW_BALANCE_AVAILABLE_ERROR);
-      throw e;
-    }
+          BigDecimal balance;
+          try {
+            log.info("Вызов расчета ДО.");
+            balance = balanceAvailableService.calcBalanceAvailable(
+                AvailableBalanceDto.builder().productInstanceId(productInstanceId).build());
+            incrementMetric(LW_BALANCE_AVAILABLE_SUCCESS);
+            log.info("Вызов расчета ДО окончен. Сумма ДО [{}]", balance);
+          } catch (RuntimeException e) {
+            log.info("Вызов расчета ДО завершился ошибкой. Ошибка{}", e.getMessage(), e);
+            incrementMetric(LW_BALANCE_AVAILABLE_ERROR);
+            throw e;
+          }
 
-    UUID registerId = registersRepository.findRegisterIdByProduct(productInstanceId)
-        .orElseThrow(() -> new RuntimeException("Register not found"));
+          UUID registerId = registersRepository.findRegisterIdByProduct(productInstanceId)
+              .orElseThrow(() -> new RuntimeException("Register not found"));
 
-    RegisterValuesEntity registerValue = registerValueRepository.findByRegisterIdAndBusinessDayNow(
-        registerId, BalanceTypeValues.AVAILABLE);
-    if (registerValue != null) {
-      registerValue.setValue(balance);
-      registerValue.setCalculationTime(now);
-      registerValueRepository.update(registerValue);
-    } else {
-      registerValue = new RegisterValuesEntity();
-      registerValue.setRecordStatus(RecordStatus.CREATED);
-      registerValue.setProductInstanceId(productInstanceId);
-      registerValue.setRegisterId(registerId);
-      registerValue.setType(BalanceTypeValues.AVAILABLE);
-      registerValue.setValue(balance);
-      registerValue.setBusinessDay(timeService.getCurrentDate());
-      registerValue.setCalculationTime(now);
-      registerValueRepository.save(registerValue);
-    }
+          RegisterValuesEntity registerValue = registerValueRepository.findByRegisterIdAndBusinessDayNow(
+              registerId, BalanceTypeValues.AVAILABLE);
+          if (registerValue != null) {
+            registerValue.setValue(balance);
+            registerValue.setCalculationTime(now);
+            registerValueRepository.update(registerValue);
+          } else {
+            registerValue = new RegisterValuesEntity();
+            registerValue.setRecordStatus(RecordStatus.CREATED);
+            registerValue.setProductInstanceId(productInstanceId);
+            registerValue.setRegisterId(registerId);
+            registerValue.setType(BalanceTypeValues.AVAILABLE);
+            registerValue.setValue(balance);
+            registerValue.setBusinessDay(timeService.getCurrentDate());
+            registerValue.setCalculationTime(now);
+            registerValueRepository.save(registerValue);
+          }
+        }
+    );
 
     ProductInstanceConditionsEntity condition = conditionsRepository.findById(conditionId)
         .orElseThrow(() -> new RuntimeException("Condition not found"));
