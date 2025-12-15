@@ -24,4 +24,6 @@ public interface ProductInstanceConditionsRepository extends BaseRepository<Prod
 
   Optional<ProductInstanceConditionProjection> findByProjById(UUID conditionId);
 
+  boolean existsByProductAndMessageId(UUID productInstanceId, UUID messageId);
+
 }

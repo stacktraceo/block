@@ -23,9 +23,9 @@ public class LivingWageFacade {
     log.debug("# Создание ПМ окончено");
   }
 
-  public void cancelLw(CancelRequestDataDto requestDto) {
+  public void cancelLw(CancelRequestDataDto requestDto, UUID messageId) {
     log.debug("# Начало отмены ПМ");
-    livingWageService.cancelLw(requestDto);
+    livingWageService.cancelLw(requestDto, messageId);
     log.debug("# Отмена ПМ окончена");
   }
 

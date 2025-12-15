@@ -96,4 +96,13 @@ public class JooqProductInstanceConditionsRepository
         .where(THIS_TABLE.ID.eq(conditionId))
         .fetchOptionalInto(ProductInstanceConditionProjection.class);
   }
+
+  @Override
+  public boolean existsByProductAndMessageId(UUID productInstanceId, UUID messageId) {
+    return dsl.fetchExists(
+        dsl.select(THIS_TABLE.ID)
+            .from(THIS_TABLE)
+            .where(THIS_TABLE.PRODUCT_INSTANCE_ID.eq(productInstanceId)
+                .and(THIS_TABLE.MESSAGE_ID.eq(messageId))));
+  }
 }

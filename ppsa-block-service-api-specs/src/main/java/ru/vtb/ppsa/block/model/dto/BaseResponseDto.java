@@ -18,6 +18,8 @@ import java.time.OffsetDateTime;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class BaseResponseDto<T> {
 
+  public static final String DEFAULT_GENERATOR = "ppsa-block";
+
   private T data;
   private Status status;
 
@@ -27,8 +29,17 @@ public class BaseResponseDto<T> {
 
   public static <T> BaseResponseDto<T> success(T data, String cid) {
     return new BaseResponseDto<>(data, Status.builder()
-        .generator("ppsa-block")
+        .generator(DEFAULT_GENERATOR)
         .cid(cid)
+        .build());
+  }
+
+  public static <T> BaseResponseDto<T> successWithCodeAndMessage(T data, String cid, String bcode, String message) {
+    return new BaseResponseDto<>(data, Status.builder()
+        .generator(DEFAULT_GENERATOR)
+        .cid(cid)
+        .bcode(bcode)
+        .message(message)
         .build());
   }
 

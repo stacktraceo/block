@@ -9,6 +9,7 @@ import ru.vtb.ppsa.block.model.dto.livingwage.cancel.CancelRequestDto;
 import ru.vtb.ppsa.block.model.dto.livingwage.create.CreateRequestDto;
 import ru.vtb.ppsa.block.model.dto.livingwage.recalculation.ConditionRecalculationDto;
 import ru.vtb.ppsa.block.resource.LivingWageResource;
+import ru.vtb.rtls.ppsa.block.service.api.exception.RequestDuplicateException;
 import ru.vtb.rtls.ppsa.block.service.api.facade.LivingWageFacade;
 import ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems;
 import ru.vtb.rtls.ppsa.observability.audit.annotation.SingleMessageAudit;
@@ -18,8 +19,8 @@ import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.processor.Controlle
 
 import java.util.UUID;
 
-import static ru.vtb.rtls.ppsa.block.service.api.metric.LwMetricNames.CREATE_LW;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.LwMetricNames.CANCEL_LW;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.LwMetricNames.CREATE_LW;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.LwMetricNames.RECALC_LW;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.LwMetricNames.RECALC_MONTH_LW;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.AuditAdditionalParamsConstants.MDM_ID;
@@ -42,7 +43,11 @@ public class LivingWageController implements LivingWageResource {
                                                        CreateRequestDto createRequestDto) {
     String dataId = createRequestDto.getData().getId();
     putAuditParams(mdmId, dataId);
-    livingWageFacade.createLw(createRequestDto.getData(), UUID.fromString(messageId));
+    try {
+      livingWageFacade.createLw(createRequestDto.getData(), UUID.fromString(messageId));
+    } catch (RequestDuplicateException rde) {
+      return buildRequestDuplicateResponse(dataId, callId);
+    }
     return BaseResponseDto.success(new BaseResponseDataDto(dataId, Systems.PPSA), callId);
   }
 
@@ -55,7 +60,11 @@ public class LivingWageController implements LivingWageResource {
                                                        CancelRequestDto cancelRequestDto) {
     String dataId = cancelRequestDto.getData().getId();
     putAuditParams(mdmId, dataId);
-    livingWageFacade.cancelLw(cancelRequestDto.getData());
+    try {
+      livingWageFacade.cancelLw(cancelRequestDto.getData(), UUID.fromString(messageId));
+    } catch (RequestDuplicateException rde) {
+      return buildRequestDuplicateResponse(dataId, callId);
+    }
     return BaseResponseDto.success(new BaseResponseDataDto(dataId, Systems.PPSA), callId);
   }
 
@@ -82,6 +91,14 @@ public class LivingWageController implements LivingWageResource {
   private void putAuditParams(String mdmId, String prodInstId) {
     additionalParamResolver.resolveAdditionalParam().put(MDM_ID, mdmId);
     additionalParamResolver.resolveAdditionalParam().put(PROD_INST_ID, prodInstId);
+  }
+
+  private BaseResponseDto<BaseResponseDataDto> buildRequestDuplicateResponse(String dataId, String callId) {
+    return BaseResponseDto.successWithCodeAndMessage(
+        new BaseResponseDataDto(dataId, Systems.PPSA),
+        callId,
+        RequestDuplicateException.ERROR_CODE,
+        RequestDuplicateException.ERROR_MESSAGE);
   }
 
 }

@@ -13,6 +13,7 @@ import ru.vtb.ppsa.block.model.dto.livingwage.create.CreateRequestDataDto;
 import ru.vtb.ppsa.block.model.dto.livingwage.recalculation.ConditionRecalculationDto;
 import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
+import ru.vtb.rtls.ppsa.block.service.api.exception.RequestDuplicateException;
 import ru.vtb.rtls.ppsa.block.service.api.listener.event.LivingWagePostProcessingEvent;
 import ru.vtb.rtls.ppsa.block.service.api.repository.ProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.ProductInstanceConditionsRepository;
@@ -57,6 +58,10 @@ public class LivingWageService {
 
     getWithLockAndValidateProduct(productInstanceId);
 
+    if (conditionsRepository.existsByProductAndMessageId(productInstanceId, messageId)) {
+      throw new RequestDuplicateException();
+    }
+
     ProductInstanceFlagProjection productInstancesFlag = blockFlagsRepository.findProjByProduct(productInstanceId)
         .orElseThrow(() -> new PpsaBusinessException(E1604));
     if (!Boolean.TRUE.equals(productInstancesFlag.f229())) {
@@ -87,11 +92,15 @@ public class LivingWageService {
 
   @Transactional
   @Retryable(retryFor = PessimisticLockingFailureException.class, maxAttempts = 5, backoff = @Backoff(delay = 1000))
-  public void cancelLw(CancelRequestDataDto requestDto) {
+  public void cancelLw(CancelRequestDataDto requestDto, UUID messageId) {
     final UUID productInstanceId = UUID.fromString(requestDto.getId());
     final Instant now = timeService.getCurrentInstant();
 
     getWithLockAndValidateProduct(productInstanceId);
+
+    if (conditionsRepository.existsByProductAndMessageId(productInstanceId, messageId)) {
+      throw new RequestDuplicateException();
+    }
 
     if (conditionsRepository.countByProductAndConditionType(productInstanceId, ConditionType.LWBASE) < 1) {
       throw new PpsaBusinessException(E1606);
