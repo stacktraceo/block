@@ -70,7 +70,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.FMBS;
 @RequiredArgsConstructor
 public class DkkfmBlockingService {
   private static final Set<InstanceStatus> STATUSES_TO_PREVENT_STREAMING = Set.of(InstanceStatus.CLOSED, InstanceStatus.DEACTIVATED);
-  private static final List<BlockType> EXCLUDE_TYPES = List.of(BLOCK_SUM_DT, KYCDT, KYCDTCT);
+  private static final List<BlockType> EXCLUDE_TYPES = List.of(KYCDT, KYCDTCT);
 
   private static final String NOT_UNIQUE_PRODUCT_NUMBER_ERROR = "В списке продуктов есть экземпляры с одинаковыми productNumber";
   private static final String MESSAGE_ID_HEADER = "uip-message-id";
