@@ -153,11 +153,16 @@ public class LivingWagePostProcessingListener {
 
     try {
       streamingService.streamLw(productInstanceId, condition);
-      conditionsRepository.updateStatusById(conditionId, ConditionStatus.EXECUTED);
+      updateStatus(conditionId, ConditionStatus.EXECUTED);
     } catch (RuntimeException e) {
       log.error("Ошибка формирования или отправки сообщения для стриминга. {}", e.getMessage(), e);
-      conditionsRepository.updateStatusById(conditionId, ConditionStatus.ERROR);
+      updateStatus(conditionId, ConditionStatus.ERROR);
     }
+  }
+
+  private void updateStatus(UUID conditionId, ConditionStatus conditionStatus) {
+    transactionTemplate.executeWithoutResult(status ->
+        conditionsRepository.updateStatusById(conditionId, conditionStatus));
   }
 
   private void incrementMetric(CounterPattern pattern) {
