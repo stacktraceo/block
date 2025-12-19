@@ -40,6 +40,7 @@ import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValid
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceHeldAmountService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalancePostBlockService;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceBlocksRepository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
@@ -67,7 +68,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_ID_1;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes.RUB;
 
 @ExtendWith(SpringExtension.class)
@@ -389,13 +389,13 @@ public class BlockingProcessingServiceTest {
         .setStatus("Activated")
         .setStartDate(timeService.getCurrentInstant())
         .setBlockGuid(cancelRequestDto.getData().getProductInstanceBlock().getId())
-        .setBlockType(TECHARREST_ID_1.name())
+        .setBlockType(BlockType.TECHARREST_ID_1)
         .setBlockAmount(BigDecimal.valueOf(15));
   }
 
   private void validateArrestSavedBlock(ProductInstanceBlocksEntity savedBlock, ArrestProductInstanceBlockDto arrestProductInstanceBlockDto) {
     assertEquals(savedBlock.getBlockGuid(), arrestProductInstanceBlockDto.getId());
-    assertEquals(savedBlock.getBlockType(), arrestProductInstanceBlockDto.getType());
+    assertEquals(savedBlock.getBlockType(), BlockType.valueOf(arrestProductInstanceBlockDto.getType()));
     assertEquals(savedBlock.getBlockKind(), arrestProductInstanceBlockDto.getClassDto());
     assertEquals(savedBlock.getStatus(), "Activated");
     assertEquals(savedBlock.getStartDate(), Instant.parse("2024-05-05T10:00:00Z"));
@@ -415,7 +415,7 @@ public class BlockingProcessingServiceTest {
 
   private void validateTechArrestSavedBlock(ProductInstanceBlocksEntity savedBlock, TechArrestProductInstanceBlockDto arrestProductInstanceBlockDto) {
     assertEquals(savedBlock.getBlockGuid(), arrestProductInstanceBlockDto.getId());
-    assertEquals(savedBlock.getBlockType(), arrestProductInstanceBlockDto.getType());
+    assertEquals(savedBlock.getBlockType(), BlockType.valueOf(arrestProductInstanceBlockDto.getType()));
     assertEquals(savedBlock.getStatus(), "Activated");
     assertEquals(savedBlock.getStartDate(), Instant.parse("2024-05-05T10:00:00Z"));
     assertNull(savedBlock.getEndDate());
@@ -435,7 +435,7 @@ public class BlockingProcessingServiceTest {
 
   private void validateSuspensionSavedBlock(ProductInstanceBlocksEntity savedBlock, SuspensionCourtBankruptProdInstBlockDto suspensionCourtBankruptProdInstBlockDto) {
     assertEquals(savedBlock.getBlockGuid(), suspensionCourtBankruptProdInstBlockDto.getId());
-    assertEquals(savedBlock.getBlockType(), suspensionCourtBankruptProdInstBlockDto.getType());
+    assertEquals(savedBlock.getBlockType(), BlockType.valueOf(suspensionCourtBankruptProdInstBlockDto.getType()));
     assertEquals(savedBlock.getStatus(), "Activated");
     assertEquals(savedBlock.getStartDate(), Instant.parse("2024-05-05T10:00:00Z"));
     assertNull(savedBlock.getEndDate());

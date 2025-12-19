@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import ru.vtb.rtls.ppsa.api.generator.repository.AbstractBaseRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.ProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.dbmodel.config.JooqMasterProperties;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.records.ProductInstanceBlocksRecord;
 
@@ -39,7 +40,7 @@ public class JooqProductInstanceBlockRepository
 
   public List<ProductInstanceBlocksEntity> findAllByProductInstanceIdAndBlockTypeAndStatus(
       UUID productInstanceId,
-      String blockTypeCode,
+      BlockType blockTypeCode,
       String statusCode
   ) {
     return dsl.selectFrom(PRODUCT_INSTANCE_BLOCKS)
@@ -58,7 +59,7 @@ public class JooqProductInstanceBlockRepository
   }
 
   public boolean existsByProductInstanceIdAndBlockTypeAndStatus(UUID productInstanceId,
-                                                                String blockType,
+                                                                BlockType blockType,
                                                                 String status) {
     return dsl.fetchExists(
         PRODUCT_INSTANCE_BLOCKS,

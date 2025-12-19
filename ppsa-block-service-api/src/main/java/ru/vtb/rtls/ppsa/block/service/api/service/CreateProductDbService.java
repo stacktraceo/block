@@ -21,6 +21,7 @@ import ru.vtb.rtls.ppsa.block.service.api.dto.BlockingResultsDto;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
@@ -43,10 +44,8 @@ import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.PPSA;
 @Service
 @RequiredArgsConstructor
 public class CreateProductDbService {
-  private static final String DB_FULL_CODE = "DB_FULL";
-  private static final String DB_CLIENT_CODE = "DB_CLIENT";
   private static final String METHOD_NAME = "[createDb]";
-  private static final List<String> VALID_BLOCK_TYPES = List.of(DB_FULL_CODE, DB_CLIENT_CODE);
+  private static final List<String> VALID_BLOCK_TYPES = List.of(BlockType.DB_FULL.name(), BlockType.DB_CLIENT.name());
   private final JooqProductInstanceBlockRepository productInstanceBlockRepository;
   private final JooqRegistersRepository registersRepository;
   private final JooqProductInstanceBlockFlagsRepository flagsRepository;
@@ -55,13 +54,13 @@ public class CreateProductDbService {
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   @Retryable(include = PessimisticLockingFailureException.class, maxAttempts = 5, backoff = @Backoff(delay = 1000))
   public BlockingResultsDto<CreateDbResponseDto> createDb(CreateDbRequestDataDto requestDto, ProductInstanceEntity productInstance) {
-    String blockType = requestDto.getProductInstanceBlock().getType();
+    BlockType blockType = BlockType.valueOf(requestDto.getProductInstanceBlock().getType());
     UUID productInstanceId = UUID.fromString(requestDto.getId());
 
     validateCreateDb(requestDto);
 
     //5 Ищем блокировку другого типа (ищем и закрываем DB_CLIENT если пришла DB_FULL. И наоборот)
-    String blockTypeToClose = getBlockTypeToClose(blockType);
+    BlockType blockTypeToClose = getBlockTypeToClose(blockType);
 
     List<ProductInstanceBlocksEntity> existingDbClientBlocksList =
         productInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus(productInstanceId,
@@ -121,7 +120,7 @@ public class CreateProductDbService {
     UUID productInstanceId = UUID.fromString(requestDto.getId());
     String blockGuid = blockReq.getId();
 
-    checkForExistingBlock(productInstanceId, blockReq.getType());
+    checkForExistingBlock(productInstanceId, BlockType.valueOf(blockReq.getType()));
 
     if (productInstanceBlockRepository.existsByBlockGuid(blockGuid)) {
       throw new PpsaBusinessException(E903);
@@ -129,7 +128,7 @@ public class CreateProductDbService {
     log.info("## Валидация DB окончена");
   }
 
-  private void checkForExistingBlock(UUID productInstanceId, String blockType) {
+  private void checkForExistingBlock(UUID productInstanceId, BlockType blockType) {
     boolean isExistingBlockFound = productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(
         productInstanceId, blockType, BlockingStatus.ACTIVATED.getName());
     if (isExistingBlockFound) {
@@ -137,13 +136,13 @@ public class CreateProductDbService {
     }
   }
 
-  private String getBlockTypeToClose(String newBlockType) {
-    return DB_FULL_CODE.equals(newBlockType) ? DB_CLIENT_CODE : DB_FULL_CODE;
+  private BlockType getBlockTypeToClose(BlockType newBlockType) {
+    return BlockType.DB_FULL == newBlockType ? BlockType.DB_CLIENT : BlockType.DB_FULL;
   }
 
   private ProductInstanceBlocksEntity getProductInstanceBlock(CreateDbRequestDataDto requestDto,
                                                               ProductInstanceEntity productInstanceId,
-                                                              String blockType) {
+                                                              BlockType blockType) {
     ProductInstanceDbBlockRequestDto productInstanceBlock = requestDto.getProductInstanceBlock();
     return new ProductInstanceBlocksEntity()
         .setProductInstanceId(productInstanceId.getId())

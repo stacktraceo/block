@@ -15,8 +15,8 @@ import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmData;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmRequestDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmResponseDataDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmResponseDto;
-import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.ProductDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.EventStreamingDto;
+import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.ProductDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.RequestDetailsDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.ResponseDetailsDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType;
@@ -27,8 +27,8 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqOperationsReposito
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
-import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegisterValueRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjection;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
@@ -203,9 +203,9 @@ public class DkkfmBlockingService {
   }
 
   private EventStreamingDto incrementFlagAndStreamData(
-          ProductInstanceEntity productInstance,
-          String blockId,
-          RequestDetailsDto requestDetails) {
+      ProductInstanceEntity productInstance,
+      String blockId,
+      RequestDetailsDto requestDetails) {
     BlockType blockType = requestDetails.getTypeBlockLine();
     ProductInstanceFlagsEntity prodInstFlag;
     if (BLOCK_SUM_DT == blockType) {
@@ -220,9 +220,9 @@ public class DkkfmBlockingService {
   }
 
   private EventStreamingDto decrementFlagAndStreamData(
-          ProductInstanceEntity productInstance,
-          String blockId,
-          RequestDetailsDto requestDetails) {
+      ProductInstanceEntity productInstance,
+      String blockId,
+      RequestDetailsDto requestDetails) {
     BlockType blockType = requestDetails.getTypeBlockLine();
     ProductInstanceFlagsEntity prodInstFlag;
     if (BLOCK_SUM_DT == blockType) {
@@ -289,9 +289,9 @@ public class DkkfmBlockingService {
       List<ProductInstanceBlocksEntity> blocksFromProduct = blockRepository.findAllByProductId(productId);
       if (!blocksFromProduct.isEmpty()) {
         boolean existsBlockType = blocksFromProduct.stream().anyMatch(b ->
-                Objects.equals(b.getBlockType(), requestDetails.getTypeBlockLine().name())
-                        && Objects.equals(b.getStatus(), BlockingStatus.ACTIVATED.getName()));
-        if  (existsBlockType) {
+            Objects.equals(b.getBlockType().name(), requestDetails.getTypeBlockLine().name())
+            && Objects.equals(b.getStatus(), BlockingStatus.ACTIVATED.getName()));
+        if (existsBlockType) {
           setProductDtoResponseData(result, productInstance, requestDetails);
           setError(requestDetails, result, E917.getDesc());
           businessErrorContext.mark(E917.getCode());
@@ -300,9 +300,9 @@ public class DkkfmBlockingService {
         }
       }
       List<ProductInstanceBlocksEntity> filterListBlocks = blocksFromProduct.stream()
-              .filter(b ->
+          .filter(b ->
               Objects.equals(b.getSystem(), FMBS) && Objects.equals(b.getStatus(), BlockingStatus.ACTIVATED.getName()))
-                      .toList();
+          .toList();
       if (!filterListBlocks.isEmpty()) {
         filterListBlocks.forEach(b -> b.setStatus(CLOSED.getName()));
         blockRepository.updateAll(filterListBlocks);
@@ -348,9 +348,9 @@ public class DkkfmBlockingService {
       return true;
     }
 
-    BlockType requestedBlockType = requestDetails.getTypeBlockLine();
-    String blockType = block.getBlockType();
-    return !requestedBlockType.name().equals(blockType);
+    String requestedBlockType = requestDetails.getTypeBlockLine().name();
+    String blockType = block.getBlockType().name();
+    return !requestedBlockType.equalsIgnoreCase(blockType);
   }
 
   private void createBlock(RequestDetailsDto requestDetails, ProductInstanceEntity productInstance, String blockId, boolean isActive) {
@@ -362,7 +362,7 @@ public class DkkfmBlockingService {
     BlockType blockType = requestDetails.getTypeBlockLine();
     ProductInstanceBlocksEntity newBlock = new ProductInstanceBlocksEntity();
     newBlock.setProductInstanceId(productInstance.getId());
-    newBlock.setBlockType(blockType.name());
+    newBlock.setBlockType(ru.vtb.rtls.ppsa.dbmodel.enums.BlockType.valueOf(blockType.name()));
     newBlock.setStatus(status);
     newBlock.setStartDate(now);
     newBlock.setFirstBlock(now);
@@ -428,7 +428,7 @@ public class DkkfmBlockingService {
       BlockType blockType = requestDetails.getTypeBlockLine();
       List<Dict097Tbl1Entity> values = dict097Tbl1Repository.findEntitiesByValues(Set.of(blockType.name()));
       boolean isNotDkkfmType = CollectionUtils.isEmpty(values)
-              || values.stream().noneMatch(value ->  Objects.equals(value.getOwnerBlock(), OWNER_DKKFM));
+                               || values.stream().noneMatch(value -> Objects.equals(value.getOwnerBlock(), OWNER_DKKFM));
       if (isNotDkkfmType || EXCLUDE_TYPES.contains(blockType)) {
         setError(requestDetails, product, E919.getDesc());
       }

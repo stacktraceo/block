@@ -3,6 +3,7 @@ package ru.vtb.rtls.ppsa.block.service.api.repository;
 import org.instancio.Instancio;
 import org.mockito.internal.util.Supplier;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.ConditionStatus;
 import ru.vtb.rtls.ppsa.dbmodel.enums.OperationStatus;
 import ru.vtb.rtls.ppsa.dbmodel.enums.RegisterStatus;
@@ -57,7 +58,7 @@ public class RepositoriesCrudTestDataHelper {
           .set(field("k2"), BigDecimal.valueOf(1.0))
           .set(field("k3"), BigDecimal.valueOf(1.0))
           .set(field("dictCurrencyValue"), "RUB")
-          .set(field("blockType"), "BLOCK_TYPE")
+          .set(field("blockType"), BlockType.BLOCK)
           .set(field("status"), "STATUS")
           .create();
 

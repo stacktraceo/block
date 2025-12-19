@@ -42,6 +42,7 @@ import ru.vtb.rtls.ppsa.calcbalance.model.dto.AvailableBalanceDto;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
 import ru.vtb.rtls.ppsa.dbmodel.collector.CommonEntityCollectorFactory;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.CsrbProductEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
@@ -229,7 +230,7 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
     Dict097Tbl1Entity dict097Tbl1Entity1 = DICT_097.get();
     dict097Tbl1Entity1.setValue(ProductInstanceBlockType.ARREST_ID.name());
     Dict097Tbl1Entity dict097Tbl1Entity2 = DICT_097.get();
-    dict097Tbl1Entity2.setValue(ProductInstanceBlockType.TECHARREST_ID_1.name());
+    dict097Tbl1Entity2.setValue(BlockType.TECHARREST_ID_1.name());
     dict097Tbl1Repository.saveAll(List.of(dict097Tbl1Entity1, dict097Tbl1Entity2));
     ProductInstanceEntity productInstanceEntity = PRODUCT_INSTANCE_ENTITY.get();
     productInstanceEntity.setId(id);

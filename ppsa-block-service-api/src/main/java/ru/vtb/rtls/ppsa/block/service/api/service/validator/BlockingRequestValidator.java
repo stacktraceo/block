@@ -20,6 +20,7 @@ import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestProduct
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
 import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
@@ -99,7 +100,7 @@ public class BlockingRequestValidator {
     SuspensionCourtBankruptProdInstBlockDto productInstanceBlock = data.getProductInstanceBlock();
     checkType(productInstanceBlock.getType(), RestrictionGroup.SUSPENSION);
     checkNotExistingProdInstBlock(productInstanceBlock.getId());
-    checkNotExistingSuspensionBankrupt(UUID.fromString(data.getId()), type);
+    checkNotExistingSuspensionBankrupt(UUID.fromString(data.getId()), BlockType.valueOf(type));
     log.info("## Валидация Suspension окончена");
   }
 
@@ -119,11 +120,11 @@ public class BlockingRequestValidator {
     SuspensionCourtBankruptProdInstBlockDto productInstanceBlock = data.getProductInstanceBlock();
     checkType(productInstanceBlock.getType(), RestrictionGroup.BANKRUPT);
     checkNotExistingProdInstBlock(productInstanceBlock.getId());
-    checkNotExistingSuspensionBankrupt(UUID.fromString(data.getId()), type);
+    checkNotExistingSuspensionBankrupt(UUID.fromString(data.getId()), BlockType.valueOf(type));
     log.info("## Валидация Bankrupt окончена");
   }
 
-  private void checkNotExistingSuspensionBankrupt(UUID productInstanceId, String blockType) {
+  private void checkNotExistingSuspensionBankrupt(UUID productInstanceId, BlockType blockType) {
     if (productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(productInstanceId,
             blockType, ACTIVATED.getName())) {
       throw new PpsaBusinessException(E917);

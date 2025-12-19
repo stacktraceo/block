@@ -145,7 +145,7 @@ public class DkkfmBlockingServiceTestDataHelper {
   static ProductInstanceBlocksEntity getProductInstanceBlock(ProductInstanceEntity productInstance, BlockType blockType, Instant changeDate, BlockingStatus status) {
     ProductInstanceBlocksEntity block = PRODUCT_INSTANCE_BLOCK_ENTITY.get();
     block.setProductInstanceId(productInstance.getId());
-    block.setBlockType(blockType.name());
+    block.setBlockType(ru.vtb.rtls.ppsa.dbmodel.enums.BlockType.valueOf(blockType.name()));
     block.setChangeDate(changeDate);
     block.setStatus(status.getName());
     return block;

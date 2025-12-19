@@ -5,6 +5,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -18,21 +20,22 @@ import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
 import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
+import ru.vtb.rtls.ppsa.block.service.api.facade.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.mapper.BlockingEventMapper;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
-import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegisterValueRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingProcessingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
-import ru.vtb.rtls.ppsa.block.service.api.facade.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.CreateProductDbService;
 import ru.vtb.rtls.ppsa.block.service.api.service.StreamingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceHeldAmountService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalancePostBlockService;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceBlocksRepository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
@@ -41,6 +44,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
@@ -56,8 +60,6 @@ import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.ACTIVATED;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E901;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E903;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E917;
-import static ru.vtb.rtls.ppsa.block.service.api.service.blocking.CreateProductDbServiceTestUtils.DB_CLIENT_CODE;
-import static ru.vtb.rtls.ppsa.block.service.api.service.blocking.CreateProductDbServiceTestUtils.DB_FULL_CODE;
 import static ru.vtb.rtls.ppsa.block.service.api.service.blocking.CreateProductDbServiceTestUtils.SOME_CLIENT_BLOCK_ID;
 import static ru.vtb.rtls.ppsa.block.service.api.service.blocking.CreateProductDbServiceTestUtils.SOME_FULL_BLOCK_ID;
 import static ru.vtb.rtls.ppsa.block.service.api.service.blocking.CreateProductDbServiceTestUtils.SOME_MAIN_REGISTER_ACC_GLOBAL_ID;
@@ -110,19 +112,19 @@ class CreateProductDbServiceTest {
 
   @BeforeEach
   public void setUpSuccessfulScenario() {
-    setUpMocks(jooqProductInstanceBlockRepository, jooqProductInstanceRepository, jooqRegistersRepository, DB_FULL_CODE, DB_CLIENT_CODE);
+    setUpMocks(jooqProductInstanceBlockRepository, jooqProductInstanceRepository, jooqRegistersRepository, BlockType.DB_FULL, BlockType.DB_CLIENT);
     accGlobalIdProjection.setId(SOME_MAIN_REGISTER_ID);
     accGlobalIdProjection.setAccGlobalId(SOME_MAIN_REGISTER_ACC_GLOBAL_ID);
   }
 
 
   @ParameterizedTest(name = "Получение E901 когда тип переданной блокировки ({0}) отличается от DB_FULL или DB_CLIENT")
-  @ValueSource(strings = {"another_block", "DBFULL"})
+  @ValueSource(strings = {"COURT", "HARD"})
   @DisplayName("Получение E901 когда тип переданной блокировки отличается от 'DB_FULL' или 'DB_CLIENT'")
   void whenIncorrectBlockTypeIsPassed_thenReturnE901(String blockTypeCode) {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);
     when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
-    CreateDbRequestDto request = getRequest(blockTypeCode);
+    CreateDbRequestDto request = getRequest(BlockType.valueOf(blockTypeCode));
     PpsaBusinessException exception = assertThrows(PpsaBusinessException.class,
         () -> blockingServiceFacade.createDb(request));
 
@@ -131,9 +133,9 @@ class CreateProductDbServiceTest {
   }
 
   @ParameterizedTest(name = "Получение E917 когда существующая блокировка уже найдена. Передан blockType - {0}")
-  @ValueSource(strings = {DB_FULL_CODE, DB_CLIENT_CODE})
+  @EnumSource(value = BlockType.class, names = {"DB_FULL", "DB_CLIENT"})
   @DisplayName("Получение E917 когда существующая блокировка уже найдена")
-  void whenExistingBlockIsAlreadyFound_thenReturnE917(String blockTypeCode) {
+  void whenExistingBlockIsAlreadyFound_thenReturnE917(BlockType blockTypeCode) {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);
     when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
     when(jooqProductInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(blockTypeCode),
@@ -148,9 +150,9 @@ class CreateProductDbServiceTest {
   }
 
   @ParameterizedTest(name = "Получение E903 когда существующая блокировка уже найдена. Передан blockType - {0}")
-  @ValueSource(strings = {DB_FULL_CODE, DB_CLIENT_CODE})
+  @EnumSource(value = BlockType.class, names = {"DB_FULL", "DB_CLIENT"})
   @DisplayName("Получение E903 когда существующая блокировка уже найдена")
-  void whenBlockWithTheSameGuidIsAlreadyFound_thenReturnE903(String blockTypeCode) {
+  void whenBlockWithTheSameGuidIsAlreadyFound_thenReturnE903(BlockType blockTypeCode) {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);
     when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
     when(jooqProductInstanceBlockRepository.existsByBlockGuid(eq(SOME_REQUEST_BLOCK_GUID)))
@@ -166,7 +168,7 @@ class CreateProductDbServiceTest {
   @Test
   @DisplayName("Неуспешное создание ареста, не найден экземпляр продукта")
   public void whenCreateBankruptWithNoProductInstance_thenThrowE1600() {
-    CreateDbRequestDto request = getRequest(DB_FULL_CODE);
+    CreateDbRequestDto request = getRequest(BlockType.DB_FULL);
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.CLOSED);
 
     when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
@@ -181,7 +183,7 @@ class CreateProductDbServiceTest {
   @Test
   @DisplayName("Неуспешное создание ареста, не найден экземпляр продукта")
   public void whenCreateBankruptWithNoProductInstance_thenThrowE1629() {
-    CreateDbRequestDto request = getRequest(DB_FULL_CODE);
+    CreateDbRequestDto request = getRequest(BlockType.DB_FULL);
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(false))).thenReturn(accGlobalIdProjection);
     PpsaBusinessException businessServiceException = assertThrows(PpsaBusinessException.class,
         () -> blockingServiceFacade.createDb(request));
@@ -195,15 +197,15 @@ class CreateProductDbServiceTest {
   void whenBlockWithExistingDbClientTypeIsFound_thenShouldCloseIt() {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);
     when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
-    when(jooqProductInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(DB_CLIENT_CODE),
+    when(jooqProductInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(BlockType.DB_CLIENT),
         eq(ACTIVATED.getName())))
         .thenReturn(List.of(getProductInstanceBlockEntity(SOME_CLIENT_BLOCK_ID)));
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
 
-    CreateDbResponseDto responseDataDto = blockingServiceFacade.createDb(getRequest(DB_FULL_CODE));
+    CreateDbResponseDto responseDataDto = blockingServiceFacade.createDb(getRequest(BlockType.DB_FULL));
 
     verifyBlockIsClosed(jooqProductInstanceBlockRepository, SOME_CLIENT_BLOCK_ID);
-    verifyNewBlockIsCreated(jooqProductInstanceBlockRepository, DB_FULL_CODE);
+    verifyNewBlockIsCreated(jooqProductInstanceBlockRepository, BlockType.DB_FULL);
     verifyMainRegisterIsReceived(jooqRegistersRepository);
     verify(streamingService, times(1)).streamDb(any());
     assertResponse(responseDataDto);
@@ -214,15 +216,15 @@ class CreateProductDbServiceTest {
   void whenBlockWithExistingDbFullTypeIsFound_thenShouldCloseIt() {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);
     when(jooqProductInstanceRepository.findByIdWithLock(any())).thenReturn(Optional.of(productInstanceEntity));
-    when(jooqProductInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(DB_FULL_CODE),
+    when(jooqProductInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(BlockType.DB_FULL),
         eq(ACTIVATED.getName())))
         .thenReturn(List.of(getProductInstanceBlockEntity(SOME_FULL_BLOCK_ID)));
     when(jooqRegistersRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(any(), eq(true))).thenReturn(accGlobalIdProjection);
 
-    CreateDbResponseDto responseDataDto = blockingServiceFacade.createDb(getRequest(DB_CLIENT_CODE));
+    CreateDbResponseDto responseDataDto = blockingServiceFacade.createDb(getRequest(BlockType.DB_CLIENT));
 
     verifyBlockIsClosed(jooqProductInstanceBlockRepository, SOME_FULL_BLOCK_ID);
-    verifyNewBlockIsCreated(jooqProductInstanceBlockRepository, DB_CLIENT_CODE);
+    verifyNewBlockIsCreated(jooqProductInstanceBlockRepository, BlockType.DB_CLIENT);
     verifyMainRegisterIsReceived(jooqRegistersRepository);
     verify(streamingService, times(1)).streamDb(any());
     assertResponse(responseDataDto);
@@ -234,15 +236,15 @@ class CreateProductDbServiceTest {
 
     @Bean
     CreateProductDbService createProductDbService(
-            JooqProductInstanceBlockRepository productInstanceBlockRepository,
-            JooqRegistersRepository registersRepository,
-            JooqProductInstanceBlockFlagsRepository jooqProductInstanceBlockRepository,
-            TimeService timeService) {
+        JooqProductInstanceBlockRepository productInstanceBlockRepository,
+        JooqRegistersRepository registersRepository,
+        JooqProductInstanceBlockFlagsRepository jooqProductInstanceBlockRepository,
+        TimeService timeService) {
       return new CreateProductDbService(
-              productInstanceBlockRepository,
-              registersRepository,
-              jooqProductInstanceBlockRepository,
-              timeService);
+          productInstanceBlockRepository,
+          registersRepository,
+          jooqProductInstanceBlockRepository,
+          timeService);
     }
 
     @Bean

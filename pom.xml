@@ -24,7 +24,7 @@
         <ppsa-logic-model.version>3.0.29</ppsa-logic-model.version>
         <ppsa-common.version>3.0.67</ppsa-common.version>
         <ppsa-observability-starter.version>3.0.28</ppsa-observability-starter.version>
-        <ppsa-db-master-model-starter.version>3.0.155</ppsa-db-master-model-starter.version>
+        <ppsa-db-master-model-starter.version>3.0.157</ppsa-db-master-model-starter.version>
         <ppsa-db-dictionary-model-starter.version>3.0.48</ppsa-db-dictionary-model-starter.version>
         <pprs-sr-producer-starter.version>3.0.110</pprs-sr-producer-starter.version>
         <!-- TODO перенести зависимости в ppsa-common-parent -->
@@ -32,7 +32,7 @@
         <instancio-junit.version>5.4.0</instancio-junit.version>
         <swagger-core.version>2.2.15</swagger-core.version>
         <jackson-databind-nullable.version>0.2.2</jackson-databind-nullable.version>
-        <ppsa-calc-balance-starter.version>3.0.9</ppsa-calc-balance-starter.version>
+        <ppsa-calc-balance-starter.version>3.0.11</ppsa-calc-balance-starter.version>
     </properties>
 
     <dependencyManagement>

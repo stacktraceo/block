@@ -29,6 +29,7 @@ import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dictionary.model.configuration.JooqDictionaryProperties;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
@@ -73,7 +74,7 @@ class BlockingRequestValidatorTest {
   }
 
   @Test
-  @DisplayName("Успешная валидация арреста")
+  @DisplayName("Успешная валидация ареста")
   void validateArrestSuccess() throws IOException {
     ArrestRequestDto arrestRequestDataDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
@@ -82,7 +83,7 @@ class BlockingRequestValidatorTest {
   }
 
   @Test
-  @DisplayName("Неуспешная валидация арреста , ignore229FZ = false, не передан тег")
+  @DisplayName("Неуспешная валидация ареста , ignore229FZ = false, не передан тег")
   void whenArrestEmptyTags_thenThrowsE404() throws IOException {
     ArrestRequestDto arrestRequestDataDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDtoEmptyTags.json"), ArrestRequestDto.class);
@@ -95,7 +96,7 @@ class BlockingRequestValidatorTest {
   }
 
   @Test
-  @DisplayName("Успешная валидация тех арреста")
+  @DisplayName("Успешная валидация тех ареста")
   void validateTechArrestSuccess() throws IOException {
     TechArrestRequestDto techArrestRequestDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
@@ -104,7 +105,7 @@ class BlockingRequestValidatorTest {
   }
 
   @Test
-  @DisplayName("Неуспешная валидация тех арреста с неверным типом")
+  @DisplayName("Неуспешная валидация тех ареста с неверным типом")
   void whenTechArrestIncorrectType_thenThrowsE901() throws IOException {
     TechArrestRequestDto techArrestRequestDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
@@ -116,7 +117,7 @@ class BlockingRequestValidatorTest {
   }
 
   @Test
-  @DisplayName("Неуспешная валидация тех арреста когда такая блокировка уже существует")
+  @DisplayName("Неуспешная валидация тех ареста когда такая блокировка уже существует")
   void whenTechArrestBlockingAlreadyExist_thenThrowsE903() throws IOException {
     TechArrestRequestDto techArrestRequestDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
@@ -129,7 +130,7 @@ class BlockingRequestValidatorTest {
   }
 
   @Test
-  @DisplayName("Неуспешная валидация арреста с некорректным классом")
+  @DisplayName("Неуспешная валидация ареста с некорректным классом")
   void whenArrestIncorrectClass_thenThrowsE902() throws IOException {
     ArrestRequestDto arrestRequestDataDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
@@ -146,7 +147,7 @@ class BlockingRequestValidatorTest {
   void validateSuspensionSuccess() throws IOException {
     SuspensionDto suspensionCourtBankruptDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
-    when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock(ProductInstanceBlockType.SUSPENSION_DEATH.name())));
+    when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock(BlockType.SUSPENSION_DEATH.name())));
     blockingRequestValidator.validateSuspension(suspensionCourtBankruptDto);
   }
 
@@ -157,7 +158,7 @@ class BlockingRequestValidatorTest {
         mapper.readValue(new File("src/test/resources/data/BlockingTest/SuspensionRequestDto.json"), SuspensionDto.class);
     when(productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(any(),
         any(), any())).thenReturn(true);
-    when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock(ProductInstanceBlockType.SUSPENSION_DEATH.name())));
+    when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock(BlockType.SUSPENSION_DEATH.name())));
     PpsaBusinessException thrown = Assertions.assertThrows(PpsaBusinessException.class,
         () -> blockingRequestValidator.validateSuspension(suspensionDto));
     assertEquals(917, thrown.getErrorCode());

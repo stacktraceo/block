@@ -27,6 +27,7 @@ import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingServiceFaca
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
 import ru.vtb.rtls.ppsa.dbmodel.collector.CommonEntityCollectorFactory;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.OperationStatus;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.OperationsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
@@ -202,7 +203,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     }
     List<ProductInstanceBlocksEntity> saved = productInstanceBlockRepository.saveAll(productInstanceBlocksEntities);
     List<ProductInstanceBlocksEntity> found = productInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus
-        (productInstanceId, "BLOCK_TYPE", "STATUS");
+        (productInstanceId, BlockType.BLOCK, "STATUS");
 
     assertNotNull(saved);
     assertEquals(saved.size(), found.size());
@@ -227,7 +228,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     ProductInstanceBlocksEntity productInstanceBlocksEntity = PRODUCT_INSTANCE_BLOCK_ENTITY.get();
     productInstanceBlockRepository.save(productInstanceBlocksEntity);
 
-    boolean exists = productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(productInstanceBlocksEntity.getProductInstanceId(), "BLOCK_TYPE", "STATUS");
+    boolean exists = productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(productInstanceBlocksEntity.getProductInstanceId(),BlockType.BLOCK , "STATUS");
 
     assertTrue(exists);
   }

@@ -85,6 +85,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -400,7 +401,7 @@ public class DkkfmBlockingServiceTest {
 
       ProductInstanceBlocksEntity newBlock = allValues.get(1);
       assertThat(newBlock.getStatus()).isEqualTo(BlockingStatus.ACTIVATED.getName());
-      assertThat(newBlock.getBlockType()).isEqualTo(blockType.name());
+      assertEquals(blockType.name(), newBlock.getBlockType().name());
       assertThat(newBlock.getChangeDate()).isEqualTo(requestDate);
 
       validateSuccessResultOnBlockRecreation(productInstance);
@@ -721,7 +722,7 @@ public class DkkfmBlockingServiceTest {
       ProductInstanceBlocksEntity newBlock = allValues.get(0);
 
       assertEquals(productInstance.getId(), newBlock.getProductInstanceId());
-      assertEquals(blockType.name(), newBlock.getBlockType());
+      assertEquals(blockType.name(), newBlock.getBlockType().name());
       assertEquals(CLOSED.getName(), newBlock.getStatus());
       assertEquals(now, newBlock.getStartDate());
       assertEquals(now, newBlock.getEndDate());

@@ -11,6 +11,7 @@ import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
@@ -33,8 +34,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.MDMP;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.PPSA;
 
 public class CreateProductDbServiceTestUtils {
-  static final String DB_FULL_CODE = "DB_FULL";
-  static final String DB_CLIENT_CODE = "DB_CLIENT";
+
   static final UUID SOME_MAIN_REGISTER_ID = UUID.randomUUID();
   static final UUID SOME_MAIN_REGISTER_ACC_GLOBAL_ID = UUID.randomUUID();
   static final UUID SOME_PRODUCT_INSTANCE_ID = UUID.randomUUID();
@@ -46,7 +46,8 @@ public class CreateProductDbServiceTestUtils {
   static void setUpMocks(JooqProductInstanceBlockRepository productInstanceBlockRepository,
                          JooqProductInstanceRepository productInstanceRepository,
                          JooqRegistersRepository registersRepository,
-                         String createdBlockTypeCode, String closedBlockTypeCode) {
+                         BlockType createdBlockTypeCode,
+                         BlockType closedBlockTypeCode) {
     when(registersRepository.findByIdProductInstanceId(eq(SOME_PRODUCT_INSTANCE_ID)))
         .thenReturn(getRegisterEntity(SOME_MAIN_REGISTER_ID, SOME_MAIN_REGISTER_ACC_GLOBAL_ID));
     when(productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(eq(SOME_PRODUCT_INSTANCE_ID), eq(createdBlockTypeCode),
@@ -74,7 +75,7 @@ public class CreateProductDbServiceTestUtils {
     verify(registersRepository, times(3)).findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(eq(SOME_PRODUCT_INSTANCE_ID), eq(true));
   }
 
-  static void verifyNewBlockIsCreated(JooqProductInstanceBlockRepository productInstanceBlockRepository, String createdBlockTypeCode) {
+  static void verifyNewBlockIsCreated(JooqProductInstanceBlockRepository productInstanceBlockRepository, BlockType createdBlockTypeCode) {
     ArgumentCaptor<ProductInstanceBlocksEntity> captor = ArgumentCaptor.captor();
     verify(productInstanceBlockRepository).save(captor.capture());
     ProductInstanceBlocksEntity ProductInstanceBlocksEntity = captor.getValue();
@@ -93,11 +94,11 @@ public class CreateProductDbServiceTestUtils {
     return ProductInstanceBlocksEntity;
   }
 
-  static CreateDbRequestDto getRequest(String blockType) {
+  static CreateDbRequestDto getRequest(BlockType blockType) {
     return getRequestData(blockType, SOME_PRODUCT_INSTANCE_ID, SOME_PRODUCT_OWNER_MDM_ID, SOME_REQUEST_BLOCK_GUID);
   }
 
-  static CreateDbRequestDto getRequestData(String blockType, UUID productInstanceId, String productOwnerMdmId, String blockGuid) {
+  static CreateDbRequestDto getRequestData(BlockType blockType, UUID productInstanceId, String productOwnerMdmId, String blockGuid) {
     CreateDbRequestDto requestDto = new CreateDbRequestDto();
     CreateDbRequestDataDto data = new CreateDbRequestDataDto();
     data.setId(productInstanceId.toString());
@@ -110,7 +111,7 @@ public class CreateProductDbServiceTestUtils {
     ProductInstanceDbBlockRequestDto ProductInstanceBlocksEntity = new ProductInstanceDbBlockRequestDto();
     ProductInstanceBlocksEntity.setId(blockGuid.toString());
     ProductInstanceBlocksEntity.setSystem(ASAF);
-    ProductInstanceBlocksEntity.setType(blockType);
+    ProductInstanceBlocksEntity.setType(blockType.name());
 
     data.setProductOwner(productOwnerDto);
     data.setProductInstanceBlock(ProductInstanceBlocksEntity);
