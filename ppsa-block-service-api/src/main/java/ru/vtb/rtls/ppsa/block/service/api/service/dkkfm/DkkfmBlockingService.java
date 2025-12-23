@@ -305,10 +305,15 @@ public class DkkfmBlockingService {
               Objects.equals(b.getSystem(), FMBS) && Objects.equals(b.getStatus(), BlockingStatus.ACTIVATED.getName()))
           .toList();
       if (!filterListBlocks.isEmpty()) {
-        filterListBlocks.forEach(b -> b.setStatus(CLOSED.getName()));
-        blockRepository.updateAll(filterListBlocks);
+        filterListBlocks.forEach(b -> {
+          if (BLOCK_SUM_DT != requestDetails.getTypeBlockLine() && BLOCK_SUM_DT != b.getBlockType()) {
+            b.setStatus(CLOSED.getName());
+            b.setChangeDate(requestDate);
+            b.setEndDate(timeService.getCurrentInstant());
+            blockRepository.update(b);
+          }
+        });
       }
-
       createBlock(requestDetails, productInstance, blockId, true);
       dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
     } else {
@@ -317,22 +322,15 @@ public class DkkfmBlockingService {
       // 4.1.2.2 Если changeDate <= requestDate, то проверяем меняется ли тип:
       //  - Если меняется, то закрываем блокировку со сменой ChangeDate = requestDate, и создаем новую
       //  - Иначе меняем статус на рабочий и меняем значение реквизита changeDate на requestDate
-      if (BLOCK_SUM_DT.equals(requestDetails.getTypeBlockLine()) || BLOCK_SUM_DT.equals(block.getBlockType())) {
-        if (block.getChangeDate().compareTo(requestDate) <= 0) {
-          createBlock(requestDetails, productInstance, blockId, true);
-          dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
-        }
-      } else {
-        if (block.getChangeDate().compareTo(requestDate) <= 0) {
-          block.setStatus(CLOSED.getName());
-          block.setChangeDate(requestDate);
-          block.setEndDate(timeService.getCurrentInstant());
-          blockingService.updateBlocks(block);
-          dkkfmData.setEventStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
+      if (block.getChangeDate().compareTo(requestDate) <= 0) {
+        block.setStatus(CLOSED.getName());
+        block.setChangeDate(requestDate);
+        block.setEndDate(timeService.getCurrentInstant());
+        blockRepository.update(block);
+        dkkfmData.setEventStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
 
-          createBlock(requestDetails, productInstance, blockId, true);
-          dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
-        }
+        createBlock(requestDetails, productInstance, blockId, true);
+        dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
       }
     }
 

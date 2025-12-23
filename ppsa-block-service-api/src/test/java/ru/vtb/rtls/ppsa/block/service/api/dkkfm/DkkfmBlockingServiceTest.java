@@ -321,7 +321,7 @@ public class DkkfmBlockingServiceTest {
 
       serviceFacade.processRequest(requestDto);
 
-      verify(blockingService, times(1)).updateBlocks(blockArgumentCaptor.capture());
+      verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(streamingService, times(1)).streamDkkfm(any());
@@ -386,7 +386,7 @@ public class DkkfmBlockingServiceTest {
 
       serviceFacade.processRequest(requestDto);
 
-      verify(blockingService, times(1)).updateBlocks(blockArgumentCaptor.capture());
+      verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(2)).update(productInstancesFlagCaptor.capture());
@@ -505,10 +505,10 @@ public class DkkfmBlockingServiceTest {
 
         serviceFacade.processRequest(requestDto);
 
-        verify(blockRepository, times(0)).update(blockArgumentCaptor.capture());
+        verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
         verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
         verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-        verify(blockFlagsRepository, times(1)).update(productInstancesFlagCaptor.capture());
+        verify(blockFlagsRepository, times(2)).update(productInstancesFlagCaptor.capture());
         verify(dkkfmBlockingService, times(1)).handleBlockChange(requestDto);
         verify(streamingService, times(1)).streamDkkfm(any());
 
