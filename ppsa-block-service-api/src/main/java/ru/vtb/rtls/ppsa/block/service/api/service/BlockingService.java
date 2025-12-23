@@ -405,8 +405,8 @@ public class BlockingService {
       BlockingStatus status
   ) {
     ProductInstanceFlagsEntity productInstancesFlag;
-    if (isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType(), BlockType.ARREST)
-        || isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType(), BlockType.TECHARREST)) {
+    if (isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType().name(), BlockType.ARREST.name())
+        || isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType().name(), BlockType.TECHARREST.name())) {
       if (BlockingStatus.SLEEP.equals(status)) {
         updateBlocks(fetchedProdInstBlock);
         return;
@@ -419,8 +419,8 @@ public class BlockingService {
     updateBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
   }
 
-  private boolean isBlockTypeBelongsToParentType(BlockType blockType, BlockType parentType) {
-    return blockType == parentType;
+  private boolean isBlockTypeBelongsToParentType(String blockType, String parentType) {
+    return blockType.startsWith(parentType);
   }
 
   private ProductInstanceFlagsEntity getProdInstFlag(UUID prodInstId, String direction, boolean initNewFlag) {
