@@ -19,7 +19,6 @@ import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.EventStreamingDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.ProductDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.RequestDetailsDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.ResponseDetailsDto;
-import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.RequestType;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.ResponseResultType;
 import ru.vtb.rtls.ppsa.block.service.api.outbox.service.OutboxService;
@@ -33,6 +32,7 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjectio
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
 import ru.vtb.rtls.ppsa.block.service.api.utils.ObjectUtils;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.enums.OperationStatus;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
@@ -55,15 +55,16 @@ import java.util.function.BiFunction;
 
 import static org.apache.commons.lang3.ObjectUtils.defaultIfNull;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
-import static ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType.BLOCK_SUM_DT;
-import static ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType.KYCDT;
-import static ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType.KYCDTCT;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1600;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1629;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E800;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E917;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E918;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E919;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.FMBS;
+import static ru.vtb.rtls.ppsa.dbmodel.enums.BlockType.BLOCK_SUM_DT;
+import static ru.vtb.rtls.ppsa.dbmodel.enums.BlockType.KYCDT;
+import static ru.vtb.rtls.ppsa.dbmodel.enums.BlockType.KYCDTCT;
 
 @Log4j2
 @Service
@@ -206,7 +207,7 @@ public class DkkfmBlockingService {
       ProductInstanceEntity productInstance,
       String blockId,
       RequestDetailsDto requestDetails) {
-    BlockType blockType = requestDetails.getTypeBlockLine();
+    ru.vtb.rtls.ppsa.dbmodel.enums.BlockType blockType = requestDetails.getTypeBlockLine();
     ProductInstanceFlagsEntity prodInstFlag;
     if (BLOCK_SUM_DT == blockType) {
       prodInstFlag = blockingService.getProdInstFlagWithIncrHasBlock(productInstance.getId(), true);
@@ -316,20 +317,21 @@ public class DkkfmBlockingService {
       // 4.1.2.2 Если changeDate <= requestDate, то проверяем меняется ли тип:
       //  - Если меняется, то закрываем блокировку со сменой ChangeDate = requestDate, и создаем новую
       //  - Иначе меняем статус на рабочий и меняем значение реквизита changeDate на requestDate
-      if (block.getChangeDate().compareTo(requestDate) <= 0) {
-        if (isCriticalDataChanged(block, requestDetails)) {
+      if (BLOCK_SUM_DT.equals(requestDetails.getTypeBlockLine()) || BLOCK_SUM_DT.equals(block.getBlockType())) {
+        if (block.getChangeDate().compareTo(requestDate) <= 0) {
+          createBlock(requestDetails, productInstance, blockId, true);
+          dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
+        }
+      } else {
+        if (block.getChangeDate().compareTo(requestDate) <= 0) {
           block.setStatus(CLOSED.getName());
           block.setChangeDate(requestDate);
           block.setEndDate(timeService.getCurrentInstant());
-          blockRepository.update(block);
+          blockingService.updateBlocks(block);
           dkkfmData.setEventStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
 
           createBlock(requestDetails, productInstance, blockId, true);
           dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
-        } else {
-          block.setStatus(BlockingStatus.ACTIVATED.getName());
-          block.setChangeDate(requestDate);
-          blockRepository.update(block);
         }
       }
     }
@@ -339,18 +341,6 @@ public class DkkfmBlockingService {
     result.setBlockResult(ResponseResultType.SUCCESS);
     dkkfmData.setProductDto(result);
     return dkkfmData;
-  }
-
-  private boolean isCriticalDataChanged(ProductInstanceBlocksEntity block, RequestDetailsDto requestDetails) {
-    String status = block.getStatus();
-    boolean isBlockRequest = RequestType.BLOCK == requestDetails.getRequestType();
-    if (isBlockRequest && CLOSED.getName().equals(status)) {
-      return true;
-    }
-
-    String requestedBlockType = requestDetails.getTypeBlockLine().name();
-    String blockType = block.getBlockType().name();
-    return !requestedBlockType.equalsIgnoreCase(blockType);
   }
 
   private void createBlock(RequestDetailsDto requestDetails, ProductInstanceEntity productInstance, String blockId, boolean isActive) {
@@ -401,9 +391,12 @@ public class DkkfmBlockingService {
     // Проверяем тип блокировки
     if (requestType != RequestType.BLOCK && requestType != RequestType.UNBLOCK) {
       String error = "Тип запроса блокировки " + requestType + " не поддерживается.";
-      products.forEach(product -> {
-        setError(requestDetails, product, error);
-      });
+      products.forEach(product -> setError(requestDetails, product, error));
+      return;
+    }
+
+    if (BLOCK_SUM_DT == requestDetails.getTypeBlockLine() && requestDetails.getBlockAmount() == null) {
+      products.forEach(product -> setError(requestDetails, product, E800.getDesc()));
       return;
     }
 

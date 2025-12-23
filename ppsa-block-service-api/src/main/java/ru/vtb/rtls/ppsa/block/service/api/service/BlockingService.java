@@ -374,7 +374,8 @@ public class BlockingService {
     jooqProductInstanceBlockRepository.updateById(
         productInstanceBlocks.getId(),
         productInstanceBlocks.getStatus(),
-        productInstanceBlocks.getEndDate()
+        productInstanceBlocks.getEndDate(),
+        productInstanceBlocks.getChangeDate()
     );
   }
 
@@ -479,7 +480,7 @@ public class BlockingService {
   }
 
   public void blockPostProcessing(UUID productId, String taskId) {
-    calcBalancePostBlockService.postBlockProcessing(productId, taskId);
+    calcBalancePostBlockService.postBlockProcessing(productId, taskId, false, false);
     createSubRegister(productId);
     updateAvailableBalance(productId);
   }

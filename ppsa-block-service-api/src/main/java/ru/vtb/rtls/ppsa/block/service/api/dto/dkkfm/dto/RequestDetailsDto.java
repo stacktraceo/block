@@ -4,8 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
-import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.RequestType;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 
 import java.math.BigDecimal;
 import java.time.Instant;

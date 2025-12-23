@@ -74,7 +74,7 @@ public class CreateProductDbService {
         Instant now = timeService.getCurrentInstant();
         log.debug("Метод {} - закрытие блокировки в product_instance_blocks с id = {}, типом = {}, новым end_date = {}",
             METHOD_NAME, productInstanceBlock.getId(), blockTypeToClose, now);
-        productInstanceBlockRepository.updateById(productInstanceBlock.getId(), "Closed", now);
+        productInstanceBlockRepository.updateById(productInstanceBlock.getId(), "Closed", now, now);
       }
     }
 

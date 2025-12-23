@@ -42,7 +42,6 @@ import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmResponseDataDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmResponseDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.ProductDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.RequestDetailsDto;
-import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.BlockType;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.RequestType;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.enums.ResponseResultType;
 import ru.vtb.rtls.ppsa.block.service.api.exception.DkkfmDtoValidationException;
@@ -61,6 +60,7 @@ import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
 import ru.vtb.rtls.ppsa.block.service.api.utils.ObjectUtils;
+import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
@@ -78,6 +78,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
@@ -85,8 +86,8 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.times;
@@ -100,6 +101,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestD
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.getProductInstanceRegister;
 import static ru.vtb.rtls.ppsa.block.service.api.dkkfm.DkkfmBlockingServiceTestDataHelper.getRequestDetailsDto;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1629;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E800;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E918;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E919;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.FMBS;
@@ -319,7 +321,7 @@ public class DkkfmBlockingServiceTest {
 
       serviceFacade.processRequest(requestDto);
 
-      verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
+      verify(blockingService, times(1)).updateBlocks(blockArgumentCaptor.capture());
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(streamingService, times(1)).streamDkkfm(any());
@@ -384,7 +386,7 @@ public class DkkfmBlockingServiceTest {
 
       serviceFacade.processRequest(requestDto);
 
-      verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
+      verify(blockingService, times(1)).updateBlocks(blockArgumentCaptor.capture());
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
       verify(blockFlagsRepository, times(2)).update(productInstancesFlagCaptor.capture());
@@ -438,7 +440,11 @@ public class DkkfmBlockingServiceTest {
 
         ProductDto invalidProduct = responseDto.getProducts().get(0);
         assertThat(invalidProduct.getBlockResult()).isEqualTo(ResponseResultType.ERROR);
-        assertThat(invalidProduct.getErrorDescription()).isEqualTo(E919.getDesc());
+        if (blockAmount == null) {
+          assertThat(invalidProduct.getErrorDescription()).isEqualTo(E800.getDesc());
+        } else {
+          assertThat(invalidProduct.getErrorDescription()).isEqualTo(E919.getDesc());
+        }
         assertThat(invalidProduct.getBlockDate()).isEqualTo(timeService.getCurrentInstant());
       }
 
@@ -458,6 +464,9 @@ public class DkkfmBlockingServiceTest {
 
         ProductInstanceEntity productInstance = getProductInstance(productId, InstanceStatus.ACTIVATED);
         RegistersEntity register = getProductInstanceRegister(productInstance);
+        Dict097Tbl1Entity dict097Tbl1Entity = new Dict097Tbl1Entity();
+        dict097Tbl1Entity.setValue(BlockType.BLOCK_SUM_DT.name());
+        dict097Tbl1Entity.setOwnerBlock("FMBS");
 
         ProductInstanceBlocksEntity block = getProductInstanceBlock(
                 productInstance,
@@ -487,6 +496,7 @@ public class DkkfmBlockingServiceTest {
         when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
         when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
         when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
+        when(dict097Tbl1Repository.findEntitiesByValues(Set.of(dict097Tbl1Entity.getValue()))).thenReturn(List.of(dict097Tbl1Entity));
         when(balanceDao.findLatestMainRegisterBalanceByType(productId, BalanceType.CURRENT.name())).thenReturn(Optional.of(balanceProjection));
         when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
 
@@ -496,13 +506,13 @@ public class DkkfmBlockingServiceTest {
         serviceFacade.processRequest(requestDto);
 
         verify(blockRepository, times(0)).update(blockArgumentCaptor.capture());
-        verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
+        verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
         verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-        verify(blockFlagsRepository, times(0)).update(productInstancesFlagCaptor.capture());
+        verify(blockFlagsRepository, times(1)).update(productInstancesFlagCaptor.capture());
         verify(dkkfmBlockingService, times(1)).handleBlockChange(requestDto);
-        verify(streamingService, times(0)).streamDkkfm(any());
+        verify(streamingService, times(1)).streamDkkfm(any());
 
-        validateResult(productInstance, ResponseResultType.ERROR);
+        validateResult(productInstance, ResponseResultType.SUCCESS);
       }
 
 

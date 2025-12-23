@@ -68,7 +68,7 @@ public class CreateProductDbServiceTestUtils {
   }
 
   static void verifyBlockIsClosed(JooqProductInstanceBlockRepository productInstanceBlockRepository, UUID id) {
-    verify(productInstanceBlockRepository).updateById(eq(id), eq("Closed"), any(Instant.class));
+    verify(productInstanceBlockRepository).updateById(eq(id), eq("Closed"), any(Instant.class), any(Instant.class));
   }
 
   static void verifyMainRegisterIsReceived(JooqRegistersRepository registersRepository) {

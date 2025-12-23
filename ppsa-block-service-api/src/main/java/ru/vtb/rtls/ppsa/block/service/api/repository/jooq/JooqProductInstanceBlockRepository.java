@@ -50,10 +50,11 @@ public class JooqProductInstanceBlockRepository
         .fetchInto(ProductInstanceBlocksEntity.class);
   }
 
-  public void updateById(UUID instanceBlockId, String newStatus, Instant endDate) {
+  public void updateById(UUID instanceBlockId, String newStatus, Instant endDate, Instant changeDate) {
     dsl.update(PRODUCT_INSTANCE_BLOCKS)
         .set(PRODUCT_INSTANCE_BLOCKS.STATUS, newStatus)
         .set(PRODUCT_INSTANCE_BLOCKS.END_DATE, endDate)
+        .set(PRODUCT_INSTANCE_BLOCKS.CHANGE_DATE, changeDate)
         .where(PRODUCT_INSTANCE_BLOCKS.ID.eq(instanceBlockId))
         .execute();
   }

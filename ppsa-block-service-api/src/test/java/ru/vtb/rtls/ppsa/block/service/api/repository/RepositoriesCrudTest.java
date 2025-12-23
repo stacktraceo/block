@@ -215,7 +215,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
 
     ProductInstanceBlocksEntity saved = productInstanceBlockRepository.save(productInstanceBlocksEntity);
     Instant currentInstant = Instant.now(CLOCK);
-    productInstanceBlockRepository.updateById(saved.getId(), "UPDATED_STATUS", currentInstant);
+    productInstanceBlockRepository.updateById(saved.getId(), "UPDATED_STATUS", currentInstant, currentInstant);
     ProductInstanceBlocksEntity updated = productInstanceBlockRepository.findById(saved.getId()).orElse(null);
 
     assertNotNull(updated);
