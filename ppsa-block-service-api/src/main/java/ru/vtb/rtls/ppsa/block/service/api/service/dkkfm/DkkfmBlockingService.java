@@ -298,7 +298,7 @@ public class DkkfmBlockingService {
         boolean existsBlockType = blocksFromProduct.stream().anyMatch(b ->
             Objects.equals(b.getBlockType().name(), requestDetails.getTypeBlockLine().name())
             && Objects.equals(b.getStatus(), BlockingStatus.ACTIVATED.getName()));
-        if (existsBlockType) {
+        if (existsBlockType && requestDetails.getTypeBlockLine() != BLOCK_SUM_DT) {
           setProductDtoResponseData(result, productInstance, requestDetails);
           setError(requestDetails, result, E917.getDesc());
           businessErrorContext.mark(E917.getCode());
@@ -317,6 +317,7 @@ public class DkkfmBlockingService {
             b.setChangeDate(requestDate);
             b.setEndDate(timeService.getCurrentInstant());
             blockRepository.update(b);
+            dkkfmData.setEventStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
           }
         });
       }
