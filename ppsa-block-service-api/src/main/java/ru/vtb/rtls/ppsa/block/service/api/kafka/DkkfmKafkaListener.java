@@ -4,7 +4,6 @@ import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -76,7 +75,6 @@ public class DkkfmKafkaListener {
         });
   }
 
-  @SneakyThrows
   private void handleRequestTopicMessage(ConsumerRecord<String, String> record) {
     DkkfmRequestDto dto = convertMessage(record.value(), DkkfmRequestDto.class);
 
@@ -86,20 +84,24 @@ public class DkkfmKafkaListener {
       if (dto.getRequest() != null) {
         mdmId = dto.getRequest().getClientId();
       }
-      log.error("Объект в запросе (mdmdId={}) не валидный. Прерываем обработку.", mdmId);
+      log.info("Объект в запросе (mdmdId={}) не валидный. Прерываем обработку.", mdmId);
       throw new DkkfmDtoValidationException(flkErrors);
     }
 
-    serviceFacade.processRequest(dto);
+    try {
+      serviceFacade.processRequest(dto);
+    } catch (RuntimeException e) {
+      log.error(e.getMessage());
+      throw e;
+    }
   }
 
-  @SneakyThrows
   private void handleResponseAckTopicMessage(ConsumerRecord<String, String> record) {
     DkkfmResponseAckRequestDto dto = convertMessage(record.value(), DkkfmResponseAckRequestDto.class);
 
     String flkErrors = validationService.validateDto(dto);
     if (flkErrors != null) {
-      log.error("Объект в запросе не валидный. Прерываем обработку.");
+      log.info("Объект в запросе не валидный. Прерываем обработку.");
       throw new DkkfmDtoValidationException(flkErrors);
     }
 

@@ -104,6 +104,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1629;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E800;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E918;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E919;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E920;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.FMBS;
 
 /**
@@ -243,10 +244,8 @@ public class DkkfmBlockingServiceTest {
       assertThat(responseDto.getProducts()).hasSize(1);
 
       ProductDto validProduct = responseDto.getProducts().get(0);
-      assertThat(validProduct.getBlockResult()).isEqualTo(ResponseResultType.SUCCESS);
-      assertThat(validProduct.getAccountId()).isEqualTo(register.getAccGlobalId().toString());
-      assertThat(validProduct.getAccountNumber()).isEqualTo(register.getAccNumber());
-      assertThat(validProduct.getProductNumber()).isEqualTo(expectedProductDto.getProductNumber());
+      assertThat(validProduct.getBlockResult()).isEqualTo(ResponseResultType.ERROR);
+      assertThat(validProduct.getErrorDescription()).isEqualTo(E920.getDesc());
     }
 
     @Test
@@ -688,7 +687,7 @@ public class DkkfmBlockingServiceTest {
 
       verify(blockRepository, times(0)).save(blockArgumentCaptor.capture());
       verify(outboxService, times(1)).sendMessage(any(), responseDtoStrCaptor.capture(), any());
-      verify(streamingService, times(1)).streamDkkfm(any());
+      verify(streamingService, times(0)).streamDkkfm(any());
 
       String writeValueAsString = objectMapper.writeValueAsString(responseDtoStrCaptor.getValue());
       DkkfmResponseDto responseDto = objectMapper.readValue(writeValueAsString, DkkfmResponseDto.class);
@@ -696,7 +695,7 @@ public class DkkfmBlockingServiceTest {
       assertEquals(1, responseDto.getProducts().size());
 
       ProductDto validProduct = responseDto.getProducts().get(0);
-      assertEquals(ResponseResultType.SUCCESS, validProduct.getBlockResult());
+      assertEquals(ResponseResultType.ERROR, validProduct.getBlockResult());
     }
 
     @Test

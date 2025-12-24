@@ -451,7 +451,7 @@ public class BlockingService {
 
   private Integer getSafeFlagValue(String direction, Integer value) {
     if (value < 0) {
-      log.error("Попытка изменить значение поля таблицы флагов на отрицательное! Направление изменения {}", direction);
+      log.info("Попытка изменить значение поля таблицы флагов на отрицательное! Направление изменения {}", direction);
       return 0;
     }
     return value;

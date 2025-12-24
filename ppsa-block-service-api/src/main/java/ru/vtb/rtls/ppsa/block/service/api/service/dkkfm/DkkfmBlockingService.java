@@ -61,6 +61,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E800;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E917;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E918;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E919;
+import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E920;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.FMBS;
 import static ru.vtb.rtls.ppsa.dbmodel.enums.BlockType.BLOCK_SUM_DT;
 import static ru.vtb.rtls.ppsa.dbmodel.enums.BlockType.KYCDT;
@@ -188,6 +189,11 @@ public class DkkfmBlockingService {
         block.setChangeDate(requestDate);
         block.setEndDate(timeService.getCurrentInstant());
         blockRepository.update(block);
+      } else {
+        setError(requestDetails, result, E920.getDesc());
+        businessErrorContext.mark(E920.getCode());
+        dkkfmData.setProductDto(result);
+        return dkkfmData;
       }
     }
 
@@ -331,6 +337,11 @@ public class DkkfmBlockingService {
 
         createBlock(requestDetails, productInstance, blockId, true);
         dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
+      } else {
+        setError(requestDetails, result, E920.getDesc());
+        businessErrorContext.mark(E920.getCode());
+        dkkfmData.setProductDto(result);
+        return dkkfmData;
       }
     }
 
@@ -379,7 +390,7 @@ public class DkkfmBlockingService {
       if (requestDto.getRequest() != null) {
         mdmId = requestDto.getRequest().getClientId();
       }
-      log.error("В запросе изменения блокировки ДККФМ (mdmId = {}) нет экземпляров продуктов. {}", mdmId, requestDto);
+      log.info("В запросе изменения блокировки ДККФМ (mdmId = {}) нет экземпляров продуктов. {}", mdmId, requestDto);
       return;
     }
 

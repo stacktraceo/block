@@ -29,7 +29,7 @@ public class DkkfmBlockingServiceFacade {
   public void processResponseAck(DkkfmResponseAckRequestDto requestDto) {
     ResponseAckRequestDetailsDto responseDetails = requestDto.getTechResponse();
     if (responseDetails.getTechResponse() == ResponseResultType.ERROR) {
-      log.error("Получена ошибка обработки ответа с id {} в ДККФМ: {}",
+      log.info("Получена ошибка обработки ответа с id {} в ДККФМ: {}",
           responseDetails.getResponseId(),
           responseDetails.getErrorDescription());
     } else {

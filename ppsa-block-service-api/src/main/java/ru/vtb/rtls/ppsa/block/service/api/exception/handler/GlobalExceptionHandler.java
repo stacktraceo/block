@@ -74,7 +74,7 @@ public class GlobalExceptionHandler {
     if (StringUtils.isNotBlank(piId)) {
       message = message + "; Детали: id ЭП [%s].".formatted(piId);
     }
-    log.error("Необработанное исключение: код={}, сообщение={}, eid={}", bcode, message, eid, ex);
+    log.info("Необработанное исключение: код={}, сообщение={}, eid={}", bcode, message, eid, ex);
 
     return new BaseResponseDto<>(null, BaseResponseDto.Status.builder()
         .message(message)
