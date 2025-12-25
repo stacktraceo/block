@@ -5,5 +5,6 @@ import java.util.UUID;
 public record LivingWagePostProcessingEvent(
     UUID productInstanceId,
     UUID conditionId,
+    String mdmId,
     boolean recalculationFirstDayOfMonth) {
 }

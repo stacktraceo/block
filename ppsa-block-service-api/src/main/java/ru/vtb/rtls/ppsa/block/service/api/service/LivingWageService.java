@@ -52,7 +52,7 @@ public class LivingWageService {
 
   @Transactional
   @Retryable(retryFor = PessimisticLockingFailureException.class, maxAttempts = 5, backoff = @Backoff(delay = 1000))
-  public void createLw(CreateRequestDataDto requestDto, UUID messageId) {
+  public void createLw(CreateRequestDataDto requestDto, UUID messageId, String mdmId) {
     final UUID productInstanceId = UUID.fromString(requestDto.getId());
     final Instant now = timeService.getCurrentInstant();
 
@@ -86,13 +86,13 @@ public class LivingWageService {
     condition.setUpdateTime(now);
     ProductInstanceConditionsEntity savedCondition = conditionsRepository.save(condition);
 
-    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, savedCondition.getId(), false));
+    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, savedCondition.getId(), mdmId, false));
     log.info("ПМ установлен");
   }
 
   @Transactional
   @Retryable(retryFor = PessimisticLockingFailureException.class, maxAttempts = 5, backoff = @Backoff(delay = 1000))
-  public void cancelLw(CancelRequestDataDto requestDto, UUID messageId) {
+  public void cancelLw(CancelRequestDataDto requestDto, UUID messageId, String mdmId) {
     final UUID productInstanceId = UUID.fromString(requestDto.getId());
     final Instant now = timeService.getCurrentInstant();
 
@@ -111,7 +111,7 @@ public class LivingWageService {
             .orElseThrow(() -> new PpsaBusinessException(E1606));
     conditionsRepository.updateStatusById(condition.id(), ConditionStatus.CREATED);
 
-    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, condition.id(), false));
+    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, condition.id(), mdmId, false));
     log.info("ПМ отменен");
   }
 
@@ -130,7 +130,7 @@ public class LivingWageService {
           .formatted(conditionId));
     }
 
-    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id(), false));
+    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id(), null, false));
     log.info("ПМ пересчитан");
   }
 
@@ -150,7 +150,7 @@ public class LivingWageService {
     }
     conditionsRepository.updateStatusById(conditionId, ConditionStatus.UPDATED);
 
-    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id(), true));
+    eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id(), null, true));
     log.info("ПМ пересчитан");
   }
 

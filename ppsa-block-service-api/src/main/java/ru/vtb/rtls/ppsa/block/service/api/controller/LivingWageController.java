@@ -44,7 +44,7 @@ public class LivingWageController implements LivingWageResource {
     String dataId = createRequestDto.getData().getId();
     putAuditParams(mdmId, dataId);
     try {
-      livingWageFacade.createLw(createRequestDto.getData(), UUID.fromString(messageId));
+      livingWageFacade.createLw(createRequestDto.getData(), UUID.fromString(messageId), mdmId);
     } catch (RequestDuplicateException rde) {
       return buildRequestDuplicateResponse(dataId, callId);
     }
@@ -61,7 +61,7 @@ public class LivingWageController implements LivingWageResource {
     String dataId = cancelRequestDto.getData().getId();
     putAuditParams(mdmId, dataId);
     try {
-      livingWageFacade.cancelLw(cancelRequestDto.getData(), UUID.fromString(messageId));
+      livingWageFacade.cancelLw(cancelRequestDto.getData(), UUID.fromString(messageId), mdmId);
     } catch (RequestDuplicateException rde) {
       return buildRequestDuplicateResponse(dataId, callId);
     }

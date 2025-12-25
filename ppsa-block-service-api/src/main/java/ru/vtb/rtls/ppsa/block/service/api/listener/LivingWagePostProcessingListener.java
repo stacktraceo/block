@@ -40,6 +40,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.LW_BALANCE
 import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.LW_BALANCE_AVAILABLE_SUCCESS;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.LW_MODIFY_ERROR;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.LW_MODIFY_SUCCESS;
+import static ru.vtb.rtls.ppsa.observability.log.util.MdcKeys.MDM_ID;
 import static ru.vtb.rtls.ppsa.observability.log.util.MdcKeys.PI_ID;
 
 @Slf4j
@@ -68,6 +69,9 @@ public class LivingWagePostProcessingListener {
     boolean recalculationFirstDayOfMonth = postProcessingEvent.recalculationFirstDayOfMonth();
     final Instant now = timeService.getCurrentInstant();
     MDC.put(PI_ID, productInstanceId.toString());
+    if (postProcessingEvent.mdmId() != null) {
+      MDC.put(MDM_ID, postProcessingEvent.mdmId());
+    }
 
     transactionTemplate.executeWithoutResult(status -> {
           try {

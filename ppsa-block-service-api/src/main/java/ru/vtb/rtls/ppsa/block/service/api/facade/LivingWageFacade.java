@@ -17,15 +17,15 @@ public class LivingWageFacade {
 
   private final LivingWageService livingWageService;
 
-  public void createLw(CreateRequestDataDto requestDto, UUID messageId) {
+  public void createLw(CreateRequestDataDto requestDto, UUID messageId, String mdmId) {
     log.debug("# Начало создания ПМ");
-    livingWageService.createLw(requestDto, messageId);
+    livingWageService.createLw(requestDto, messageId, mdmId);
     log.debug("# Создание ПМ окончено");
   }
 
-  public void cancelLw(CancelRequestDataDto requestDto, UUID messageId) {
+  public void cancelLw(CancelRequestDataDto requestDto, UUID messageId, String mdmId) {
     log.debug("# Начало отмены ПМ");
-    livingWageService.cancelLw(requestDto, messageId);
+    livingWageService.cancelLw(requestDto, messageId, mdmId);
     log.debug("# Отмена ПМ окончена");
   }
 
