@@ -3,6 +3,7 @@ package ru.vtb.rtls.ppsa.block.service.api.integration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
+import org.jooq.DSLContext;
 import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,8 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.shaded.org.checkerframework.checker.units.qual.A;
 import ru.vtb.omni.audit.core.properties.AuditMsProperties;
 import ru.vtb.ppsa.block.ProductInstanceBlockType;
 import ru.vtb.ppsa.block.model.dto.BaseRequestDto;
@@ -45,11 +46,13 @@ import ru.vtb.rtls.ppsa.dbmodel.enums.BalanceTypeValues;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.CsrbProductEntity;
+import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.CurrentOperDaysEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictBranchesEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictCurrenciesEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.DictGsRegtypesEntity;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.CsrbProductRepository;
+import ru.vtb.rtls.ppsa.dictionary.model.repository.CurrentOperDaysRepository;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.DictBranchesRepository;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.DictCurrenciesRepository;
@@ -175,6 +178,9 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
   @Autowired
   private Dict097Tbl1Repository  dict097Tbl1Repository;
 
+  @Autowired
+  private CurrentOperDaysRepository currentOperDaysRepository;
+
   @MockBean
   private SingleMessageServletWebAdditionalParamResolver additionalParamResolver;
 
@@ -191,6 +197,7 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
     jooqProductInstanceBlockFlagsRepository.deleteAll();
     productInstanceRepository.deleteAll();
     csrbProductRepository.deleteAll();
+    currentOperDaysRepository.deleteAll();
   }
 
   @Test
@@ -277,6 +284,13 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
     csrbProductEntity.setProductId(productInstanceEntity.getProductId());
     csrbProductEntity.setCode("milm");
     csrbProductRepository.save(csrbProductEntity);
+
+    CurrentOperDaysEntity currentOperDaysEntity = new CurrentOperDaysEntity();
+    currentOperDaysEntity.setId(UUID.randomUUID());
+    currentOperDaysEntity.setOperDay(LocalDate.now());
+    currentOperDaysEntity.setDictBranchId(productInstanceEntity.getDictBranches());
+    currentOperDaysEntity.setDictBranchValue(dictBranchesEntity.getValue());
+    currentOperDaysRepository.save(currentOperDaysEntity);
 
     BaseResponseDto<BlockingResponseDto> response = blockingOperation.execute(requestDto, "test", "test");
     Assertions.assertNotNull(response);

@@ -26,6 +26,7 @@ import ru.vtb.rtls.ppsa.dbmodel.repository.RegisterValuesRepository;
 import ru.vtb.rtls.ppsa.dbmodel.repository.RegistersRepository;
 import ru.vtb.rtls.ppsa.dictionary.model.configuration.JooqDictionaryProperties;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.CsrbProductRepository;
+import ru.vtb.rtls.ppsa.dictionary.model.repository.CurrentOperDaysRepository;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.DictBranchesRepository;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.DictCurrenciesRepository;
@@ -142,5 +143,10 @@ public class TestLiquibaseConfig {
   @Bean
   public Dict097Tbl1Repository dict097Tbl1Repository(JooqDictionaryProperties properties, DSLContext dsl) {
     return new Dict097Tbl1Repository(properties, dsl);
+  }
+
+  @Bean
+  public CurrentOperDaysRepository currentOperDaysRepository(JooqDictionaryProperties properties, DSLContext dsl) {
+    return new CurrentOperDaysRepository(properties, dsl);
   }
 }
