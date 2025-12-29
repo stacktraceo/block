@@ -21,32 +21,20 @@
     </modules>
 
     <properties>
-        <ppsa-logic-model.version>3.0.31</ppsa-logic-model.version>
-        <ppsa-common.version>3.0.70</ppsa-common.version>
         <ppsa-observability-starter.version>3.0.28</ppsa-observability-starter.version>
         <ppsa-db-master-model-starter.version>3.0.161</ppsa-db-master-model-starter.version>
         <ppsa-db-dictionary-model-starter.version>3.0.49</ppsa-db-dictionary-model-starter.version>
+        <ppsa-calc-balance-starter.version>3.0.12</ppsa-calc-balance-starter.version>
         <pprs-sr-producer-starter.version>3.0.110</pprs-sr-producer-starter.version>
         <!-- TODO перенести зависимости в ppsa-common-parent -->
         <jackson-annotations.version>2.15.3</jackson-annotations.version>
         <instancio-junit.version>5.4.0</instancio-junit.version>
         <swagger-core.version>2.2.15</swagger-core.version>
         <jackson-databind-nullable.version>0.2.2</jackson-databind-nullable.version>
-        <ppsa-calc-balance-starter.version>3.0.11</ppsa-calc-balance-starter.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
-            <dependency>
-                <groupId>ru.vtb.rtls.ppsa</groupId>
-                <artifactId>ppsa-logic-model</artifactId>
-                <version>${ppsa-logic-model.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>ru.vtb.rtls.ppsa</groupId>
-                <artifactId>ppsa-common</artifactId>
-                <version>${ppsa-common.version}</version>
-            </dependency>
             <dependency>
                 <groupId>ru.vtb.rtls.ppsa</groupId>
                 <artifactId>ppsa-db-master-model-starter</artifactId>

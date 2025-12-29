@@ -33,6 +33,7 @@ import ru.vtb.rtls.ppsa.block.service.api.exception.FasException;
 import ru.vtb.rtls.ppsa.block.service.api.mapper.BlockingEventMapper;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegisterValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
@@ -80,6 +81,7 @@ public class BlockingService {
   private final BlockingRequestValidator blockingRequestValidator;
   private final JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository;
   private final JooqRegistersRepository jooqRegistersRepository;
+  private final JooqProductInstanceRepository jooqProductInstanceRepository;
   private final JooqProductInstanceBlockFlagsRepository jooqProductInstanceFlagsRepository;
   private final JooqRegisterValueRepository jooqRegistersValueRepository;
   private final BlockingEventMapper mapper;
@@ -483,6 +485,11 @@ public class BlockingService {
     calcBalancePostBlockService.postBlockProcessing(productId, taskId, false, false);
     createSubRegister(productId);
     updateAvailableBalance(productId);
+  }
+
+  public void incrementEtag(UUID productInstanceId) {
+    jooqRegistersRepository.incrementMainRegisterEtag(productInstanceId);
+    jooqProductInstanceRepository.incrementProductEtag(productInstanceId);
   }
 
   public BlockingResponseDto getProdInstBlockRespDto(TechArrestRequestDataDto reqData,

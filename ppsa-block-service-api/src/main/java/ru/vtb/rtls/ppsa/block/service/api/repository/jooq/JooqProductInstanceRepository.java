@@ -39,4 +39,11 @@ public class JooqProductInstanceRepository
         .fetchOptionalInto(ProductInstanceEntity.class);
   }
 
+  public void incrementProductEtag(UUID productInstanceId) {
+    dsl.update(PRODUCT_INSTANCE)
+        .set(PRODUCT_INSTANCE.ETAG, PRODUCT_INSTANCE.ETAG.add(1))
+        .where(PRODUCT_INSTANCE.ID.eq(productInstanceId))
+        .execute();
+  }
+
 }

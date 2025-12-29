@@ -15,10 +15,6 @@
     <dependencies>
         <dependency>
             <groupId>ru.vtb.rtls.ppsa</groupId>
-            <artifactId>ppsa-logic-model</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>ru.vtb.rtls.ppsa</groupId>
             <artifactId>ppsa-db-master-model-starter</artifactId>
         </dependency>
         <dependency>

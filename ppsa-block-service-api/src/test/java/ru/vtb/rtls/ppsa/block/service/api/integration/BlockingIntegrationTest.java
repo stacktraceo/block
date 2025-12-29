@@ -285,6 +285,8 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
     csrbProductEntity.setCode("milm");
     csrbProductRepository.save(csrbProductEntity);
 
+    Integer productEtagBefore = productInstanceEntity.getEtag();
+    Integer registerEtagBefore = registersEntity.getEtag();
     CurrentOperDaysEntity currentOperDaysEntity = new CurrentOperDaysEntity();
     currentOperDaysEntity.setId(UUID.randomUUID());
     currentOperDaysEntity.setOperDay(LocalDate.now());
@@ -294,6 +296,11 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
 
     BaseResponseDto<BlockingResponseDto> response = blockingOperation.execute(requestDto, "test", "test");
     Assertions.assertNotNull(response);
+
+    ProductInstanceEntity productAfter = productInstanceRepository.findById(productInstanceEntity.getId()).orElseThrow();
+    RegistersEntity registerAfter = registerRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productInstanceEntity.getId(), true);
+    Assertions.assertEquals(productEtagBefore + 1, productAfter.getEtag());
+    Assertions.assertEquals(registerEtagBefore + 1, registerAfter.getEtag());
 
     ProductInstanceBlocksEntity blocksEntity = productInstanceBlockRepository.findAll().get(0);
     Assertions.assertEquals(blocksEntity.getBlockAmount(), amountBlock);

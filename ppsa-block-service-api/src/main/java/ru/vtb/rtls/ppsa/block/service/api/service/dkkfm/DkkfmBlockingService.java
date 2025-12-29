@@ -251,6 +251,7 @@ public class DkkfmBlockingService {
     }
 
     blockingService.blockPostProcessing(productInstance.getId(), blockId);
+    blockingService.incrementEtag(productInstance.getId());
 
     return new EventStreamingDto(productInstance, blockId);
   }

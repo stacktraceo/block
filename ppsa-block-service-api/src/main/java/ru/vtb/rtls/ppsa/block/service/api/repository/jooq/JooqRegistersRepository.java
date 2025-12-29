@@ -96,4 +96,12 @@ public class JooqRegistersRepository
             .and(REGISTERS.PRODUCT_INSTANCE_ID.eq(productInstanceId)))
         .fetchOptionalInto(UUID.class);
   }
+
+  public void incrementMainRegisterEtag(UUID productInstanceId) {
+    dsl.update(REGISTERS)
+        .set(REGISTERS.ETAG, REGISTERS.ETAG.add(1))
+        .where(getRegisterCondition(productInstanceId))
+        .and(REGISTERS.MAIN_REGISTER_ID.isNull())
+        .execute();
+  }
 }

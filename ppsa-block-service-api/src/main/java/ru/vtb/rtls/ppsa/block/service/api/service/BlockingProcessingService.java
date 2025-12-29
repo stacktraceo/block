@@ -58,6 +58,7 @@ public class BlockingProcessingService {
     }
     BlockingResultsDto<BlockingResponseDto> createArrestResp = blockingService.createArrest(arrestRequestDto, productInstance);
     postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
+    blockingService.incrementEtag(productInstance.getId());
     return createArrestResp;
   }
 
@@ -74,6 +75,7 @@ public class BlockingProcessingService {
     }
     BlockingResultsDto<BlockingResponseDto> createArrestResp = blockingService.createTechArrest(techArrestRequestDto, productInstance);
     postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
+    blockingService.incrementEtag(productInstance.getId());
     return createArrestResp;
   }
 
@@ -93,6 +95,7 @@ public class BlockingProcessingService {
     }
     BlockingResultsDto<CreateDbResponseDto> createDbResultsDto = createProductDbService.createDb(data, productInstance);
     postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
+    blockingService.incrementEtag(productInstance.getId());
     return createDbResultsDto;
   }
 
@@ -121,6 +124,7 @@ public class BlockingProcessingService {
     if (!productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
     }
+    blockingService.incrementEtag(productInstance.getId());
     return cancelResp;
   }
 
@@ -137,6 +141,7 @@ public class BlockingProcessingService {
     }
     BlockingResultsDto<BlockingResponseDto> blockingResultsDto = blockingService.change(changeReqDto, productInstance);
     postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
+    blockingService.incrementEtag(productInstance.getId());
     return blockingResultsDto;
   }
 
@@ -156,6 +161,7 @@ public class BlockingProcessingService {
     if (!productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
     }
+    blockingService.incrementEtag(productInstance.getId());
     return courtResp;
   }
 
@@ -175,6 +181,7 @@ public class BlockingProcessingService {
     if (!productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
     }
+    blockingService.incrementEtag(productInstance.getId());
     return suspensionResp;
   }
 
@@ -194,6 +201,7 @@ public class BlockingProcessingService {
     if (!productInstance.getStatus().equals(InstanceStatus.CLOSED)) {
       postProcessing(productInstance, data.getProductInstanceBlock().getId(), ownerId);
     }
+    blockingService.incrementEtag(productInstance.getId());
     return bankruptResp;
   }
 }
