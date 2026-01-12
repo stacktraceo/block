@@ -290,7 +290,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     operationsRepository.save(two);
     assertNotNull(two);
 
-    Instant found = operationsRepository.findLatestOperationWithStatus(productInstance.getId(), OperationStatus.EXECUTED.name());
+    Instant found = operationsRepository.findLatestOperationWithStatus(productInstance.getId(), OperationStatus.EXECUTED);
 
     assertEquals(timeService.toInstant(two.getOperationDate()), found);
   }

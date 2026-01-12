@@ -2,17 +2,20 @@ package ru.vtb.rtls.ppsa.block.service.api.repository.jooq;
 
 import org.jooq.DSLContext;
 import org.jooq.TableField;
+import org.jooq.impl.DSL;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
 import ru.vtb.rtls.ppsa.api.generator.repository.AbstractBaseRepository;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.repository.OperationsRepository;
 import ru.vtb.rtls.ppsa.dbmodel.config.JooqMasterProperties;
+import ru.vtb.rtls.ppsa.dbmodel.enums.OperationStatus;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.OperationsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.records.OperationsRecord;
 
 import java.sql.Date;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 import static ru.vtb.rtls.ppsa.generated.jooq.Tables.OPERATIONS;
@@ -34,21 +37,21 @@ public class JooqOperationsRepository
     return OPERATIONS.ID;
   }
 
-  private static final String READ_LATEST_OPERATION_WITH_STATUS = """
-          SELECT DISTINCT ON (o.product_instance_id)
-                 o.operation_date
-          FROM operations o
-          WHERE o.product_instance_id = ?
-            AND o.status = ?
-          ORDER BY o.product_instance_id, o.operation_date DESC
-          """;
-
-  public Instant findLatestOperationWithStatus(UUID prodInstId, String operationStatus) {
-    Date date = (Date) dsl.fetchValue(READ_LATEST_OPERATION_WITH_STATUS,
-        prodInstId, operationStatus, Date.class);
+  public Instant findLatestOperationWithStatus(UUID prodInstId, OperationStatus operationStatus) {
+    Date date =  dsl.select(DSL.max(OPERATIONS.OPERATION_DATE))
+            .from(OPERATIONS)
+            .where(OPERATIONS.PRODUCT_INSTANCE_ID.eq(prodInstId))
+            .and(OPERATIONS.STATUS.eq(operationStatus))
+            .fetchOne(0, Date.class);
     if (date == null) {
       return null;
     }
     return timeService.toInstant(date.toLocalDate());
+  }
+
+  public Optional<OperationsEntity> findById(UUID id) {
+    return dsl.selectFrom(OPERATIONS)
+            .where(OPERATIONS.ID.eq(id))
+            .fetchOptionalInto(OperationsEntity.class);
   }
 }

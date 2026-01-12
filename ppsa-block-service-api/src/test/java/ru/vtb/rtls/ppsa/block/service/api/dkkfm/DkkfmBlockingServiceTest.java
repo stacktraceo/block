@@ -64,6 +64,7 @@ import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.OperationsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
@@ -87,7 +88,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.times;
@@ -191,7 +191,8 @@ public class DkkfmBlockingServiceTest {
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(operationRepository.findLatestOperationWithStatus(any(), any()))
           .thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
-
+      when(operationRepository.findById(any())).thenReturn(Optional.of(new OperationsEntity()));
+      when(balanceDao.findLatestMainRegisterBalanceByType(any(), any())).thenReturn(Optional.of(new BalanceProjection(UUID.randomUUID(), UUID.randomUUID(), BigDecimal.ONE, UUID.randomUUID())));
       DkkfmResponseDataDto responseDto = dkkfmBlockingService.handleBlockChange(requestDto);
       List<ProductDto> products = responseDto.getDkkfmResponseDto().getProducts();
       verify(streamingService, times(0)).streamDkkfm(any());
@@ -314,7 +315,8 @@ public class DkkfmBlockingServiceTest {
       when(blockFlagsRepository.findByProduct(any())).thenReturn(mockedFlag);
       when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
-
+      when(operationRepository.findById(any())).thenReturn(Optional.of(new OperationsEntity()));
+      when(balanceDao.findLatestMainRegisterBalanceByType(any(), any())).thenReturn(Optional.of(new BalanceProjection(UUID.randomUUID(), UUID.randomUUID(), BigDecimal.ONE, UUID.randomUUID())));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
 
@@ -379,7 +381,8 @@ public class DkkfmBlockingServiceTest {
       when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock("FMBS")));
       when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
-
+      when(operationRepository.findById(any())).thenReturn(Optional.of(new OperationsEntity()));
+      when(balanceDao.findLatestMainRegisterBalanceByType(any(), any())).thenReturn(Optional.of(new BalanceProjection(UUID.randomUUID(), UUID.randomUUID(), BigDecimal.ONE, UUID.randomUUID())));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
 
@@ -490,7 +493,7 @@ public class DkkfmBlockingServiceTest {
           return flag;
         });
 
-        BalanceProjection balanceProjection = new BalanceProjection(null, productId, BigDecimal.valueOf(1000));
+        BalanceProjection balanceProjection = new BalanceProjection(null, productId, BigDecimal.valueOf(1000), UUID.randomUUID());
 
         when(productInstanceRegisterRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(productId, true)).thenReturn(register);
         when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
@@ -574,6 +577,8 @@ public class DkkfmBlockingServiceTest {
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
+      when(operationRepository.findById(any())).thenReturn(Optional.of(new OperationsEntity()));
+      when(balanceDao.findLatestMainRegisterBalanceByType(any(), any())).thenReturn(Optional.of(new BalanceProjection(UUID.randomUUID(), UUID.randomUUID(), BigDecimal.ONE, UUID.randomUUID())));
       when(dict097Tbl1Repository.findEntitiesByValues(any())).thenReturn(List.of(new Dict097Tbl1Entity().setOwnerBlock("FMBS")));
       serviceFacade.processRequest(requestDto);
 
@@ -631,7 +636,8 @@ public class DkkfmBlockingServiceTest {
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
-
+      when(operationRepository.findById(any())).thenReturn(Optional.of(new OperationsEntity()));
+      when(balanceDao.findLatestMainRegisterBalanceByType(any(), any())).thenReturn(Optional.of(new BalanceProjection(UUID.randomUUID(), UUID.randomUUID(), BigDecimal.ONE, UUID.randomUUID())));
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());
@@ -719,7 +725,8 @@ public class DkkfmBlockingServiceTest {
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(null);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
-
+      when(operationRepository.findById(any())).thenReturn(Optional.of(new OperationsEntity()));
+      when(balanceDao.findLatestMainRegisterBalanceByType(any(), any())).thenReturn(Optional.of(new BalanceProjection(UUID.randomUUID(), UUID.randomUUID(), BigDecimal.ONE, UUID.randomUUID())));
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(1)).save(blockArgumentCaptor.capture());
@@ -777,7 +784,8 @@ public class DkkfmBlockingServiceTest {
       when(productInstanceRepository.findById(productId)).thenReturn(Optional.of(productInstance));
       when(blockRepository.findMostRecentBlockByBlockGuid(validProductDto.getBlockId())).thenReturn(block);
       when(operationRepository.findLatestOperationWithStatus(any(), any())).thenReturn(timeService.toInstant(LocalDate.of(2023, 1, 1)));
-
+      when(operationRepository.findById(any())).thenReturn(Optional.of(new OperationsEntity()));
+      when(balanceDao.findLatestMainRegisterBalanceByType(any(), any())).thenReturn(Optional.of(new BalanceProjection(UUID.randomUUID(), UUID.randomUUID(), BigDecimal.ONE, UUID.randomUUID())));
       serviceFacade.processRequest(requestDto);
 
       verify(blockRepository, times(1)).update(blockArgumentCaptor.capture());

@@ -37,6 +37,7 @@ import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.enums.OperationStatus;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
+import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.OperationsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
@@ -452,16 +453,7 @@ public class DkkfmBlockingService {
 
   private void setProductDtoResponseData(ProductDto result, ProductInstanceEntity productInstance, RequestDetailsDto requestDetails) {
     UUID prodInstId = productInstance.getId();
-    Instant instant = operationRepository.findLatestOperationWithStatus(prodInstId, OperationStatus.EXECUTED.name());
-
-    if (instant != null) {
-      result.setTransactionLastDate(instant);
-    }
-
-    BigDecimal amount = getCurrencyAmountForResponse(requestDetails, prodInstId);
-    if (amount != null) {
-      result.setCurrencyAmount(amount);
-    }
+    setCurrencyAmountAndTransactionLastDate(result, productInstance, requestDetails);
 
     RegistersEntity prodInstRegister = registerRepository.findByProductInstanceIdAndIsMainIsTrueOrFalseAndEndDateIsNull(prodInstId, true);
     if (prodInstRegister != null) {
@@ -476,10 +468,15 @@ public class DkkfmBlockingService {
     result.setBlockDate(timeService.getCurrentInstant());
   }
 
-  private BigDecimal getCurrencyAmountForResponse(RequestDetailsDto requestDetails, UUID prodInstId) {
+  private void setCurrencyAmountAndTransactionLastDate(
+          ProductDto result,
+          ProductInstanceEntity productInstance,
+          RequestDetailsDto requestDetails
+  ) {
+    UUID prodInstId = productInstance.getId();
     BigDecimal accountingBalance = null;
     BalanceProjection registerBalance = balanceDao.findLatestMainRegisterBalanceByType(prodInstId, BalanceType.CURRENT.name())
-        .orElse(null);
+            .orElse(null);
     if (registerBalance != null) {
       accountingBalance = registerBalance.value();
     }
@@ -498,7 +495,20 @@ public class DkkfmBlockingService {
       amount = blockAmount.min(accountingBalance.subtract(authDebit));
       amount = amount.max(BigDecimal.ZERO);
     }
-    return amount;
+    if (amount != null) {
+      result.setCurrencyAmount(amount);
+    }
+    Instant instant;
+    OperationsEntity operation = null;
+    if (registerBalance != null) {
+      operation = operationRepository.findById(registerBalance.lastOperationId()).orElse(null);
+    }
+    if (operation == null || !Objects.equals(operation.getStatus(), OperationStatus.EXECUTED)) {
+      instant = operationRepository.findLatestOperationWithStatus(prodInstId, OperationStatus.EXECUTED);
+    } else {
+      instant = timeService.toInstant(operation.getOperationDate());
+    }
+    result.setTransactionLastDate(instant);
   }
 
   private void setError(RequestDetailsDto requestDetails, ProductDto productDto, String error) {

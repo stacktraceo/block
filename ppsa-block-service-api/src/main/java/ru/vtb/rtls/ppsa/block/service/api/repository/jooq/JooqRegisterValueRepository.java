@@ -16,6 +16,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.records.RegisterValuesRecord;
 import java.util.Optional;
 import java.util.UUID;
 
+import static ru.vtb.rtls.ppsa.generated.jooq.Tables.REGISTERS;
 import static ru.vtb.rtls.ppsa.generated.jooq.Tables.REGISTER_VALUES;
 
 @Repository
@@ -36,27 +37,22 @@ public class JooqRegisterValueRepository
     return REGISTER_VALUES.ID;
   }
 
-  private static final String READ_LATEST_MAIN_REG_BALANCE_SQL = """
-          SELECT DISTINCT ON (prb.type)
-            prb.id,
-            prb.product_instance_id as productId,
-            prb.value
-          FROM register_values prb
-          WHERE prb.product_instance_id = ?
-            AND prb.type = ?
-            AND EXISTS (
-              SELECT 1
-              FROM registers ppir
-              WHERE ppir.id = prb.register_id
-                AND ppir.product_instance_id = ?
-                AND ppir.main_register_id IS NULL
-            )
-          ORDER BY prb.type, prb.calculation_time DESC
-      """;
-
   public Optional<BalanceProjection> findLatestMainRegisterBalanceByType(UUID prodInstId, String balanceType) {
-    return dsl.fetchOptional(READ_LATEST_MAIN_REG_BALANCE_SQL, prodInstId, balanceType, prodInstId)
-        .map(record -> record.into(BalanceProjection.class));
+    return dsl.select(
+                    REGISTER_VALUES.ID,
+                    REGISTER_VALUES.PRODUCT_INSTANCE_ID.as("productId"),
+                    REGISTER_VALUES.VALUE,
+                    REGISTER_VALUES.LAST_OPERATION_ID.as("lastOperationId")
+            )
+            .from(REGISTER_VALUES)
+            .join(REGISTERS)
+            .on(REGISTERS.ID.eq(REGISTER_VALUES.REGISTER_ID)
+                    .and(REGISTERS.MAIN_REGISTER_ID.isNull())
+                    .and(REGISTERS.PRODUCT_INSTANCE_ID.eq(prodInstId)))
+            .where(REGISTER_VALUES.TYPE.eq(BalanceTypeValues.valueOf(balanceType)))
+            .orderBy(REGISTER_VALUES.CALCULATION_TIME.desc())
+            .limit(1)
+            .fetchOptionalInto(BalanceProjection.class);
   }
 
   public RegisterValuesEntity findByRegisterIdAndBusinessDayNow(UUID registerId, BalanceTypeValues type) {

@@ -6,6 +6,7 @@ import java.util.UUID;
 public record BalanceProjection(
     UUID id,
     UUID productId,
-    BigDecimal value
+    BigDecimal value,
+    UUID lastOperationId
 ) {
 }
