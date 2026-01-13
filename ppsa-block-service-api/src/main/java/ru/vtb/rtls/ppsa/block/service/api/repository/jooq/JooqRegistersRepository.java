@@ -3,6 +3,7 @@ package ru.vtb.rtls.ppsa.block.service.api.repository.jooq;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.TableField;
+import org.jooq.impl.DSL;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
 import ru.vtb.rtls.ppsa.api.generator.repository.AbstractBaseRepository;
@@ -99,7 +100,7 @@ public class JooqRegistersRepository
 
   public void incrementMainRegisterEtag(UUID productInstanceId) {
     dsl.update(REGISTERS)
-        .set(REGISTERS.ETAG, REGISTERS.ETAG.add(1))
+        .set(REGISTERS.ETAG, DSL.coalesce(REGISTERS.ETAG, 0).add(1))
         .where(getRegisterCondition(productInstanceId))
         .and(REGISTERS.MAIN_REGISTER_ID.isNull())
         .execute();

@@ -2,6 +2,7 @@ package ru.vtb.rtls.ppsa.block.service.api.repository.jooq;
 
 import org.jooq.DSLContext;
 import org.jooq.TableField;
+import org.jooq.impl.DSL;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
 import ru.vtb.rtls.ppsa.api.generator.repository.AbstractBaseRepository;
@@ -41,7 +42,7 @@ public class JooqProductInstanceRepository
 
   public void incrementProductEtag(UUID productInstanceId) {
     dsl.update(PRODUCT_INSTANCE)
-        .set(PRODUCT_INSTANCE.ETAG, PRODUCT_INSTANCE.ETAG.add(1))
+        .set(PRODUCT_INSTANCE.ETAG, DSL.coalesce(PRODUCT_INSTANCE.ETAG, 0).add(1))
         .where(PRODUCT_INSTANCE.ID.eq(productInstanceId))
         .execute();
   }
