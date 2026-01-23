@@ -408,7 +408,7 @@ public class DkkfmBlockingService {
     }
 
     if (BLOCK_SUM_DT == requestDetails.getTypeBlockLine() && requestDetails.getBlockAmount() == null) {
-      products.forEach(product -> setError(requestDetails, product, E800.getDesc()));
+      products.forEach(product -> setError(requestDetails, product, E800.getDesc() + " , поле blockAmount = 0"));
       return;
     }
 

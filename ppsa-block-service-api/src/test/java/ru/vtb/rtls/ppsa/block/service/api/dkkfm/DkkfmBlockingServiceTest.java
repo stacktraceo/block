@@ -443,7 +443,7 @@ public class DkkfmBlockingServiceTest {
         ProductDto invalidProduct = responseDto.getProducts().get(0);
         assertThat(invalidProduct.getBlockResult()).isEqualTo(ResponseResultType.ERROR);
         if (blockAmount == null) {
-          assertThat(invalidProduct.getErrorDescription()).isEqualTo(E800.getDesc());
+          assertThat(invalidProduct.getErrorDescription()).isEqualTo(E800.getDesc()+ " , поле blockAmount = 0");
         } else {
           assertThat(invalidProduct.getErrorDescription()).isEqualTo(E919.getDesc());
         }
