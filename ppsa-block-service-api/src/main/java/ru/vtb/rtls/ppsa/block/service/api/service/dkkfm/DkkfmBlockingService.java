@@ -308,21 +308,6 @@ public class DkkfmBlockingService {
           return dkkfmData;
         }
       }
-      List<ProductInstanceBlocksEntity> filterListBlocks = blocksFromProduct.stream()
-          .filter(b ->
-              Objects.equals(b.getSystem(), FMBS) && Objects.equals(b.getStatus(), BlockingStatus.ACTIVATED.getName()))
-          .toList();
-      if (!filterListBlocks.isEmpty()) {
-        filterListBlocks.forEach(b -> {
-          if (BLOCK_SUM_DT != requestDetails.getTypeBlockLine() && BLOCK_SUM_DT != b.getBlockType()) {
-            b.setStatus(CLOSED.getName());
-            b.setChangeDate(requestDate);
-            b.setEndDate(timeService.getCurrentInstant());
-            blockRepository.update(b);
-            dkkfmData.setEventStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
-          }
-        });
-      }
       createBlock(requestDetails, productInstance, blockId, true);
       dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
     } else {
