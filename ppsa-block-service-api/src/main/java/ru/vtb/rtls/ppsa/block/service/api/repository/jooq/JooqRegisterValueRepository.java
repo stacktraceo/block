@@ -5,7 +5,6 @@ import org.jooq.TableField;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
 import ru.vtb.rtls.ppsa.api.generator.repository.AbstractBaseRepository;
-import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.repository.RegisterValueRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjection;
 import ru.vtb.rtls.ppsa.dbmodel.config.JooqMasterProperties;
@@ -15,6 +14,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.records.RegisterValuesRecord;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.time.LocalDate;
 
 import static ru.vtb.rtls.ppsa.generated.jooq.Tables.REGISTERS;
 import static ru.vtb.rtls.ppsa.generated.jooq.Tables.REGISTER_VALUES;
@@ -24,12 +24,8 @@ public class JooqRegisterValueRepository
     extends AbstractBaseRepository<RegisterValuesEntity, UUID, RegisterValuesRecord>
     implements RegisterValueRepository {
 
-  private final TimeService timeService;
-
-  public JooqRegisterValueRepository(JooqMasterProperties prop, @Qualifier("dslContext") DSLContext dsl,
-                                     TimeService timeService) {
+  public JooqRegisterValueRepository(JooqMasterProperties prop, @Qualifier("dslContext") DSLContext dsl) {
     super(prop.getBatchSize(), RegisterValuesEntity.class, REGISTER_VALUES, dsl, RegisterValuesEntity::getId);
-    this.timeService = timeService;
   }
 
   @Override
@@ -61,7 +57,7 @@ public class JooqRegisterValueRepository
     }
     return dsl.selectFrom(REGISTER_VALUES)
         .where(REGISTER_VALUES.REGISTER_ID.eq(registerId))
-        .and(REGISTER_VALUES.BUSINESS_DAY.eq(timeService.getCurrentDate()))
+        .and(REGISTER_VALUES.BUSINESS_DAY.eq(LocalDate.now()))
         .and(REGISTER_VALUES.TYPE.eq(type))
         .fetchOneInto(RegisterValuesEntity.class);
   }
