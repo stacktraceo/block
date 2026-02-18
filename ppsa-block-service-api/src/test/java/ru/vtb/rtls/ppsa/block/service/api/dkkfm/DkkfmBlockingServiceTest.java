@@ -60,6 +60,7 @@ import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
 import ru.vtb.rtls.ppsa.block.service.api.utils.ObjectUtils;
+import ru.vtb.rtls.ppsa.dbmodel.EtagService;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
@@ -136,6 +137,8 @@ public class DkkfmBlockingServiceTest {
   @MockBean
   private JooqProductInstanceRepository productInstanceRepository;
   @MockBean
+  private EtagService etagService;
+  @MockBean
   private JooqProductInstanceBlockRepository blockRepository;
   @MockBean
   private JooqProductInstanceBlockFlagsRepository blockFlagsRepository;
@@ -177,7 +180,7 @@ public class DkkfmBlockingServiceTest {
 
     @Test
     @DisplayName("Попытка блокировки закрытого продукта")
-    public void whenBlockingClosedProductInstance_thenThrowException() throws Exception {
+    public void whenBlockingClosedProductInstance_thenThrowException() {
       UUID productId = UUID.randomUUID();
       Instant requestDate = timeService.getCurrentInstant();
 
@@ -915,6 +918,7 @@ public class DkkfmBlockingServiceTest {
     @Bean
     DkkfmBlockingService dkkfmBlockingService(
         ObjectUtils objectUtils,
+        EtagService etagService,
         JooqProductInstanceRepository productInstanceRepository,
         JooqProductInstanceBlockRepository blockRepository,
         JooqOperationsRepository operationRepository,
@@ -930,6 +934,7 @@ public class DkkfmBlockingServiceTest {
     ) {
       return new DkkfmBlockingService(
           objectUtils,
+          etagService,
           productInstanceRepository,
           blockRepository,
           operationRepository,

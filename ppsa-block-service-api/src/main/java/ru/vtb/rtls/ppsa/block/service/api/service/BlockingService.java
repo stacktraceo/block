@@ -487,28 +487,6 @@ public class BlockingService {
     updateAvailableBalance(productId);
   }
 
-  public void incrementEtag(UUID productInstanceId) {
-    jooqRegistersRepository.incrementMainRegisterEtag(productInstanceId);
-    jooqProductInstanceRepository.incrementProductEtag(productInstanceId);
-  }
-
-  public BlockingResponseDto getProdInstBlockRespDto(TechArrestRequestDataDto reqData,
-                                                     OffsetDateTime executeDate,
-                                                     ProductInstanceAccountDto accountDto) {
-
-    ProductInstanceBlockResponseDto blockDto = new ProductInstanceBlockResponseDto();
-    blockDto.setId(reqData.getProductInstanceBlock().getId());
-    blockDto.setSystem(reqData.getProductInstanceBlock().getSystem());
-
-    return new BlockingResponseDto(
-        reqData.getId(),
-        PPSA,
-        executeDate,
-        accountDto,
-        blockDto
-    );
-  }
-
   public BlockingResponseDto getProdInstBlockRespDto(CommonBlockingRequestDataDto reqData,
                                                      OffsetDateTime executeDate,
                                                      ProductInstanceAccountDto accountDto) {

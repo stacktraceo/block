@@ -52,6 +52,8 @@ app:
       enabled: false
     master:
       enabled: true
+      etag-enabled: true
+      etag-block-strategy-enabled: true
     topic: ${PPSA_INSTANCE_TOPIC:ppsa-instance}
 
 logging:

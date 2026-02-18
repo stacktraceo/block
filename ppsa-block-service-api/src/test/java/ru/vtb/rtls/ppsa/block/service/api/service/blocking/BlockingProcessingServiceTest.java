@@ -40,6 +40,7 @@ import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValid
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceHeldAmountService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalancePostBlockService;
+import ru.vtb.rtls.ppsa.dbmodel.EtagService;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceBlocksRepository;
@@ -87,6 +88,8 @@ public class BlockingProcessingServiceTest {
 
   @MockBean
   private CreateProductDbService createProductDbService;
+  @MockBean
+  private EtagService etagService;
   @MockBean
   private BlockingEventMapper blockingEventMapper;
   @MockBean
@@ -471,9 +474,12 @@ public class BlockingProcessingServiceTest {
 
     @Bean
     BlockingProcessingService createBlockingServiceFacade(
-        JooqProductInstanceRepository jooqProductInstanceRepository, BlockingService blockingService,
-        CreateProductDbService createProductDbService) {
-      return new BlockingProcessingService(jooqProductInstanceRepository, blockingService, createProductDbService);
+        JooqProductInstanceRepository jooqProductInstanceRepository,
+        BlockingService blockingService,
+        CreateProductDbService createProductDbService,
+        EtagService etagService
+    ) {
+      return new BlockingProcessingService(jooqProductInstanceRepository, blockingService, createProductDbService, etagService);
     }
 
     @Bean

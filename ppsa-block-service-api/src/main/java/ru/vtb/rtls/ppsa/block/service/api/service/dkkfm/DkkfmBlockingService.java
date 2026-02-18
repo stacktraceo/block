@@ -32,6 +32,7 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjectio
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
 import ru.vtb.rtls.ppsa.block.service.api.utils.ObjectUtils;
+import ru.vtb.rtls.ppsa.dbmodel.EtagService;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.enums.OperationStatus;
@@ -54,6 +55,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
 
+import static java.util.Objects.isNull;
 import static org.apache.commons.lang3.ObjectUtils.defaultIfNull;
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1600;
@@ -67,6 +69,8 @@ import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.FMBS;
 import static ru.vtb.rtls.ppsa.dbmodel.enums.BlockType.BLOCK_SUM_DT;
 import static ru.vtb.rtls.ppsa.dbmodel.enums.BlockType.KYCDT;
 import static ru.vtb.rtls.ppsa.dbmodel.enums.BlockType.KYCDTCT;
+import static ru.vtb.rtls.ppsa.generated.jooq.Tables.PRODUCT_INSTANCE;
+import static ru.vtb.rtls.ppsa.generated.jooq.Tables.REGISTERS;
 
 @Log4j2
 @Service
@@ -80,6 +84,7 @@ public class DkkfmBlockingService {
   private static final String OWNER_DKKFM = "FMBS";
 
   private final ObjectUtils objectUtils;
+  private final EtagService etagService;
   private final JooqProductInstanceRepository productInstanceRepository;
   private final JooqProductInstanceBlockRepository blockRepository;
   private final JooqOperationsRepository operationRepository;
@@ -147,14 +152,14 @@ public class DkkfmBlockingService {
     return dkkfmResponseDataDto;
   }
 
-  private DkkfmData processUnblockOnProduct(ProductDto productDto, RequestDetailsDto requestDetails) {
-    ProductDto result = objectUtils.clone(productDto);
+  private ProductProcessingResult fetchProductWithInstance(ProductDto productDto, RequestDetailsDto requestDetails) {
     DkkfmData dkkfmData = new DkkfmData();
+    ProductDto result = objectUtils.clone(productDto);
 
     // Если есть ошибки, то нечего дальше обрабатывать
     if (result.getBlockResult() == ResponseResultType.ERROR) {
       dkkfmData.setProductDto(result);
-      return dkkfmData;
+      return new ProductProcessingResult(null, dkkfmData, null);
     }
 
     UUID productId = result.getProductId();
@@ -165,7 +170,19 @@ public class DkkfmBlockingService {
       setError(requestDetails, result, E1600.getDesc());
       businessErrorContext.mark(E1600.getCode());
       dkkfmData.setProductDto(result);
-      return dkkfmData;
+      return new ProductProcessingResult(null, dkkfmData, null);
+    }
+    return new ProductProcessingResult(result, dkkfmData, productInstance);
+  }
+
+  private record ProductProcessingResult(ProductDto result, DkkfmData dkkfmData,
+                                         ProductInstanceEntity productInstance) {
+  }
+
+  private DkkfmData processUnblockOnProduct(ProductDto productDto, RequestDetailsDto requestDetails) {
+    ProductProcessingResult processingResult = fetchProductWithInstance(productDto, requestDetails);
+    if (isNull(processingResult.result) && isNull(processingResult.productInstance)) {
+      return processingResult.dkkfmData;
     }
 
     // 3. Ищем блокировку по blockId
@@ -177,7 +194,7 @@ public class DkkfmBlockingService {
     boolean needToDecreaseLock = true;
     // 4.1 Если не нашли блокировку, то создаем в закрытом статусе
     if (block == null) {
-      createBlock(requestDetails, productInstance, blockId, false);
+      createBlock(requestDetails, processingResult.productInstance, blockId, false);
       needToDecreaseLock = false;
     } else {
       // 4.2 Если нашли, то сравниваем changeDate с requestDate
@@ -191,23 +208,24 @@ public class DkkfmBlockingService {
         block.setEndDate(timeService.getCurrentInstant());
         blockRepository.update(block);
       } else {
-        setError(requestDetails, result, E920.getDesc());
+        setError(requestDetails, processingResult.result, E920.getDesc());
         businessErrorContext.mark(E920.getCode());
-        dkkfmData.setProductDto(result);
-        return dkkfmData;
+        processingResult.dkkfmData.setProductDto(processingResult.result);
+        return processingResult.dkkfmData;
       }
     }
 
     if (needToDecreaseLock) {
       // Декримент и сохранение флага HasLock
-      dkkfmData.setEventStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
+      processingResult.dkkfmData
+          .setEventStreamingDtoList(decrementFlagAndStreamData(processingResult.productInstance, blockId, requestDetails));
     }
 
     // заполняем доп данные
-    setProductDtoResponseData(result, productInstance, requestDetails);
-    result.setBlockResult(ResponseResultType.SUCCESS);
-    dkkfmData.setProductDto(result);
-    return dkkfmData;
+    setProductDtoResponseData(processingResult.result, processingResult.productInstance, requestDetails);
+    processingResult.result.setBlockResult(ResponseResultType.SUCCESS);
+    processingResult.dkkfmData.setProductDto(processingResult.result);
+    return processingResult.dkkfmData;
   }
 
   private EventStreamingDto incrementFlagAndStreamData(
@@ -252,39 +270,24 @@ public class DkkfmBlockingService {
     }
 
     blockingService.blockPostProcessing(productInstance.getId(), blockId);
-    blockingService.incrementEtag(productInstance.getId());
+    etagService.updateWithEtag(productInstance.getId(), List.of(PRODUCT_INSTANCE, REGISTERS));
 
     return new EventStreamingDto(productInstance, blockId);
   }
 
   private DkkfmData processBlockOnProduct(ProductDto productDto, RequestDetailsDto requestDetails) {
-    ProductDto result = objectUtils.clone(productDto);
-    DkkfmData dkkfmData = new DkkfmData();
-
-    // Если есть ошибки, то нечего дальше обрабатывать
-    if (result.getBlockResult() == ResponseResultType.ERROR) {
-      dkkfmData.setProductDto(result);
-      return dkkfmData;
-    }
-
-    UUID productId = result.getProductId();
-
-    // 1. читаем ЭП
-    ProductInstanceEntity productInstance = productInstanceRepository.findById(productId).orElse(null);
-    if (productInstance == null) {
-      setError(requestDetails, result, E1600.getDesc());
-      businessErrorContext.mark(E1600.getCode());
-      dkkfmData.setProductDto(result);
-      return dkkfmData;
+    ProductProcessingResult processingResult = fetchProductWithInstance(productDto, requestDetails);
+    if (isNull(processingResult.result) && isNull(processingResult.productInstance)) {
+      return processingResult.dkkfmData;
     }
 
     // 2. Проверка не закрыт ли ЭП
-    if (productInstance.getStatus() == InstanceStatus.CLOSED) {
-      setProductDtoResponseData(result, productInstance, requestDetails);
-      setError(requestDetails, result, E1629.getDesc());
+    if (processingResult.productInstance.getStatus() == InstanceStatus.CLOSED) {
+      setProductDtoResponseData(processingResult.result, processingResult.productInstance, requestDetails);
+      setError(requestDetails, processingResult.result, E1629.getDesc());
       businessErrorContext.mark(E1629.getCode());
-      dkkfmData.setProductDto(result);
-      return dkkfmData;
+      processingResult.dkkfmData.setProductDto(processingResult.result);
+      return processingResult.dkkfmData;
     }
 
     // 3. Ищем блокировку по blockId
@@ -295,21 +298,22 @@ public class DkkfmBlockingService {
 
     // 4.1.1 Если блокировка не нашлась, то создаем новую.
     if (block == null) {
-      List<ProductInstanceBlocksEntity> blocksFromProduct = blockRepository.findAllByProductId(productId);
+      List<ProductInstanceBlocksEntity> blocksFromProduct = blockRepository.findAllByProductId(processingResult.result.getProductId());
       if (!blocksFromProduct.isEmpty()) {
         boolean existsBlockType = blocksFromProduct.stream().anyMatch(b ->
             Objects.equals(b.getBlockType().name(), requestDetails.getTypeBlockLine().name())
             && Objects.equals(b.getStatus(), BlockingStatus.ACTIVATED.getName()));
         if (existsBlockType && requestDetails.getTypeBlockLine() != BLOCK_SUM_DT) {
-          setProductDtoResponseData(result, productInstance, requestDetails);
-          setError(requestDetails, result, E917.getDesc());
+          setProductDtoResponseData(processingResult.result, processingResult.productInstance, requestDetails);
+          setError(requestDetails, processingResult.result, E917.getDesc());
           businessErrorContext.mark(E917.getCode());
-          dkkfmData.setProductDto(result);
-          return dkkfmData;
+          processingResult.dkkfmData.setProductDto(processingResult.result);
+          return processingResult.dkkfmData;
         }
       }
-      createBlock(requestDetails, productInstance, blockId, true);
-      dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
+      createBlock(requestDetails, processingResult.productInstance, blockId, true);
+      processingResult.dkkfmData
+          .setEventStreamingDtoList(incrementFlagAndStreamData(processingResult.productInstance, blockId, requestDetails));
     } else {
       // 4.1.2 Если блокировку нашли, то сравниваем ее changeDate с requestDate
       // 4.1.2.1 Если changeDate > requestDate, то ничего не делаем
@@ -321,23 +325,25 @@ public class DkkfmBlockingService {
         block.setChangeDate(requestDate);
         block.setEndDate(timeService.getCurrentInstant());
         blockRepository.update(block);
-        dkkfmData.setEventStreamingDtoList(decrementFlagAndStreamData(productInstance, blockId, requestDetails));
+        processingResult.dkkfmData
+            .setEventStreamingDtoList(decrementFlagAndStreamData(processingResult.productInstance, blockId, requestDetails));
 
-        createBlock(requestDetails, productInstance, blockId, true);
-        dkkfmData.setEventStreamingDtoList(incrementFlagAndStreamData(productInstance, blockId, requestDetails));
+        createBlock(requestDetails, processingResult.productInstance, blockId, true);
+        processingResult.dkkfmData
+            .setEventStreamingDtoList(incrementFlagAndStreamData(processingResult.productInstance, blockId, requestDetails));
       } else {
-        setError(requestDetails, result, E920.getDesc());
+        setError(requestDetails, processingResult.result, E920.getDesc());
         businessErrorContext.mark(E920.getCode());
-        dkkfmData.setProductDto(result);
-        return dkkfmData;
+        processingResult.dkkfmData.setProductDto(processingResult.result);
+        return processingResult.dkkfmData;
       }
     }
 
     // заполняем доп данные
-    setProductDtoResponseData(result, productInstance, requestDetails);
-    result.setBlockResult(ResponseResultType.SUCCESS);
-    dkkfmData.setProductDto(result);
-    return dkkfmData;
+    setProductDtoResponseData(processingResult.result, processingResult.productInstance, requestDetails);
+    processingResult.result.setBlockResult(ResponseResultType.SUCCESS);
+    processingResult.dkkfmData.setProductDto(processingResult.result);
+    return processingResult.dkkfmData;
   }
 
   private void createBlock(RequestDetailsDto requestDetails, ProductInstanceEntity productInstance, String blockId, boolean isActive) {
@@ -454,14 +460,14 @@ public class DkkfmBlockingService {
   }
 
   private void setCurrencyAmountAndTransactionLastDate(
-          ProductDto result,
-          ProductInstanceEntity productInstance,
-          RequestDetailsDto requestDetails
+      ProductDto result,
+      ProductInstanceEntity productInstance,
+      RequestDetailsDto requestDetails
   ) {
     UUID prodInstId = productInstance.getId();
     BigDecimal accountingBalance = null;
     BalanceProjection registerBalance = balanceDao.findLatestMainRegisterBalanceByType(prodInstId, BalanceType.CURRENT.name())
-            .orElse(null);
+        .orElse(null);
     if (registerBalance != null) {
       accountingBalance = registerBalance.value();
     }

@@ -35,6 +35,7 @@ import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValid
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceHeldAmountService;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalancePostBlockService;
+import ru.vtb.rtls.ppsa.dbmodel.EtagService;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
 import ru.vtb.rtls.ppsa.dbmodel.repository.ProductInstanceBlocksRepository;
@@ -44,7 +45,6 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
@@ -83,6 +83,8 @@ class CreateProductDbServiceTest {
 
   @MockBean
   private BlockingEventMapper blockingEventMapper;
+  @MockBean
+  private EtagService etagService;
   @MockBean
   private BlockingRequestValidator blockingRequestValidator;
   @MockBean
@@ -249,9 +251,13 @@ class CreateProductDbServiceTest {
 
     @Bean
     BlockingProcessingService createBlockingServiceFacade(
-        JooqProductInstanceRepository jooqProductInstanceRepository, BlockingService blockingService,
-        CreateProductDbService createProductDbService) {
-      return new BlockingProcessingService(jooqProductInstanceRepository, blockingService, createProductDbService);
+        JooqProductInstanceRepository jooqProductInstanceRepository,
+        BlockingService blockingService,
+        CreateProductDbService createProductDbService,
+        EtagService etagService
+    ) {
+      return new BlockingProcessingService(jooqProductInstanceRepository, blockingService, createProductDbService, etagService
+      );
     }
 
     @Bean
