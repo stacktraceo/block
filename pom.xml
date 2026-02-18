@@ -24,7 +24,7 @@
         <ppsa-observability-starter.version>3.0.28</ppsa-observability-starter.version>
         <ppsa-db-master-model-starter.version>3.0.182</ppsa-db-master-model-starter.version>
         <ppsa-db-dictionary-model-starter.version>3.0.52</ppsa-db-dictionary-model-starter.version>
-        <ppsa-calc-balance-starter.version>3.0.17</ppsa-calc-balance-starter.version>
+        <ppsa-calc-balance-starter.version>3.0.19</ppsa-calc-balance-starter.version>
         <pprs-sr-producer-starter.version>3.0.114</pprs-sr-producer-starter.version>
         <!-- TODO перенести зависимости в ppsa-common-parent -->
         <jackson-annotations.version>2.15.3</jackson-annotations.version>
