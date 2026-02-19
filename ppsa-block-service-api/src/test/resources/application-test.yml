@@ -2,6 +2,8 @@ app:
   ppsa:
     master:
       enabled: true
+      etag-enabled: true
+      etag-block-strategy-enabled: true
     dictionary:
       enabled: false
     kafka:
