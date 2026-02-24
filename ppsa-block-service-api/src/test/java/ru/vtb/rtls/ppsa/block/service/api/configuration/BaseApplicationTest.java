@@ -5,15 +5,22 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.KafkaContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
 @ActiveProfiles("test")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = {
+        "logging.level.root=debug",
+        "logging.level.org.jooq=off",
+        "logging.level.liquibase=off",
+    }
+)
 public abstract class BaseApplicationTest {
   private static final String SRC_TEST_RESOURCES_API = "src/test/resources/";
   protected static final PostgreSQLContainer<?> postgreSQLContainer =
@@ -23,7 +30,7 @@ public abstract class BaseApplicationTest {
           .withPassword("test");
 
   protected static KafkaContainer kafka =
-      new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.4.3"));
+      new KafkaContainer(DockerImageName.parse("apache/kafka:3.8.0"));
 
   static {
     postgreSQLContainer.start();

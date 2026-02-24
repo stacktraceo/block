@@ -3,15 +3,13 @@ package ru.vtb.rtls.ppsa.block.service.api.integration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
-import org.jooq.DSLContext;
 import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import ru.vtb.omni.audit.core.properties.AuditMsProperties;
 import ru.vtb.ppsa.block.ProductInstanceBlockType;
@@ -38,7 +36,6 @@ import ru.vtb.rtls.ppsa.block.service.api.service.CreateProductDbService;
 import ru.vtb.rtls.ppsa.block.service.api.service.EventBuilderService;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingServiceFacade;
-import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
 import ru.vtb.rtls.ppsa.calcbalance.model.dto.AvailableBalanceDto;
 import ru.vtb.rtls.ppsa.calcbalance.service.CalcBalanceBalanceAvailableService;
 import ru.vtb.rtls.ppsa.dbmodel.collector.CommonEntityCollectorFactory;
@@ -139,22 +136,22 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
   @Autowired
   private CalcBalanceBalanceAvailableService calcBalanceAvailableService;
 
-  @MockBean
+  @MockitoBean
   private CreateProductDbService createProductDbService;
 
-  @MockBean
+  @MockitoBean
   private DkkfmBlockingService ddkfmBlockingService;
 
-  @MockBean
+  @MockitoBean
   private DkkfmBlockingServiceFacade dkkfmBlockingServiceFacade;
 
-  @MockBean
+  @MockitoBean
   private AuditMsProperties auditMsProperties;
 
-  @MockBean
+  @MockitoBean
   private SingleMessageAuditAspect singleMessageAuditAspect;
 
-  @MockBean
+  @MockitoBean
   private SingleMessageAuditService singleMessageAuditService;
 
   @Autowired
@@ -181,7 +178,7 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
   @Autowired
   private CurrentOperDaysRepository currentOperDaysRepository;
 
-  @MockBean
+  @MockitoBean
   private SingleMessageServletWebAdditionalParamResolver additionalParamResolver;
 
   private Instant currentInstant;

@@ -7,11 +7,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestProductInstanceBlockDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
@@ -25,15 +25,15 @@ import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.rtls.ppsa.api.generator.exception.PpsaBusinessException;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
+import ru.vtb.rtls.ppsa.block.service.api.facade.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.mapper.BlockingEventMapper;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
-import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegisterValueRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingProcessingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
-import ru.vtb.rtls.ppsa.block.service.api.facade.BlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.CreateProductDbService;
 import ru.vtb.rtls.ppsa.block.service.api.service.StreamingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
@@ -86,33 +86,33 @@ public class BlockingProcessingServiceTest {
   @Autowired
   private TimeService timeService;
 
-  @MockBean
+  @MockitoBean
   private CreateProductDbService createProductDbService;
-  @MockBean
+  @MockitoBean
   private EtagService etagService;
-  @MockBean
+  @MockitoBean
   private BlockingEventMapper blockingEventMapper;
-  @MockBean
+  @MockitoBean
   private BlockingRequestValidator blockingRequestValidator;
-  @MockBean
+  @MockitoBean
   private ProductInstanceBlocksRepository productInstanceBlockRepository;
-  @MockBean
+  @MockitoBean
   private JooqProductInstanceRepository jooqProductInstanceRepository;
-  @MockBean
+  @MockitoBean
   private JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository;
-  @MockBean
+  @MockitoBean
   private JooqProductInstanceBlockFlagsRepository jooqProductInstanceFlagsRepository;
-  @MockBean
+  @MockitoBean
   private JooqRegistersRepository jooqRegistersRepository;
-  @MockBean
+  @MockitoBean
   private JooqRegisterValueRepository jooqRegistersValueRepository;
-  @MockBean
+  @MockitoBean
   private CalcBalanceBalanceAvailableService calcBalanceBalanceAvailableService;
-  @MockBean
+  @MockitoBean
   private CalcBalancePostBlockService calcBalancePostBlockService;
-  @MockBean
+  @MockitoBean
   private StreamingService streamingService;
-  @MockBean
+  @MockitoBean
   private CalcBalanceHeldAmountService calcBalanceHeldAmountService;
 
   @BeforeEach

@@ -6,14 +6,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import ru.vtb.ppsa.block.model.dto.blocking.request.db.CreateDbRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.db.CreateDbResponseDto;
@@ -81,35 +80,35 @@ class CreateProductDbServiceTest {
 
   private static final RegistersEntity accGlobalIdProjection = new RegistersEntity();
 
-  @MockBean
+  @MockitoBean
   private BlockingEventMapper blockingEventMapper;
-  @MockBean
+  @MockitoBean
   private EtagService etagService;
-  @MockBean
+  @MockitoBean
   private BlockingRequestValidator blockingRequestValidator;
-  @MockBean
+  @MockitoBean
   private ProductInstanceBlocksRepository productInstanceBlockRepository;
-  @MockBean
+  @MockitoBean
   private JooqProductInstanceRepository jooqProductInstanceRepository;
-  @MockBean
+  @MockitoBean
   private JooqProductInstanceBlockRepository jooqProductInstanceBlockRepository;
-  @MockBean
+  @MockitoBean
   private JooqProductInstanceBlockFlagsRepository jooqProductInstanceFlagsRepository;
-  @MockBean
+  @MockitoBean
   private JooqRegistersRepository jooqRegistersRepository;
-  @MockBean
+  @MockitoBean
   private JooqRegisterValueRepository jooqRegistersValueRepository;
-  @MockBean
+  @MockitoBean
   private CalcBalanceBalanceAvailableService calcBalanceBalanceAvailableService;
-  @MockBean
+  @MockitoBean
   private CalcBalancePostBlockService calcBalancePostBlockService;
   @Autowired
   private BlockingServiceFacade blockingServiceFacade;
   @Autowired
   private CreateProductDbService createProductDbService;
-  @MockBean
+  @MockitoBean
   private StreamingService streamingService;
-  @MockBean
+  @MockitoBean
   private CalcBalanceHeldAmountService calcBalanceHeldAmountService;
 
   @BeforeEach

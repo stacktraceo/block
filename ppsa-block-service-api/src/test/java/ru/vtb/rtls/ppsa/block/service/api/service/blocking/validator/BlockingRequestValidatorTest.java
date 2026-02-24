@@ -1,22 +1,17 @@
 package ru.vtb.rtls.ppsa.block.service.api.service.blocking.validator;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.jooq.DSLContext;
-import org.jooq.impl.DSL;
-import org.jooq.impl.DefaultConfiguration;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import ru.vtb.ppsa.block.ProductInstanceBlockType;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
@@ -30,7 +25,6 @@ import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.BlockingRequestValidator;
 import ru.vtb.rtls.ppsa.dbmodel.enums.BlockType;
-import ru.vtb.rtls.ppsa.dictionary.model.configuration.JooqDictionaryProperties;
 import ru.vtb.rtls.ppsa.dictionary.model.generated.jooq.tables.pojos.Dict097Tbl1Entity;
 import ru.vtb.rtls.ppsa.dictionary.model.repository.dict.Dict097Tbl1Repository;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
@@ -63,9 +57,9 @@ class BlockingRequestValidatorTest {
   private BlockingRequestValidator blockingRequestValidator;
   @Autowired
   private TimeService timeService;
-  @MockBean
+  @MockitoBean
   private JooqProductInstanceBlockRepository productInstanceBlockRepository;
-  @MockBean
+  @MockitoBean
   private Dict097Tbl1Repository dict097Tbl1Repository;
 
   @BeforeEach

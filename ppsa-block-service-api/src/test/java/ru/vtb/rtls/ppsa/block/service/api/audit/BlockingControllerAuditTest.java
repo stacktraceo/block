@@ -5,13 +5,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import ru.vtb.omni.audit.kafka.sender.context.servlet.ServletLocalAuditEventSender;
 import ru.vtb.omni.audit.lib.api.enums.AudLibEventClass;
 import ru.vtb.omni.audit.lib.api.event.audit.ContextAuditEvent;
@@ -45,16 +45,16 @@ class BlockingControllerAuditTest extends BaseApplicationTest {
   @Autowired
   private TestRestTemplate template;
 
-  @MockBean
+  @MockitoBean
   private ServletLocalAuditEventSender auditEventSender;
 
-  @MockBean
+  @MockitoBean
   private BlockingServiceFacade blockingServiceFacade;
 
-  @MockBean
+  @MockitoBean
   private EventBuilderService eventBuilderService;
 
-  @MockBean
+  @MockitoBean
   private CommonEntityCollectorFactory commonEntityCollectorFactory;
 
   @Test

@@ -17,13 +17,13 @@ import org.mockito.Captor;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.validation.Validator;
@@ -33,8 +33,8 @@ import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
 import ru.vtb.ppsa.block.model.dto.base.BusinessEvent;
 import ru.vtb.ppsa.block.model.dto.base.StreamEventTypeEnum;
 import ru.vtb.rtls.ppsa.api.generator.util.TimeService;
-import ru.vtb.rtls.ppsa.block.service.api.configuration.properties.DkkfmProperties;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.TimeTestConfiguration;
+import ru.vtb.rtls.ppsa.block.service.api.configuration.properties.DkkfmProperties;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.AccountDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.CardDto;
 import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmRequestDto;
@@ -51,8 +51,8 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqOperationsReposito
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockFlagsRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceBlockRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqProductInstanceRepository;
-import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegisterValueRepository;
+import ru.vtb.rtls.ppsa.block.service.api.repository.jooq.JooqRegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.projection.BalanceProjection;
 import ru.vtb.rtls.ppsa.block.service.api.service.BlockingService;
 import ru.vtb.rtls.ppsa.block.service.api.service.StreamingService;
@@ -134,31 +134,31 @@ public class DkkfmBlockingServiceTest {
   @Captor
   private ArgumentCaptor<BusinessEvent> streamBusinessEventCaptor;
 
-  @MockBean
+  @MockitoBean
   private JooqProductInstanceRepository productInstanceRepository;
-  @MockBean
+  @MockitoBean
   private EtagService etagService;
-  @MockBean
+  @MockitoBean
   private JooqProductInstanceBlockRepository blockRepository;
-  @MockBean
+  @MockitoBean
   private JooqProductInstanceBlockFlagsRepository blockFlagsRepository;
-  @MockBean
+  @MockitoBean
   private JooqOperationsRepository operationRepository;
-  @MockBean
+  @MockitoBean
   private JooqRegisterValueRepository balanceDao;
-  @MockBean
+  @MockitoBean
   private JooqRegistersRepository productInstanceRegisterRepository;
-  @MockBean
+  @MockitoBean
   private OutboxService outboxService;
-  @MockBean
+  @MockitoBean
   private BlockingService blockingService;
-  @MockBean
+  @MockitoBean
   private SingleMessageAuditService singleMessageAuditService;
-  @MockBean
+  @MockitoBean
   private StreamingService streamingService;
-  @MockBean
+  @MockitoBean
   private BusinessErrorContext businessErrorContext;
-  @MockBean
+  @MockitoBean
   private Dict097Tbl1Repository dict097Tbl1Repository;
 
 
@@ -166,7 +166,7 @@ public class DkkfmBlockingServiceTest {
   private TimeService timeService;
   @Autowired
   private DkkfmBlockingServiceFacade serviceFacade;
-  @SpyBean
+  @MockitoSpyBean
   private DkkfmBlockingService dkkfmBlockingService;
   @Autowired
   private ObjectMapper objectMapper;
