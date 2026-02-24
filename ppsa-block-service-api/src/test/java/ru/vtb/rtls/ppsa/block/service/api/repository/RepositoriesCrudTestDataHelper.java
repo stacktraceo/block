@@ -28,7 +28,7 @@ import static org.instancio.Select.field;
 @SuppressWarnings("java:S3008")
 public class RepositoriesCrudTestDataHelper {
 
-  public final static Clock CLOCK = Clock.fixed(Instant.parse("2024-05-05T10:00:00.00Z"), ZoneId.of("Europe/Moscow"));
+  public static final Clock CLOCK = Clock.fixed(Instant.parse("2024-05-05T10:00:00.00Z"), ZoneId.of("Europe/Moscow"));
 
   public static Supplier<OperationsEntity> OPERATIONS_ENTITY = () ->
       Instancio.of(OperationsEntity.class)
@@ -64,6 +64,7 @@ public class RepositoriesCrudTestDataHelper {
 
   public static Supplier<ProductInstanceFlagsEntity> PRODUCT_INSTANCE_FLAGS_ENTITY = () ->
       Instancio.of(ProductInstanceFlagsEntity.class)
+          .set(field(ProductInstanceFlagsEntity::getProductInstanceId), UUID.fromString("5b3f2152-55d8-3b0a-af00-25b3c8e1f112"))
           .create();
 
   public static Supplier<RegistersEntity> REGISTERS_ENTITY = () ->

@@ -263,14 +263,16 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
 
   @Test
   public void testBlockFlagsSaveAndFindByProductInstanceId() {
-    ProductInstanceFlagsEntity productInstanceFlagsEntity = PRODUCT_INSTANCE_FLAGS_ENTITY.get();
-
-    ProductInstanceFlagsEntity saved = jooqProductInstanceBlockFlagsRepository.save(productInstanceFlagsEntity);
+    ProductInstanceEntity productInstanceEntity = PRODUCT_INSTANCE_ENTITY.get();
+    productInstanceRepository.save(productInstanceEntity);
+    ProductInstanceFlagsEntity piFlagsEntity = PRODUCT_INSTANCE_FLAGS_ENTITY.get();
+    piFlagsEntity.setProductInstanceId(productInstanceEntity.getId());
+    ProductInstanceFlagsEntity saved = jooqProductInstanceBlockFlagsRepository.save(piFlagsEntity);
 
     assertNotNull(saved);
-    assertEquals(saved.getId(), productInstanceFlagsEntity.getId());
+    assertEquals(saved.getId(), piFlagsEntity.getId());
 
-    ProductInstanceFlagsEntity found = jooqProductInstanceBlockFlagsRepository.findByProduct(productInstanceFlagsEntity.getProductInstanceId());
+    ProductInstanceFlagsEntity found = jooqProductInstanceBlockFlagsRepository.findByProduct(piFlagsEntity.getProductInstanceId());
 
     assertNotNull(found);
     assertEquals(saved.getId(), found.getId());
