@@ -101,7 +101,12 @@ public class DkkfmKafkaListener {
 
     String flkErrors = validationService.validateDto(dto);
     if (flkErrors != null) {
-      log.info("Объект в запросе не валидный. Прерываем обработку.");
+      String mdmId = "";
+      if (dto.getTechResponse() != null) {
+        DkkfmRequestDto requestDto = convertMessage(record.value(), DkkfmRequestDto.class);
+        mdmId = requestDto.getRequest().getClientId();
+      }
+      log.info("Объект в запросе (mdmdId={}) не валидный. Прерываем обработку", mdmId);
       throw new DkkfmDtoValidationException(flkErrors);
     }
 
