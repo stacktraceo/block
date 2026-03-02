@@ -12,6 +12,7 @@ import static ru.vtb.ppsa.block.ProductInstanceBlockType.ARREST_ID_ARBTR;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.COURT_ID;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.COURT_ID_ARBTR;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_DEATH;
+import static ru.vtb.ppsa.block.ProductInstanceBlockType.SUSPENSION_FNS_OPEN_3;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_DEP_FNS_2;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_DEP_FNS_3;
 import static ru.vtb.ppsa.block.ProductInstanceBlockType.TECHARREST_DEP_FNS_4;
@@ -31,7 +32,7 @@ public enum RestrictionGroup {
           TECHARREST_DEP_FNS_3, TECHARREST_DEP_FNS_4, TECHARREST_ID_1,
           TECHARREST_ID_2, TECHARREST_ID_3, TECHARREST_ID_4,
           TECHARREST_ID_5)),
-  SUSPENSION(Set.of(SUSPENSION_DEATH)),
+  SUSPENSION(Set.of(SUSPENSION_DEATH, SUSPENSION_FNS_OPEN_3)),
   COURT(Set.of(COURT_ID, COURT_ID_ARBTR)),
   BANKRUPT(Set.of(ProductInstanceBlockType.BANKRUPT)),
   OTHER(null);

@@ -24,6 +24,7 @@ public enum ProductInstanceBlockType {
   SUSPENSION_DEATH,
   COURT_ID,
   COURT_ID_ARBTR,
-  BANKRUPT;
+  BANKRUPT,
+  SUSPENSION_FNS_OPEN_3;
 
 }
