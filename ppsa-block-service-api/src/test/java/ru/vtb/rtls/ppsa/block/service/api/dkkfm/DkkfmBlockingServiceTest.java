@@ -70,6 +70,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceBlocksEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceFlagsEntity;
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
+import ru.vtb.rtls.ppsa.observability.audit.resolver.SingleMessageServletWebAdditionalParamResolver;
 import ru.vtb.rtls.ppsa.observability.audit.service.SingleMessageAuditService;
 import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.util.BusinessErrorContext;
 
@@ -978,13 +979,19 @@ public class DkkfmBlockingServiceTest {
     }
 
     @Bean
+    SingleMessageServletWebAdditionalParamResolver additionalParamResolver() {
+        return new SingleMessageServletWebAdditionalParamResolver();
+    }
+
+    @Bean
     DkkfmKafkaListener dkkfmKafkaListener(
         DkkfmBlockingServiceFacade serviceFacade,
         ObjectMapper objectMapper,
         ValidationService validationService,
-        SingleMessageAuditService auditService
+        SingleMessageAuditService auditService,
+        SingleMessageServletWebAdditionalParamResolver additionalParamResolver
     ) {
-      return new DkkfmKafkaListener(serviceFacade, objectMapper, validationService, auditService);
+      return new DkkfmKafkaListener(serviceFacade, objectMapper, validationService, auditService, additionalParamResolver);
     }
 
   }

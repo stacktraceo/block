@@ -15,6 +15,7 @@ import ru.vtb.rtls.ppsa.block.service.api.exception.DkkfmDtoValidationException;
 import ru.vtb.rtls.ppsa.block.service.api.exception.KafkaJsonParseException;
 import ru.vtb.rtls.ppsa.block.service.api.service.dkkfm.DkkfmBlockingServiceFacade;
 import ru.vtb.rtls.ppsa.block.service.api.service.validator.ValidationService;
+import ru.vtb.rtls.ppsa.observability.audit.resolver.SingleMessageServletWebAdditionalParamResolver;
 import ru.vtb.rtls.ppsa.observability.audit.service.SingleMessageAuditService;
 import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.annotation.Metric;
 import ru.vtb.rtls.ppsa.observability.metrics.infrastructure.processor.MethodMetricProcessor;
@@ -24,6 +25,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.DKKFM;
+import static ru.vtb.rtls.ppsa.block.service.api.utils.AuditAdditionalParamsConstants.MDM_ID;
 
 @Slf4j
 @Component
@@ -39,6 +41,8 @@ public class DkkfmKafkaListener {
   private final ValidationService validationService;
   private final SingleMessageAuditService auditService;
 
+  private final SingleMessageServletWebAdditionalParamResolver additionalParamResolver;
+
   @Metric(processor = MethodMetricProcessor.class, name = DKKFM,
       initErrorCodes = {905, 917, 918, 919, 1600, 1629}
   )
@@ -49,11 +53,15 @@ public class DkkfmKafkaListener {
   public void listenRequestTopic(ConsumerRecord<String, String> record) {
     log.debug("Received request topic: {}. Key: {}", record.topic(), record.key());
 
+    DkkfmRequestDto dkkfmRequestDto = convertMessage(record.value(), DkkfmRequestDto.class);
+
+    String clientId = dkkfmRequestDto.getRequest() != null ? dkkfmRequestDto.getRequest().getClientId() : "";
+    additionalParamResolver.resolveAdditionalParam().put(MDM_ID, clientId);
     auditService.executeAuditProcess(
         "PPSA_BLOCK_DKKFM_REQUEST",
         getAdditionalParams(record),
         () -> {
-          handleRequestTopicMessage(record);
+          handleRequestTopicMessage(dkkfmRequestDto);
           return null;
         });
   }
@@ -66,18 +74,20 @@ public class DkkfmKafkaListener {
   public void listenResponseAcknowledgmentTopic(ConsumerRecord<String, String> record) {
     log.debug("Received request topic: {}. Key: {}", record.topic(), record.key());
 
+    DkkfmResponseAckRequestDto dkkfmResponseAckRequestDto =
+            convertMessage(record.value(), DkkfmResponseAckRequestDto.class);
+    String mdmId = "";
+    additionalParamResolver.resolveAdditionalParam().put(MDM_ID, mdmId);
     auditService.executeAuditProcess(
         "PPSA_BLOCK_DKKFM_RESP_ACK",
         getAdditionalParams(record),
         () -> {
-          handleResponseAckTopicMessage(record);
+          handleResponseAckTopicMessage(dkkfmResponseAckRequestDto);
           return null;
         });
   }
 
-  private void handleRequestTopicMessage(ConsumerRecord<String, String> record) {
-    DkkfmRequestDto dto = convertMessage(record.value(), DkkfmRequestDto.class);
-
+  private void handleRequestTopicMessage(DkkfmRequestDto dto) {
     String flkErrors = validationService.validateDto(dto);
     if (flkErrors != null) {
       String mdmId = "";
@@ -96,21 +106,14 @@ public class DkkfmKafkaListener {
     }
   }
 
-  private void handleResponseAckTopicMessage(ConsumerRecord<String, String> record) {
-    DkkfmResponseAckRequestDto dto = convertMessage(record.value(), DkkfmResponseAckRequestDto.class);
-
-    String flkErrors = validationService.validateDto(dto);
+  private void handleResponseAckTopicMessage(DkkfmResponseAckRequestDto dkkfmResponseAckRequestDto) {
+    String flkErrors = validationService.validateDto(dkkfmResponseAckRequestDto);
     if (flkErrors != null) {
-      String mdmId = "";
-      if (dto.getTechResponse() != null) {
-        DkkfmRequestDto requestDto = convertMessage(record.value(), DkkfmRequestDto.class);
-        mdmId = requestDto.getRequest().getClientId();
-      }
-      log.info("Объект в запросе (mdmdId={}) не валидный. Прерываем обработку", mdmId);
+      log.info("Объект в запросе не валидный. Прерываем обработку.");
       throw new DkkfmDtoValidationException(flkErrors);
     }
 
-    serviceFacade.processResponseAck(dto);
+    serviceFacade.processResponseAck(dkkfmResponseAckRequestDto);
   }
 
   private Map<String, Object> getAdditionalParams(ConsumerRecord<String, String> record) {
