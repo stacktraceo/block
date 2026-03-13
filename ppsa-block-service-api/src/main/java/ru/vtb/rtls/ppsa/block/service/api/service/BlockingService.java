@@ -3,7 +3,6 @@ package ru.vtb.rtls.ppsa.block.service.api.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.vtb.ppsa.block.model.dto.base.AccountDto;
 import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
@@ -59,8 +58,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
-import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.INC;
+import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.DEC;
 import static ru.vtb.ppsa.block.model.dto.base.OperationDirectionDto.UPDATE;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1630;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E914;
@@ -90,7 +89,7 @@ public class BlockingService {
   private final CalcBalancePostBlockService calcBalancePostBlockService;
   private final CalcBalanceHeldAmountService calcBalanceHeldAmountService;
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Transactional
   public BlockingResultsDto<BlockingResponseDto> createArrest(ArrestRequestDto createArrestReqData,
                                                               ProductInstanceEntity productInstance) {
     ArrestRequestDataDto data = createArrestReqData.getData();
@@ -111,7 +110,7 @@ public class BlockingService {
     );
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Transactional
   public BlockingResultsDto<BlockingResponseDto> createTechArrest(TechArrestRequestDto createTechArrestReqData,
                                                                   ProductInstanceEntity productInstance) {
     TechArrestRequestDataDto data = createTechArrestReqData.getData();
@@ -132,7 +131,7 @@ public class BlockingService {
     );
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Transactional
   public BlockingResultsDto<BlockingResponseDto> change(ChangeReqDto changeReqDto,
                                                         ProductInstanceEntity productInstance) {
     ChangeReqDataDto requestData = changeReqDto.getData();
@@ -147,7 +146,7 @@ public class BlockingService {
     return new BlockingResultsDto<>(productInstance, getProdInstBlockRespDto(requestData, executeDate, respAccountDto));
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Transactional
   public BlockingResultsDto<BlockingResponseDto> cancelRequest(CancelRequestDto requestData,
                                                                ProductInstanceEntity productInstance) {
     CommonBlockingRequestDataDto data = requestData.getData();
@@ -163,7 +162,7 @@ public class BlockingService {
             respAccountDto));
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Transactional
   public BlockingResultsDto<BlockingResponseDto> suspensionRequest(
       SuspensionCourtBankruptDto requestData,
       ProductInstanceEntity productInstance
@@ -172,7 +171,7 @@ public class BlockingService {
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Transactional
   public BlockingResultsDto<BlockingResponseDto> bankruptRequest(
       SuspensionCourtBankruptDto requestData,
       ProductInstanceEntity productInstance
@@ -181,7 +180,7 @@ public class BlockingService {
     return createAndSaveCourtSuspensionBankrupt(requestData, productInstance);
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Transactional
   public BlockingResultsDto<BlockingResponseDto> courtRequest(
       SuspensionCourtBankruptDto requestData,
       ProductInstanceEntity productInstance
@@ -476,7 +475,7 @@ public class BlockingService {
     return clonedBlock;
   }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @Transactional
   public void performBlockPostProcessing(UUID productId, String taskId) {
     blockPostProcessing(productId, taskId);
   }
