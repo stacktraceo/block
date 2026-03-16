@@ -6,11 +6,11 @@
     <parent>
         <groupId>ru.vtb.rtls.ppsa</groupId>
         <artifactId>ppsa-common-parent</artifactId>
-        <version>3.0.27</version>
+        <version>3.5.31</version>
     </parent>
 
     <artifactId>ppsa-block-parent</artifactId>
-    <version>2.0.0</version>
+    <version>3.5.0</version>
     <packaging>pom</packaging>
     <name>ppsa-block</name>
     <description>PPSA Blocking Service</description>
@@ -21,16 +21,16 @@
     </modules>
 
     <properties>
-        <ppsa-observability-starter.version>3.0.28</ppsa-observability-starter.version>
-        <ppsa-db-master-model-starter.version>3.0.183</ppsa-db-master-model-starter.version>
-        <ppsa-db-dictionary-model-starter.version>3.0.52</ppsa-db-dictionary-model-starter.version>
-        <ppsa-calc-balance-starter.version>3.0.23</ppsa-calc-balance-starter.version>
-        <pprs-sr-producer-starter.version>3.0.114</pprs-sr-producer-starter.version>
+        <ppsa-observability-starter.version>3.5.36</ppsa-observability-starter.version>
+        <ppsa-db-master-model-starter.version>3.5.192</ppsa-db-master-model-starter.version>
+        <ppsa-db-dictionary-model-starter.version>2604.0.1</ppsa-db-dictionary-model-starter.version>
+        <ppsa-calc-balance-starter.version>3.5.28</ppsa-calc-balance-starter.version>
+        <pprs-sr-producer-starter.version>2604.0.1</pprs-sr-producer-starter.version>
         <!-- TODO перенести зависимости в ppsa-common-parent -->
-        <jackson-annotations.version>2.15.3</jackson-annotations.version>
+        <jackson-annotations.version>2.19.4</jackson-annotations.version>
         <instancio-junit.version>5.4.0</instancio-junit.version>
         <swagger-core.version>2.2.15</swagger-core.version>
-        <jackson-databind-nullable.version>0.2.2</jackson-databind-nullable.version>
+        <jackson-databind-nullable.version>0.2.6</jackson-databind-nullable.version>
     </properties>
 
     <dependencyManagement>

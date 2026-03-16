@@ -1,5 +1,6 @@
 package ru.vtb.rtls.ppsa.block.service.api.kafka.sender;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,6 +24,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.EVENT_SEND
 import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.EVENT_SEND_ERROR;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.TOPIC_KEY;
 
+@SuppressFBWarnings("THROWS_METHOD_THROWS_RUNTIMEEXCEPTION")
 @Slf4j
 @Component
 @RequiredArgsConstructor

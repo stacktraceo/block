@@ -406,8 +406,8 @@ public class BlockingService {
       BlockingStatus status
   ) {
     ProductInstanceFlagsEntity productInstancesFlag;
-    if (isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType().name(), BlockType.ARREST.name())
-        || isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType().name(), BlockType.TECHARREST.name())) {
+    if (isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType().name(), BlockType.ARREST_ID.name())
+        || isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType().name(), BlockType.TECHARREST_ID_1.name())) {
       if (BlockingStatus.SLEEP.equals(status)) {
         updateBlocks(fetchedProdInstBlock);
         return;

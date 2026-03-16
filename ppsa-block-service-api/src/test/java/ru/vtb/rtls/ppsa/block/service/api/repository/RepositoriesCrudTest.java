@@ -203,7 +203,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     }
     List<ProductInstanceBlocksEntity> saved = productInstanceBlockRepository.saveAll(productInstanceBlocksEntities);
     List<ProductInstanceBlocksEntity> found = productInstanceBlockRepository.findAllByProductInstanceIdAndBlockTypeAndStatus
-        (productInstanceId, BlockType.BLOCK, "STATUS");
+        (productInstanceId, BlockType.ARREST_ID, "STATUS");
 
     assertNotNull(saved);
     assertEquals(saved.size(), found.size());
@@ -228,7 +228,7 @@ public class RepositoriesCrudTest extends BaseApplicationTest {
     ProductInstanceBlocksEntity productInstanceBlocksEntity = PRODUCT_INSTANCE_BLOCK_ENTITY.get();
     productInstanceBlockRepository.save(productInstanceBlocksEntity);
 
-    boolean exists = productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(productInstanceBlocksEntity.getProductInstanceId(),BlockType.BLOCK , "STATUS");
+    boolean exists = productInstanceBlockRepository.existsByProductInstanceIdAndBlockTypeAndStatus(productInstanceBlocksEntity.getProductInstanceId(),BlockType.ARREST_ID , "STATUS");
 
     assertTrue(exists);
   }

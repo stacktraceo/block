@@ -120,7 +120,7 @@ class CreateProductDbServiceTest {
 
 
   @ParameterizedTest(name = "Получение E901 когда тип переданной блокировки ({0}) отличается от DB_FULL или DB_CLIENT")
-  @ValueSource(strings = {"COURT", "HARD"})
+  @ValueSource(strings = {"COURT_ID", "HARDDT"})
   @DisplayName("Получение E901 когда тип переданной блокировки отличается от 'DB_FULL' или 'DB_CLIENT'")
   void whenIncorrectBlockTypeIsPassed_thenReturnE901(String blockTypeCode) {
     ProductInstanceEntity productInstanceEntity = getProductInstanceEntity(InstanceStatus.ACTIVATED);

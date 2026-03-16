@@ -1,6 +1,7 @@
 package ru.vtb.rtls.ppsa.block.service.api.outbox.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,7 @@ import java.util.UUID;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.DKKFM;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.Constants.Systems.PPSA;
 
+@SuppressFBWarnings({"THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"})
 @Slf4j
 @Service
 @RequiredArgsConstructor

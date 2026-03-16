@@ -58,7 +58,7 @@ public class RepositoriesCrudTestDataHelper {
           .set(field("k2"), BigDecimal.valueOf(1.0))
           .set(field("k3"), BigDecimal.valueOf(1.0))
           .set(field("dictCurrencyValue"), "RUB")
-          .set(field("blockType"), BlockType.BLOCK)
+          .set(field("blockType"), BlockType.ARREST_ID)
           .set(field("status"), "STATUS")
           .create();
 

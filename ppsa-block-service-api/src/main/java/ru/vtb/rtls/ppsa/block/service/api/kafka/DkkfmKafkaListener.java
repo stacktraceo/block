@@ -3,6 +3,7 @@ package ru.vtb.rtls.ppsa.block.service.api.kafka;
 import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -27,6 +28,7 @@ import java.util.regex.Pattern;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.DKKFM;
 import static ru.vtb.rtls.ppsa.block.service.api.utils.AuditAdditionalParamsConstants.MDM_ID;
 
+@SuppressFBWarnings("THROWS_METHOD_THROWS_RUNTIMEEXCEPTION")
 @Slf4j
 @Component
 @ConditionalOnProperty(value = "dkkfm.enabled", havingValue = "true")

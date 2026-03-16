@@ -1,5 +1,6 @@
 package ru.vtb.rtls.ppsa.block.service.api.listener;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
@@ -43,6 +44,7 @@ import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.LW_MODIFY_
 import static ru.vtb.rtls.ppsa.observability.log.util.MdcKeys.MDM_ID;
 import static ru.vtb.rtls.ppsa.observability.log.util.MdcKeys.PI_ID;
 
+@SuppressFBWarnings("THROWS_METHOD_THROWS_RUNTIMEEXCEPTION")
 @Slf4j
 @Component
 @RequiredArgsConstructor
