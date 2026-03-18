@@ -7,6 +7,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.slf4j.MDC;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
@@ -25,6 +26,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static ru.vtb.rtls.ppsa.block.service.api.metric.BlockMetricNames.DKKFM;
+import static ru.vtb.rtls.ppsa.observability.log.util.MdcKeys.PI_ID;
+import static ru.vtb.rtls.ppsa.observability.log.util.MdcKeys.MDM_ID;
 
 @SuppressFBWarnings("THROWS_METHOD_THROWS_RUNTIMEEXCEPTION")
 @Slf4j
@@ -50,7 +53,17 @@ public class DkkfmKafkaListener {
   )
   public void listenRequestTopic(ConsumerRecord<String, String> record) {
     log.debug("Received request topic: {}. Key: {}", record.topic(), record.key());
-
+    DkkfmRequestDto dkkfmRequestDto = convertMessage(record.value(), DkkfmRequestDto.class);
+    String clientId = "";
+    String productInstanceId = "";
+    if (dkkfmRequestDto.getProducts() != null) {
+      clientId = dkkfmRequestDto.getProducts().get(0).getClientId() != null ? dkkfmRequestDto
+        .getProducts().get(0).getClientId() : "";
+      productInstanceId = dkkfmRequestDto.getProducts().get(0).getProductId() != null ? dkkfmRequestDto
+        .getProducts().get(0).getProductId().toString() : "";
+    }
+    MDC.put(MDM_ID, clientId);
+    MDC.put(PI_ID, productInstanceId);
     auditService.executeAuditProcess(
         "PPSA_BLOCK_DKKFM_REQUEST",
         getAdditionalParams(record),

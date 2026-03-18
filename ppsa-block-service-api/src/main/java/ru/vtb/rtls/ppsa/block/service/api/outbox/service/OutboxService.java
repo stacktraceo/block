@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.vtb.rtls.ppsa.block.service.api.configuration.properties.DkkfmProperties;
+import ru.vtb.rtls.ppsa.block.service.api.dto.dkkfm.dto.DkkfmResponseDto;
 import ru.vtb.rtls.ppsa.block.service.api.outbox.handler.OutboxMessageHandler;
 
 import java.util.Map;
@@ -30,6 +31,8 @@ public class OutboxService {
     UUID id;
     String direction;
     String topic;
+    String mdmId = ((DkkfmResponseDto) messageDto).getResponse()
+        .getClientId() != null ? ((DkkfmResponseDto) messageDto).getResponse().getClientId() : "";
     try {
       direction = dkkfmProperties.getOutbox().getDirection();
       topic = dkkfmProperties.getResponseTopic();
@@ -42,11 +45,11 @@ public class OutboxService {
           objectMapper.writeValueAsString(headers)
       );
     } catch (Exception e) {
-      log.error("Ошибка при отправке сообщения в pubsub_outbox (messageKey='{}'): {}", messageKey, e.getMessage(), e);
+      log.error("Ошибка при отправке сообщения в pubsub_outbox (messageKey='{}'): {} mdmId='{}", messageKey, e.getMessage(), mdmId, e);
       throw e;
     }
-    log.info("Сообщение отправлено в pubsub_outbox: id='{}' msg_key='{}' direction='{}' topic='{}'",
-            id.toString(), messageKey, direction, topic);
+    log.info("Сообщение отправлено в pubsub_outbox: id='{}' msg_key='{}' direction='{}' topic='{}' mdmdId='{}'",
+            id.toString(), messageKey, direction, topic, mdmId);
   }
 
 }

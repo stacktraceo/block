@@ -444,9 +444,13 @@ public class DkkfmBlockingServiceTest {
         assertEquals(1, responseDto.getProducts().size());
 
         ProductDto invalidProduct = responseDto.getProducts().get(0);
+        String mdmId = "";
+        if (requestDto.getProducts() != null ) {
+          mdmId = requestDto.getProducts().get(0).getClientId() != null ? requestDto.getProducts().get(0).getClientId() : "";
+        }
         assertThat(invalidProduct.getBlockResult()).isEqualTo(ResponseResultType.ERROR);
         if (blockAmount == null) {
-          assertThat(invalidProduct.getErrorDescription()).isEqualTo(E800.getDesc()+ " , поле blockAmount = 0");
+          assertThat(invalidProduct.getErrorDescription()).isEqualTo(E800.getDesc()+ " , поле blockAmount = 0, mdmId = " + mdmId);
         } else {
           assertThat(invalidProduct.getErrorDescription()).isEqualTo(E919.getDesc());
         }

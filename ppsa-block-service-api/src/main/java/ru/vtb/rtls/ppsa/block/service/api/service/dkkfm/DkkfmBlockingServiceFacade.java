@@ -19,11 +19,13 @@ public class DkkfmBlockingServiceFacade {
 
   public void processRequest(DkkfmRequestDto requestDto) {
     String requestId = requestDto.getRequest().getRequestId();
-    log.info("# Начало создания DKKFM, requestId={}", requestId);
+    String clientId = requestDto.getProducts().get(0).getClientId() != null ? requestDto
+              .getProducts().get(0).getClientId() : "";
+    log.info("# Начало создания DKKFM, requestId={}, mdmId={}", requestId, clientId);
     DkkfmResponseDataDto responseDto = blockingService.handleBlockChange(requestDto);
     responseDto.getEventStreamingDtoList()
         .forEach(streamingService::streamDkkfm);
-    log.info("# Создание DKKFM окончено, requestId={}", requestId);
+    log.info("# Создание DKKFM окончено, requestId={}, mdmId={}", requestId, clientId);
   }
 
   public void processResponseAck(DkkfmResponseAckRequestDto requestDto) {

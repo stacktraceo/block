@@ -47,10 +47,10 @@ public class KafkaEventSender {
         .setHeader(X_MDM_ID, mdmId)
         .build();
 
-    log.info("Отправка события в Kafka ppsa-instance: key='{}'", mdmId);
+    log.info("Отправка события в Kafka ppsa-instance: mdmId='{}'", mdmId);
 
     if (trySendEvent(message)) {
-      log.info("Событие успешно отправлено в Kafka ppsa-instance: key='{}'", mdmId);
+      log.info("Событие успешно отправлено в Kafka ppsa-instance: mdmId='{}'", mdmId);
       incrementMetric(EVENT_SEND_SUCCESS.setTags(List.of(new CounterTagPattern(TOPIC_KEY, eventTopic))));
       return;
     }

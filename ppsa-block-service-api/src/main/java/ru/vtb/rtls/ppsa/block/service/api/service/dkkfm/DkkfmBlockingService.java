@@ -378,12 +378,9 @@ public class DkkfmBlockingService {
   private void validateRequest(DkkfmRequestDto requestDto) {
     List<ProductDto> products = requestDto.getProducts();
     String requestId = requestDto.getRequest().getRequestId();
-    log.info("## Валидация DKKFM, requestId={}", requestId);
+    String mdmId = requestDto.getProducts().getFirst().getClientId() != null ? requestDto.getProducts().getFirst().getClientId() : "";
+    log.info("## Валидация DKKFM, requestId={}, mdmId={}", requestId, mdmId);
     if (products == null || products.isEmpty()) {
-      String mdmId = "";
-      if (requestDto.getRequest() != null) {
-        mdmId = requestDto.getRequest().getClientId();
-      }
       log.info("В запросе изменения блокировки ДККФМ (mdmId = {}) нет экземпляров продуктов. {}", mdmId, requestDto);
       return;
     }
@@ -393,13 +390,14 @@ public class DkkfmBlockingService {
 
     // Проверяем тип блокировки
     if (requestType != RequestType.BLOCK && requestType != RequestType.UNBLOCK) {
-      String error = "Тип запроса блокировки " + requestType + " не поддерживается.";
+      String error = "Тип запроса блокировки %s не поддерживается. mdmId = %s".formatted(requestType, mdmId);
       products.forEach(product -> setError(requestDetails, product, error));
       return;
     }
 
     if (BLOCK_SUM_DT == requestDetails.getTypeBlockLine() && requestDetails.getBlockAmount() == null) {
-      products.forEach(product -> setError(requestDetails, product, E800.getDesc() + " , поле blockAmount = 0"));
+      String messValue = "%s , поле blockAmount = 0, mdmId = %s".formatted(E800.getDesc(), mdmId);
+      products.forEach(product -> setError(requestDetails, product, messValue));
       return;
     }
 
@@ -430,7 +428,7 @@ public class DkkfmBlockingService {
       }
 
     }
-    log.info("## Валидация DKKFM окончена, requestId={}", requestId);
+    log.info("## Валидация DKKFM окончена, requestId={}, mdmId={}", requestId, mdmId);
   }
 
   private ResponseDetailsDto createResponseDetailsDto(RequestDetailsDto requestDetails) {
