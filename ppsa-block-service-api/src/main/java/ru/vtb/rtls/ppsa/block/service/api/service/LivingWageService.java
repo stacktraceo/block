@@ -22,6 +22,7 @@ import ru.vtb.rtls.ppsa.block.service.api.repository.RegistersRepository;
 import ru.vtb.rtls.ppsa.block.service.api.repository.projection.ProductInstanceConditionProjection;
 import ru.vtb.rtls.ppsa.block.service.api.repository.projection.ProductInstanceFlagProjection;
 import ru.vtb.rtls.ppsa.block.service.api.utils.Constants.CurrencyCodes;
+import ru.vtb.rtls.ppsa.dbmodel.EtagService;
 import ru.vtb.rtls.ppsa.dbmodel.enums.ConditionStatus;
 import ru.vtb.rtls.ppsa.dbmodel.enums.ConditionType;
 import ru.vtb.rtls.ppsa.dbmodel.enums.InstanceStatus;
@@ -29,6 +30,7 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceConditionsEnt
 import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.ProductInstanceEntity;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1600;
@@ -37,6 +39,8 @@ import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1605;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1606;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E1629;
 import static ru.vtb.rtls.ppsa.block.service.api.exception.BlockErrorCode.E2000;
+import static ru.vtb.rtls.ppsa.generated.jooq.Tables.PRODUCT_INSTANCE;
+import static ru.vtb.rtls.ppsa.generated.jooq.Tables.REGISTERS;
 
 @Slf4j
 @Service
@@ -49,6 +53,7 @@ public class LivingWageService {
   private final ProductInstanceConditionsRepository conditionsRepository;
   private final TimeService timeService;
   private final ApplicationEventPublisher eventPublisher;
+  private final EtagService etagService;
 
   @Transactional
   @Retryable(retryFor = PessimisticLockingFailureException.class, maxAttempts = 5, backoff = @Backoff(delay = 1000))
@@ -85,7 +90,7 @@ public class LivingWageService {
     condition.setMessageId(messageId);
     condition.setUpdateTime(now);
     ProductInstanceConditionsEntity savedCondition = conditionsRepository.save(condition);
-
+    etagService.updateWithEtag(productInstanceId, List.of(PRODUCT_INSTANCE, REGISTERS));
     eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, savedCondition.getId(), mdmId, false));
     log.info("ПМ установлен");
   }
@@ -111,6 +116,7 @@ public class LivingWageService {
             .orElseThrow(() -> new PpsaBusinessException(E1606));
     conditionsRepository.updateStatusById(condition.id(), ConditionStatus.CREATED);
 
+    etagService.updateWithEtag(productInstanceId, List.of(PRODUCT_INSTANCE, REGISTERS));
     eventPublisher.publishEvent(new LivingWagePostProcessingEvent(productInstanceId, condition.id(), mdmId, false));
     log.info("ПМ отменен");
   }
@@ -130,6 +136,7 @@ public class LivingWageService {
           .formatted(conditionId));
     }
 
+    etagService.updateWithEtag(condition.productInstanceId(), List.of(PRODUCT_INSTANCE, REGISTERS));
     eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id(), null, false));
     log.info("ПМ пересчитан");
   }
