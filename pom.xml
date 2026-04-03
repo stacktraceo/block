@@ -25,7 +25,7 @@
         <ppsa-db-master-model-starter.version>3.5.192</ppsa-db-master-model-starter.version>
         <ppsa-db-dictionary-model-starter.version>2604.0.1</ppsa-db-dictionary-model-starter.version>
         <ppsa-calc-balance-starter.version>3.5.28</ppsa-calc-balance-starter.version>
-        <pprs-sr-producer-starter.version>2604.0.1</pprs-sr-producer-starter.version>
+        <pprs-sr-producer-starter.version>3.5.123</pprs-sr-producer-starter.version>
         <!-- TODO перенести зависимости в ppsa-common-parent -->
         <jackson-annotations.version>2.19.4</jackson-annotations.version>
         <instancio-junit.version>5.4.0</instancio-junit.version>
