@@ -157,6 +157,7 @@ public class LivingWageService {
     }
     conditionsRepository.updateStatusById(conditionId, ConditionStatus.UPDATED);
 
+    etagService.updateWithEtag(condition.productInstanceId(), List.of(PRODUCT_INSTANCE, REGISTERS));
     eventPublisher.publishEvent(new LivingWagePostProcessingEvent(condition.productInstanceId(), condition.id(), null, true));
     log.info("ПМ пересчитан");
   }
