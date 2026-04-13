@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.vtb.ppsa.block.RestrictionGroup;
 import ru.vtb.ppsa.block.model.dto.base.AccountDto;
 import ru.vtb.ppsa.block.model.dto.base.BlockingStatus;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestProductInstanceBlockDto;
@@ -54,7 +55,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import static ru.vtb.ppsa.block.model.dto.base.BlockingStatus.CLOSED;
@@ -405,9 +408,10 @@ public class BlockingService {
       ProductInstanceEntity productInstance,
       BlockingStatus status
   ) {
+    Set<RestrictionGroup> arrestGroups = EnumSet.of(RestrictionGroup.ARREST, RestrictionGroup.TECHARREST);
+    RestrictionGroup blockTypeGroup = RestrictionGroup.getRestrictionGroup(fetchedProdInstBlock.getBlockType().name());
     ProductInstanceFlagsEntity productInstancesFlag;
-    if (isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType().name(), BlockType.ARREST_ID.name())
-        || isBlockTypeBelongsToParentType(fetchedProdInstBlock.getBlockType().name(), BlockType.TECHARREST_ID_1.name())) {
+    if (arrestGroups.contains(blockTypeGroup)) {
       if (BlockingStatus.SLEEP.equals(status)) {
         updateBlocks(fetchedProdInstBlock);
         return;
@@ -418,10 +422,6 @@ public class BlockingService {
       productInstancesFlag = getProdInstFlagWithDecrHasLock(productInstance.getId(), false);
     }
     updateBlockWithFlag(fetchedProdInstBlock, productInstancesFlag);
-  }
-
-  private boolean isBlockTypeBelongsToParentType(String blockType, String parentType) {
-    return blockType.startsWith(parentType);
   }
 
   private ProductInstanceFlagsEntity getProdInstFlag(UUID prodInstId, String direction, boolean initNewFlag) {
