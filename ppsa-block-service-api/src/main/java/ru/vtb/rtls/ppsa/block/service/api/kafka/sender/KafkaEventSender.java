@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 import static ru.vtb.ppsa.block.util.RequestConstants.Header.X_MDM_ID;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.EVENT_SEND_SUCCESS;
 import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.EVENT_SEND_ERROR;
-import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.TOPIC_KEY;
+import static ru.vtb.rtls.ppsa.block.service.api.metric.CustomMetrics.TOPIC_NAME;
 
 @SuppressFBWarnings("THROWS_METHOD_THROWS_RUNTIMEEXCEPTION")
 @Slf4j
@@ -51,11 +51,11 @@ public class KafkaEventSender {
 
     if (trySendEvent(message)) {
       log.info("Событие успешно отправлено в Kafka ppsa-instance: mdmId='{}'", mdmId);
-      incrementMetric(EVENT_SEND_SUCCESS.setTags(List.of(new CounterTagPattern(TOPIC_KEY, eventTopic))));
+      incrementMetric(EVENT_SEND_SUCCESS.setTags(List.of(new CounterTagPattern(TOPIC_NAME, eventTopic))));
       return;
     }
 
-    incrementMetric(EVENT_SEND_ERROR.setTags(List.of(new CounterTagPattern(TOPIC_KEY, eventTopic))));
+    incrementMetric(EVENT_SEND_ERROR.setTags(List.of(new CounterTagPattern(TOPIC_NAME, eventTopic))));
     throw new RuntimeException("Kafka send failed");
   }
 

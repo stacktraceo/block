@@ -13,7 +13,7 @@ import java.util.List;
 @Component
 public final class CustomMetrics {
 
-  public static final String TOPIC_KEY = "topic";
+  public static final String TOPIC_NAME = "topic";
 
   public static final CounterPattern EVENT_SEND_SUCCESS = new CounterPattern(
       "ppsa_block_kafka_send_success",
@@ -57,7 +57,7 @@ public final class CustomMetrics {
     List.of(EVENT_SEND_SUCCESS, EVENT_SEND_ERROR, LW_MODIFY_SUCCESS, LW_MODIFY_ERROR,
             LW_BALANCE_AVAILABLE_SUCCESS, LW_BALANCE_AVAILABLE_ERROR)
         .forEach(pattern -> counterProcessor.setZero(
-            pattern.setTags(List.of(new CounterTagPattern(TOPIC_KEY, eventTopic)))
+            pattern.setTags(List.of(new CounterTagPattern(TOPIC_NAME, eventTopic)))
         ));
   }
 }
