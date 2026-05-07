@@ -22,7 +22,7 @@
 
     <properties>
         <ppsa-observability-starter.version>3.5.38</ppsa-observability-starter.version>
-        <ppsa-db-master-model-starter.version>3.5.203</ppsa-db-master-model-starter.version>
+        <ppsa-db-master-model-starter.version>3.5.207</ppsa-db-master-model-starter.version>
         <ppsa-db-dictionary-model-starter.version>2604.0.1</ppsa-db-dictionary-model-starter.version>
         <ppsa-calc-balance-starter.version>3.5.36</ppsa-calc-balance-starter.version>
         <pprs-sr-producer-starter.version>3.5.125</pprs-sr-producer-starter.version>
