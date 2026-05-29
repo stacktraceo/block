@@ -178,7 +178,7 @@ public class BlockingRequestValidator {
 
   private void checkDictCurrency(String currency, String dictCurrencyCode) {
     if (!dictCurrencyCode.equalsIgnoreCase(currency)) {
-      throw new PpsaBusinessException(E800.getDesc() + ", валюта не в рублях", E800.getCode());
+      throw new PpsaBusinessException(E800, ", валюта не в рублях");
     }
   }
 
@@ -209,7 +209,7 @@ public class BlockingRequestValidator {
 
   private void checkAmountValueEqZero(BigDecimal amountValue) {
     if (equalsToZero(amountValue)) {
-      throw new PpsaBusinessException(E800.getDesc() + ", поле Amount = 0", E800.getCode());
+      throw new PpsaBusinessException(E800, ", поле Amount = 0");
     }
   }
 
@@ -276,7 +276,7 @@ public class BlockingRequestValidator {
 
   private void validateAmountNotNegative(BigDecimal amountValue) {
     if (amountValue.compareTo(BigDecimal.ZERO) < 0) {
-      throw new PpsaBusinessException(E800.getDesc() + ", поле Amount меньше 0", E800.getCode());
+      throw new PpsaBusinessException(E800, ", поле Amount меньше 0");
     }
   }
 

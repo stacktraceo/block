@@ -6,8 +6,12 @@ import jakarta.persistence.EntityManager;
 import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -62,7 +66,9 @@ import ru.vtb.rtls.ppsa.generated.jooq.tables.pojos.RegistersEntity;
 import ru.vtb.rtls.ppsa.observability.audit.aspect.SingleMessageAuditAspect;
 import ru.vtb.rtls.ppsa.observability.audit.resolver.SingleMessageServletWebAdditionalParamResolver;
 import ru.vtb.rtls.ppsa.observability.audit.service.SingleMessageAuditService;
-
+import com.fasterxml.jackson.databind.JsonNode;
+import static org.junit.jupiter.api.Assertions.*;
+import org.springframework.http.HttpHeaders;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -88,6 +94,8 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
   private static final String CALLID = "test";
   private static final ObjectMapper mapper = new ObjectMapper();
 
+  @Autowired
+  private TestRestTemplate restTemplate;
   @Autowired
   private JooqProductInstanceRepository productInstanceRepository;
   @Autowired
@@ -223,6 +231,33 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
         UUID.fromString(techArrestRequestDto.getData().getId()),
         techArrestRequestDto.getData().getProductInstanceBlock().getAmount().getValue()
     );
+  }
+
+  @Test
+  @DisplayName("Проверка валидации JSON на входе через интеграцию")
+  public void createArrestInvalidParameter() throws IOException {
+    HttpHeaders headers = new HttpHeaders();
+    headers.add("x-mdm-id", "test-mdm-id");
+    headers.add("x-call-id", "test-call-id");
+
+    ArrestRequestDto arrestRequestDataDto =
+            mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"),
+                    ArrestRequestDto.class);
+    arrestRequestDataDto.getData().setSystem(null);
+    ResponseEntity<String> responseDto = restTemplate.postForEntity("/blocking/createArrest",
+            new HttpEntity<>(arrestRequestDataDto, headers), String.class);
+
+    ObjectMapper mapper = new ObjectMapper();
+    JsonNode responseJson = mapper.readTree(responseDto.getBody());
+    assertTrue(responseJson.has("status"), "Ответ должен содержать поле 'status'");
+    JsonNode status = responseJson.get("status");
+
+    String errorMessage = status.get("message").asText();
+    assertTrue(errorMessage.startsWith("Не пройден форматно-логический контроль (ФЛК): Поле [data.system]:"),
+            "Сообщение ошибки должно начинаться с корректного префикса ФЛК");
+
+    assertEquals("800", status.get("bcode").asText(), "Код ошибки не совпадает");
+
   }
 
   public <T extends BaseRequestDto<?>> void executeBlockingTest(
