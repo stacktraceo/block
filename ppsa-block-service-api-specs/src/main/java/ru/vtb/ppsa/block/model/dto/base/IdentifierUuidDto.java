@@ -3,7 +3,7 @@ package ru.vtb.ppsa.block.model.dto.base;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -19,7 +19,7 @@ import lombok.experimental.SuperBuilder;
 public class IdentifierUuidDto {
 
   @JsonProperty("id")
-  @NotEmpty
+  @NotBlank
   @Schema(
       type = "string",
       description = "Идентификатор",
@@ -31,7 +31,7 @@ public class IdentifierUuidDto {
   String id;
 
   @JsonProperty("system")
-  @NotEmpty
+  @NotBlank
   @Schema(
       description = "Идентификационный код мастер системы из РИС",
       requiredMode = Schema.RequiredMode.REQUIRED,

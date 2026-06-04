@@ -3,7 +3,6 @@ package ru.vtb.ppsa.block.model.dto.blocking.response;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -22,7 +21,7 @@ public class ProductInstanceAccountDto {
       maxLength = 36,
       pattern = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
   )
-  @NotNull
+  @NotBlank
   private String id;
 
   @JsonProperty("system")

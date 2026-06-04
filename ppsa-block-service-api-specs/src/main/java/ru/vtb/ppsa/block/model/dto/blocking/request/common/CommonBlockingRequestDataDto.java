@@ -18,7 +18,7 @@ public class CommonBlockingRequestDataDto {
       maxLength = 36,
       pattern = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
   )
-  @NotNull
+  @NotBlank
   private String id;
 
   @JsonProperty("system")
