@@ -6,7 +6,7 @@
     <parent>
         <groupId>ru.vtb.rtls.ppsa</groupId>
         <artifactId>ppsa-common-parent</artifactId>
-        <version>3.5.31</version>
+        <version>3.5.34</version>
     </parent>
 
     <artifactId>ppsa-block-parent</artifactId>
@@ -27,7 +27,6 @@
         <ppsa-calc-balance-starter.version>3.5.39</ppsa-calc-balance-starter.version>
         <pprs-sr-producer-starter.version>3.5.125</pprs-sr-producer-starter.version>
         <!-- TODO перенести зависимости в ppsa-common-parent -->
-        <jackson-annotations.version>2.19.4</jackson-annotations.version>
         <instancio-junit.version>5.4.0</instancio-junit.version>
         <swagger-core.version>2.2.15</swagger-core.version>
         <jackson-databind-nullable.version>0.2.6</jackson-databind-nullable.version>
@@ -54,11 +53,6 @@
                 <groupId>ru.vtb.rtls.ppsa</groupId>
                 <artifactId>ppsa-observability-starter</artifactId>
                 <version>${ppsa-observability-starter.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.fasterxml.jackson.core</groupId>
-                <artifactId>jackson-annotations</artifactId>
-                <version>${jackson-annotations.version}</version>
             </dependency>
             <dependency>
                 <groupId>ru.vtb.rtls.ppsa</groupId>
