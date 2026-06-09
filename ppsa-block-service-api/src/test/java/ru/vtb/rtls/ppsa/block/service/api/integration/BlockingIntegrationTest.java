@@ -20,6 +20,7 @@ import ru.vtb.ppsa.block.ProductInstanceBlockType;
 import ru.vtb.ppsa.block.model.dto.BaseRequestDto;
 import ru.vtb.ppsa.block.model.dto.BaseResponseDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.arrest.ArrestRequestDto;
+import ru.vtb.ppsa.block.model.dto.blocking.request.cancel.CancelRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.request.techarrest.TechArrestRequestDto;
 import ru.vtb.ppsa.block.model.dto.blocking.response.BlockingResponseDto;
 import ru.vtb.ppsa.block.resource.BlockingResource;
@@ -90,8 +91,6 @@ import static ru.vtb.rtls.ppsa.block.service.api.repository.RepositoriesCrudTest
 
 public class BlockingIntegrationTest extends BaseApplicationTest {
 
-  private static final String MDMDL = "test";
-  private static final String CALLID = "test";
   private static final ObjectMapper mapper = new ObjectMapper();
 
   @Autowired
@@ -189,8 +188,6 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
   @MockitoBean
   private SingleMessageServletWebAdditionalParamResolver additionalParamResolver;
 
-  private Instant currentInstant;
-
   @BeforeEach
   void before() {
 
@@ -206,7 +203,7 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
   }
 
   @Test
-  public void createArrest() throws IOException {
+  void createArrest() throws IOException {
     ArrestRequestDto arrestRequestDataDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/ArrestRequestDto.json"), ArrestRequestDto.class);
 
@@ -220,7 +217,7 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
   }
 
   @Test
-  public void createTechArrest() throws IOException {
+  void createTechArrest() throws IOException {
     TechArrestRequestDto techArrestRequestDto =
         mapper.readValue(new File("src/test/resources/data/BlockingTest/TechArrestRequestDto.json"), TechArrestRequestDto.class);
 
@@ -235,7 +232,7 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
 
   @Test
   @DisplayName("Проверка валидации JSON на входе через интеграцию")
-  public void createArrestInvalidParameter() throws IOException {
+  void createArrestInvalidParameter() throws IOException {
     HttpHeaders headers = new HttpHeaders();
     headers.add("x-mdm-id", "test-mdm-id");
     headers.add("x-call-id", "test-call-id");
@@ -247,13 +244,38 @@ public class BlockingIntegrationTest extends BaseApplicationTest {
     ResponseEntity<String> responseDto = restTemplate.postForEntity("/blocking/createArrest",
             new HttpEntity<>(arrestRequestDataDto, headers), String.class);
 
-    ObjectMapper mapper = new ObjectMapper();
     JsonNode responseJson = mapper.readTree(responseDto.getBody());
     assertTrue(responseJson.has("status"), "Ответ должен содержать поле 'status'");
     JsonNode status = responseJson.get("status");
 
     String errorMessage = status.get("message").asText();
     assertTrue(errorMessage.startsWith("Не пройден форматно-логический контроль (ФЛК): Поле [data.system]:"),
+            "Сообщение ошибки должно начинаться с корректного префикса ФЛК");
+
+    assertEquals("800", status.get("bcode").asText(), "Код ошибки не совпадает");
+
+  }
+
+  @Test
+  @DisplayName("Проверка валидации JSON на входе через интеграцию Cancel")
+  void cancelArrestInvalidParameter() throws IOException {
+    HttpHeaders headers = new HttpHeaders();
+    headers.add("x-mdm-id", "test-mdm-id");
+    headers.add("x-call-id", "test-call-id");
+
+    CancelRequestDto cancelRequestDto =
+            mapper.readValue(new File("src/test/resources/data/BlockingTest/CancelRequestDto.json"),
+                    CancelRequestDto.class);
+    cancelRequestDto.getData().getProductInstanceBlock().setSystem("");
+    ResponseEntity<String> responseDto = restTemplate.postForEntity("/blocking/cancel",
+            new HttpEntity<>(cancelRequestDto, headers), String.class);
+
+    JsonNode responseJson = mapper.readTree(responseDto.getBody());
+    assertTrue(responseJson.has("status"), "Ответ должен содержать поле 'status'");
+    JsonNode status = responseJson.get("status");
+
+    String errorMessage = status.get("message").asText();
+    assertTrue(errorMessage.startsWith("Не пройден форматно-логический контроль (ФЛК): Поле [data.productInstanceBlock.system]:"),
             "Сообщение ошибки должно начинаться с корректного префикса ФЛК");
 
     assertEquals("800", status.get("bcode").asText(), "Код ошибки не совпадает");
