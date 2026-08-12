@@ -6,7 +6,7 @@
     <parent>
         <groupId>ru.vtb.rtls.ppsa</groupId>
         <artifactId>ppsa-common-parent</artifactId>
-        <version>3.5.35</version>
+        <version>3.5.36</version>
     </parent>
 
     <artifactId>ppsa-block-parent</artifactId>
